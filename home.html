@@ -350,5 +350,32 @@ paypal.Buttons({
   cv.addEventListener('touchcancel',function(){ pinchOn=false; pinchD=0; },true);
 })();
 </script>
+  <script>
+// === PINCH V2 - من الفوق، كيحبس القديم ===
+(function(){
+  var wrap=document.getElementById('chartWrap');
+  if(!wrap) return;
+  var pinchD=0, lastRatio=1, pinchOn=false;
+  function dist(e){ return Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY); }
+  wrap.addEventListener('touchstart',function(e){
+    if(e.touches.length===2){
+      pinchOn=true; pinchD=dist(e); lastRatio=1;
+      e.stopPropagation(); e.preventDefault();
+    }
+  },{passive:false,capture:true});
+  wrap.addEventListener('touchmove',function(e){
+    if(e.touches.length===2 && pinchOn && pinchD>0){
+      e.stopPropagation(); e.preventDefault();
+      var ratio=dist(e)/pinchD;
+      // تبعد = يكبر، تقارب = يصغر
+      if(ratio>lastRatio+0.08){ if(window.zoomIn) window.zoomIn(); lastRatio=ratio; }
+      else if(ratio<lastRatio-0.08){ if(window.zoomOut) window.zoomOut(); lastRatio=ratio; }
+    }
+  },{passive:false,capture:true});
+  wrap.addEventListener('touchend',function(e){
+    if(e.touches.length<2){ pinchOn=false; pinchD=0; }
+  },{capture:true});
+})();
+</script>
 </body>
 </html>
