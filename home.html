@@ -314,5 +314,41 @@ paypal.Buttons({
 })();
 </script>
 <!-- ===== LANDSCAPE PHONE - END ===== -->
+  <script>
+// === PINCH TILeFON - جوج صبعان = زوم ===
+(function(){
+  var cv=document.getElementById('c');
+  if(!cv) return;
+  var pinchD=0, pinchShown=35, pinchY=1, pinchOn=false;
+  function dist(e){ return Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY); }
+  cv.addEventListener('touchstart',function(e){
+    if(e.touches.length===2){
+      if(window.selectedDrawing) return;
+      pinchOn=true;
+      pinchD=dist(e);
+      pinchShown=window.shown||35;
+      pinchY=window.yZoom||1;
+      e.stopPropagation();
+    }
+  },true);
+  cv.addEventListener('touchmove',function(e){
+    if(e.touches.length===2 && pinchOn && pinchD>0){
+      e.preventDefault();
+      e.stopPropagation();
+      var nd=dist(e);
+      var ratio=nd/pinchD;
+      var ns=Math.max(10,Math.min(2000,pinchShown/ratio));
+      window.shown=ns; window.zoomLevel=ns;
+      window.yZoom=Math.max(0.15,Math.min(6,pinchY/ratio));
+      if(window.startIdx>window.endIdx()) window.startIdx=window.endIdx();
+      if(window.requestDraw) window.requestDraw();
+    }
+  },{passive:false,capture:true});
+  cv.addEventListener('touchend',function(e){
+    if(e.touches.length<2){ pinchOn=false; pinchD=0; }
+  },true);
+  cv.addEventListener('touchcancel',function(){ pinchOn=false; pinchD=0; },true);
+})();
+</script>
 </body>
 </html>
