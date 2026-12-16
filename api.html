@@ -4259,4 +4259,72 @@ function showDirectText(e){
 body.light-mode{ background:#f2f2f2 !important; color:#111 !important; }
 body.light-mode canvas{ background:#ffffff !important; }
 </style>
+<script>
+// === Pinch Zoom - غير للتيليفون ===
+(function(){
+  var cv = document.querySelector('canvas');
+  if(!cv) return;
+  cv.style.touchAction = 'none';
+
+  var startDist = 0;
+  var startSpacing = 0;
+  var isPinching = false;
+
+  function getDist(t1, t2){
+    var dx = t1.clientX - t2.clientX;
+    var dy = t1.clientY - t2.clientY;
+    return Math.sqrt(dx*dx + dy*dy);
+  }
+
+  function getSpacing(){
+    // قلب على المتغير ديال التباعد ديال الشموع فالكود ديالك
+    if(typeof window.barSpacing !== 'undefined') return window.barSpacing;
+    if(typeof window.candleWidth !== 'undefined') return window.candleWidth;
+    if(typeof window.candleW !== 'undefined') return window.candleW;
+    if(typeof window.barWidth !== 'undefined') return window.barWidth;
+    if(typeof window.zoom !== 'undefined') return window.zoom;
+    return 10;
+  }
+
+  function setSpacing(v){
+    v = Math.max(3, Math.min(50, v));
+    if(typeof window.barSpacing !== 'undefined') window.barSpacing = v;
+    if(typeof window.candleWidth !== 'undefined') window.candleWidth = v;
+    if(typeof window.candleW !== 'undefined') window.candleW = v;
+    if(typeof window.barWidth !== 'undefined') window.barWidth = v;
+    if(typeof window.zoom !== 'undefined') window.zoom = v;
+    // إلا كان عندك متغير اخر، زيدو هنا
+    try{ requestDraw(); }catch(e){}
+    try{ if(window.draw) window.draw(); }catch(e){}
+  }
+
+  cv.addEventListener('touchstart', function(e){
+    if(e.touches.length === 2){
+      isPinching = true;
+      startDist = getDist(e.touches[0], e.touches[1]);
+      startSpacing = getSpacing();
+      e.preventDefault();
+    }
+  }, {passive:false});
+
+  cv.addEventListener('touchmove', function(e){
+    if(isPinching && e.touches.length === 2){
+      e.preventDefault();
+      e.stopPropagation();
+      var curDist = getDist(e.touches[0], e.touches[1]);
+      if(startDist > 0){
+        var ratio = curDist / startDist;
+        setSpacing(startSpacing * ratio);
+      }
+    }
+  }, {passive:false});
+
+  cv.addEventListener('touchend', function(e){
+    if(e.touches.length < 2){
+      isPinching = false;
+      startDist = 0;
+    }
+  });
+})();
+</script>
 </body></html>
