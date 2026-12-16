@@ -4200,29 +4200,29 @@ function showDirectText(e){
   inp.onclick=function(ev){ ev.stopPropagation(); }; box.onclick=function(ev){ ev.stopPropagation(); };
 }
 </script>
-<style>
-/* Light Mode */
-body.light-mode{ background:#f2f2f2 !important; color:#111 !important; }
-body.light-mode #chart-wrap,
-body.light-mode .panel,
-body.light-mode .toolbar{ background:#ffffff !important; color:#111 !important; }
-body.light-mode canvas{ background:#ffffff !important; }
-body.light-mode button{ color:#111 !important; }
-</style>
-
 <script>
-// === Dark / Light Mode - حدا زر المذكرة ===
+// === Dark / Light - حدا المذكرة لفوق ===
 (function(){
-  var memoBtn = document.getElementById('btn-memo') || document.querySelector('[id*="memo"]') || document.querySelector('[id*="note"]');
+  // قلب على زر المذكرة بالسمية ديالو، ماشي بالـ id
+  var allBtns = Array.from(document.querySelectorAll('button, div, span'));
+  var memoBtn = null;
+  for(var i=0;i<allBtns.length;i++){
+    var t = (allBtns[i].textContent||'').toLowerCase();
+    if(t.includes('memo') || t.includes('مذكرة') || t.includes('note')){
+      memoBtn = allBtns[i];
+      break;
+    }
+  }
+
   var btn = document.createElement('button');
   btn.id = 'btn-theme';
   btn.textContent = '🌙';
   btn.title = 'Dark / Light';
-  btn.style.cssText = 'margin-left:6px; font-size:22px; cursor:pointer; background:none; border:none; width:44px; height:44px; min-width:44px;';
+  // نفس الستايل ديال الأزرار اللي حدا المذكرة، بلا بار
+  btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;font-size:18px;cursor:pointer;background:transparent;border:none;padding:0;margin-left:4px;';
+
   if(memoBtn && memoBtn.parentNode){
     memoBtn.parentNode.insertBefore(btn, memoBtn.nextSibling);
-  } else {
-    document.body.appendChild(btn);
   }
 
   function applyTheme(mode){
@@ -4247,4 +4247,9 @@ body.light-mode button{ color:#111 !important; }
   };
 })();
 </script>
+
+<style>
+body.light-mode{ background:#f2f2f2 !important; color:#111 !important; }
+body.light-mode canvas{ background:#ffffff !important; }
+</style>
 </body></html>
