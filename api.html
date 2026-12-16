@@ -4200,4 +4200,51 @@ function showDirectText(e){
   inp.onclick=function(ev){ ev.stopPropagation(); }; box.onclick=function(ev){ ev.stopPropagation(); };
 }
 </script>
+<style>
+/* Light Mode */
+body.light-mode{ background:#f2f2f2 !important; color:#111 !important; }
+body.light-mode #chart-wrap,
+body.light-mode .panel,
+body.light-mode .toolbar{ background:#ffffff !important; color:#111 !important; }
+body.light-mode canvas{ background:#ffffff !important; }
+body.light-mode button{ color:#111 !important; }
+</style>
+
+<script>
+// === Dark / Light Mode - حدا زر المذكرة ===
+(function(){
+  var memoBtn = document.getElementById('btn-memo') || document.querySelector('[id*="memo"]') || document.querySelector('[id*="note"]');
+  var btn = document.createElement('button');
+  btn.id = 'btn-theme';
+  btn.textContent = '🌙';
+  btn.title = 'Dark / Light';
+  btn.style.cssText = 'margin-left:6px; font-size:22px; cursor:pointer; background:none; border:none; width:44px; height:44px; min-width:44px;';
+  if(memoBtn && memoBtn.parentNode){
+    memoBtn.parentNode.insertBefore(btn, memoBtn.nextSibling);
+  } else {
+    document.body.appendChild(btn);
+  }
+
+  function applyTheme(mode){
+    if(mode === 'light'){
+      document.body.classList.add('light-mode');
+      btn.textContent = '☀️';
+    } else {
+      document.body.classList.remove('light-mode');
+      btn.textContent = '🌙';
+    }
+    try{ localStorage.setItem('chart-theme', mode); }catch(e){}
+    try{ requestDraw(); }catch(e){}
+  }
+
+  var saved = 'dark';
+  try{ saved = localStorage.getItem('chart-theme') || 'dark'; }catch(e){}
+  applyTheme(saved);
+
+  btn.onclick = function(){
+    var isLight = document.body.classList.contains('light-mode');
+    applyTheme(isLight ? 'dark' : 'light');
+  };
+})();
+</script>
 </body></html>
