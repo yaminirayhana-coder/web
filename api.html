@@ -2005,57 +2005,6 @@ if(cvEraser){
 })();
 </script>
 <script>
-// === العوينة V3 - الجديد كيبان وخا القديم مخبي ===
-(function(){
-  // 1. طفي العوينة القديمة (اللي كانت كتخبي كلشي) باش ما تبقاش معكسة لينا
-  try{
-    if(window.hideDrawings === true && typeof window.toggleHideDrawings === 'function'){
-      window.toggleHideDrawings(null);
-    }
-  }catch(e){}
-
-  var eyeHiddenMode = false;
-
-  // 2. العوينة الجديدة: كتخبي غير اللي كاينين دابا
-  window.toggleHideDrawings = function(e){
-    if(e){ e.stopPropagation(); e.preventDefault(); }
-    eyeHiddenMode = !eyeHiddenMode;
-    window.hideDrawings = false; // باش القديمة ما تخدمش
-
-    if(eyeHiddenMode){
-      // خبي غير اللي كاينين دابا
-      drawings.forEach(function(d){ d._eyeHidden = true; });
-    }else{
-      // بين كلشي
-      drawings.forEach(function(d){ d._eyeHidden = false; });
-    }
-
-    var b = document.getElementById('btn-eye');
-    if(b) b.classList.toggle('active', eyeHiddenMode);
-    try{ deselectDrawing(); }catch(err){}
-    requestDraw();
-  };
-
-  // 3. الرسم: خبي غير اللي عندو _eyeHidden = true
-  // الجديد غادي يكون _eyeHidden = undefined → كيبان
-  var _oldDrawOne3 = window.drawOne;
-  window.drawOne = function(d, isPrev){
-    if(d && d._eyeHidden && !isPrev) return;
-    return _oldDrawOne3(d, isPrev);
-  };
-
-  // 4. الشد: المخبي ما كيتشدش، الجديد كيتشد عادي
-  var _oldHit = window.hitTest;
-  if(typeof _oldHit === 'function'){
-    window.hitTest = function(mx, my){
-      var h = _oldHit(mx, my);
-      if(h && h.d && h.d._eyeHidden) return null;
-      return h;
-    };
-  }
-})();
-</script>
-<script>
 // === تراند لاين V2 - حر 100% + البوبوب ديالو ===
 (function(){
   // 1. حيد المغناطيس غير على تراند لاين
