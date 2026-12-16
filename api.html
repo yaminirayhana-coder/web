@@ -823,7 +823,8 @@ function startYahooLive(){
   renderPairDrop('');
   gen();
 }
-function setAcc(){balance=parseFloat(document.getElementById('acc').value);dir=0;wins=0; total=0; losses=0; updateTradeCount();clearPosRect();document.getElementById('bal').innerText=balance.toFixed(2)+'$';requestDraw()}function fmtDate(d){let days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];return days[d.getDay()]+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}function toggleFullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();setTimeout(resize,300)}function zoomIn(){let s=zoomLevel>100?30:zoomLevel>60?15:5;zoomLevel=Math.max(10,zoomLevel-s);shown=zoomLevel;if(startIdx>endIdx())startIdx=endIdx();requestDraw()}function zoomOut(){let s=zoomLevel>100?30:zoomLevel>60?15:5;zoomLevel=Math.min(2000,zoomLevel+s);shown=zoomLevel;if(startIdx>endIdx())startIdx=endIdx();requestDraw()}function resetZoom(){zoomLevel=35;shown=35;yZoom=1;yPan=0;startIdx=endIdx();requestDraw()}function pan(n){startIdx=Math.max(-shown,Math.min(getTotalLen(),startIdx+n));document.getElementById('liveBtn').classList.remove('on');updateGoLiveBtn();requestDraw()}function getNiceStep(range){if(!range||!isFinite(range)||range<=0)return 1;let raw=range/15,mag=Math.pow(10,Math.floor(Math.log10(raw))),norm=raw/mag,mult=1;if(norm<=1)mult=1;else if(norm<=2)mult=2;else if(norm<=2.5)mult=2.5;else if(norm<=5)mult=5;else mult=10;let step=mult*mag,dec=PAIRS[curPair].dec,minStep=Math.pow(10,-dec);if(step<minStep)step=minStep;return step}function getLabelDec(step){let dec=PAIRS[curPair].dec;if(step>=10)return 0;if(step>=1)return Math.min(dec,1);return dec}let curMin=0,curMax=1,curChartW=0,curChartH=0,curCw=0,curOffset=0,curVisStart=0;function priceToY(p){return curChartH-(p-curMin)/(curMax-curMin)*curChartH}function yToPrice(y){return curMin+(curChartH-y)/curChartH*(curMax-curMin)}function idxToX(g){let i=g-curVisStart;return(i+curOffset)*curCw+curCw/2}function xToIdx(x){let i=Math.floor(x/curCw)-curOffset;return curVisStart+i}function drawSlantedText(d,x1,y1,x2,y2){if(!d.text)return;let cv=document.getElementById('c'),ctx=cv.getContext('2d'),mx=(x1+x2)/2,my=(y1+y2)/2,ang=Math.atan2(y2-y1,x2-x1);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;ctx.save();ctx.translate(mx,my);ctx.rotate(ang);ctx.font='700 12px Inter,Arial';let tw=ctx.measureText(d.text).width;ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(-tw/2-7,-11,tw+14,20);ctx.fillStyle=d.color||'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(d.text,0,0);ctx.restore()}function drawOne(d,isPrev){let cv=document.getElementById('c'),ctx=cv.getContext('2d'),x1=idxToX(d.i1),y1=priceToY(d.p1),x2=idxToX(d.i2),y2=priceToY(d.p2),col=d.color||'#22c55e',isSel=(d===selectedDrawing);ctx.save();if(isPrev)ctx.setLineDash([6,4]);if(d.type==='brush'){
+
+}function setAcc(){balance=parseFloat(document.getElementById('acc').value);dir=0;wins=0; total=0; losses=0; updateTradeCount();clearPosRect();document.getElementById('bal').innerText=balance.toFixed(2)+'$';requestDraw()}function fmtDate(d){let days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];return days[d.getDay()]+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}function toggleFullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();setTimeout(resize,300)}function zoomIn(){let s=zoomLevel>100?30:zoomLevel>60?15:5;zoomLevel=Math.max(10,zoomLevel-s);shown=zoomLevel;if(startIdx>endIdx())startIdx=endIdx();requestDraw()}function zoomOut(){let s=zoomLevel>100?30:zoomLevel>60?15:5;zoomLevel=Math.min(2000,zoomLevel+s);shown=zoomLevel;if(startIdx>endIdx())startIdx=endIdx();requestDraw()}function resetZoom(){zoomLevel=35;shown=35;yZoom=1;yPan=0;startIdx=endIdx();requestDraw()}function pan(n){startIdx=Math.max(-shown,Math.min(getTotalLen(),startIdx+n));document.getElementById('liveBtn').classList.remove('on');updateGoLiveBtn();requestDraw()}function getNiceStep(range){if(!range||!isFinite(range)||range<=0)return 1;let raw=range/15,mag=Math.pow(10,Math.floor(Math.log10(raw))),norm=raw/mag,mult=1;if(norm<=1)mult=1;else if(norm<=2)mult=2;else if(norm<=2.5)mult=2.5;else if(norm<=5)mult=5;else mult=10;let step=mult*mag,dec=PAIRS[curPair].dec,minStep=Math.pow(10,-dec);if(step<minStep)step=minStep;return step}function getLabelDec(step){let dec=PAIRS[curPair].dec;if(step>=10)return 0;if(step>=1)return Math.min(dec,1);return dec}let curMin=0,curMax=1,curChartW=0,curChartH=0,curCw=0,curOffset=0,curVisStart=0;function priceToY(p){return curChartH-(p-curMin)/(curMax-curMin)*curChartH}function yToPrice(y){return curMin+(curChartH-y)/curChartH*(curMax-curMin)}function idxToX(g){let i=g-curVisStart;return(i+curOffset)*curCw+curCw/2}function xToIdx(x){let i=Math.floor(x/curCw)-curOffset;return curVisStart+i}function drawSlantedText(d,x1,y1,x2,y2){if(!d.text)return;let cv=document.getElementById('c'),ctx=cv.getContext('2d'),mx=(x1+x2)/2,my=(y1+y2)/2,ang=Math.atan2(y2-y1,x2-x1);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;ctx.save();ctx.translate(mx,my);ctx.rotate(ang);ctx.font='700 12px Inter,Arial';let tw=ctx.measureText(d.text).width;ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(-tw/2-7,-11,tw+14,20);ctx.fillStyle=d.color||'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(d.text,0,0);ctx.restore()}function drawOne(d,isPrev){let cv=document.getElementById('c'),ctx=cv.getContext('2d'),x1=idxToX(d.i1),y1=priceToY(d.p1),x2=idxToX(d.i2),y2=priceToY(d.p2),col=d.color||'#22c55e',isSel=(d===selectedDrawing);ctx.save();if(isPrev)ctx.setLineDash([6,4]);if(d.type==='brush'){
   if(!d.pts || d.pts.length<2) return;
   ctx.strokeStyle=col; ctx.lineWidth=d.width||brushSize; ctx.lineCap='round'; ctx.lineJoin='round';
   ctx.beginPath();
@@ -2000,6 +2001,57 @@ if(cvEraser){
     window.hitTest = function(mx, my){
       if(hideDrawings) return null;
       return _oldHitTest(mx, my);
+    };
+  }
+})();
+</script>
+<script>
+// === العوينة V3 - الجديد كيبان وخا القديم مخبي ===
+(function(){
+  // 1. طفي العوينة القديمة (اللي كانت كتخبي كلشي) باش ما تبقاش معكسة لينا
+  try{
+    if(window.hideDrawings === true && typeof window.toggleHideDrawings === 'function'){
+      window.toggleHideDrawings(null);
+    }
+  }catch(e){}
+
+  var eyeHiddenMode = false;
+
+  // 2. العوينة الجديدة: كتخبي غير اللي كاينين دابا
+  window.toggleHideDrawings = function(e){
+    if(e){ e.stopPropagation(); e.preventDefault(); }
+    eyeHiddenMode = !eyeHiddenMode;
+    window.hideDrawings = false; // باش القديمة ما تخدمش
+
+    if(eyeHiddenMode){
+      // خبي غير اللي كاينين دابا
+      drawings.forEach(function(d){ d._eyeHidden = true; });
+    }else{
+      // بين كلشي
+      drawings.forEach(function(d){ d._eyeHidden = false; });
+    }
+
+    var b = document.getElementById('btn-eye');
+    if(b) b.classList.toggle('active', eyeHiddenMode);
+    try{ deselectDrawing(); }catch(err){}
+    requestDraw();
+  };
+
+  // 3. الرسم: خبي غير اللي عندو _eyeHidden = true
+  // الجديد غادي يكون _eyeHidden = undefined → كيبان
+  var _oldDrawOne3 = window.drawOne;
+  window.drawOne = function(d, isPrev){
+    if(d && d._eyeHidden && !isPrev) return;
+    return _oldDrawOne3(d, isPrev);
+  };
+
+  // 4. الشد: المخبي ما كيتشدش، الجديد كيتشد عادي
+  var _oldHit = window.hitTest;
+  if(typeof _oldHit === 'function'){
+    window.hitTest = function(mx, my){
+      var h = _oldHit(mx, my);
+      if(h && h.d && h.d._eyeHidden) return null;
+      return h;
     };
   }
 })();
