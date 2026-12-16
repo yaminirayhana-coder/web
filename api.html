@@ -484,7 +484,7 @@
     <button onclick="setBrush(12,this)"><i style="width:22px;height:12px"></i> كبير بزاف</button>
   </div>
 </div>
-    <button class="drawBtn" id="btn-text" onclick="setTool('text')">T<span class="tip">نص</span></button>
+    <button class="drawBtn" id="btn-text" onclick="showDirectText(event)">T<span class="tip">نص</span></button>
     <div class="fibWrap">
   <button class="drawBtn" id="btn-emoji" onclick="toggleEmojiMenu(event)">☺<span class="tip">ايموجي</span></button>
   <div class="emojiMenu" id="emojiMenu">
@@ -1190,29 +1190,36 @@ document.getElementById('c').addEventListener('wheel',e=>{e.preventDefault();if(
   if(h){selectedDrawing=h.d; selectDrawing(h.d,mx,my); return;}
 }if(drawTool&&mx<chartW){drawStart={i:(mx/curCw)-curOffset+curVisStart,p:yToPrice(my)};if(drawTool==='text'){let txt=prompt('كتب النص:');if(!txt)return;drawings.push({type:'text',i1:drawStart.i,p1:drawStart.p,i2:drawStart.i,p2:drawStart.p,color:'#22c55e',text:txt,fontSize:16});setTool(null);requestDraw();return;}
 if(drawTool==='emoji'&&pendingEmoji){drawings.push({type:'emoji',char:pendingEmoji,i1:drawStart.i,p1:drawStart.p,i2:drawStart.i,p2:drawStart.p,color:'#ffffff',fontSize:32});pendingEmoji=null;setTool(null);requestDraw();return;}
-drawCurrent={type:drawTool,fibKind:fibType,pattern:patternType,i1:drawStart.i,p1:drawStart.p,i2:drawStart.i,p2:drawStart.p,color:drawTool==='ruler'?'#38bdf8':'#22c55e',width:brushSize,pts:(drawTool==='brush'?[{i:drawStart.i,p:drawStart.p}]:null)};return}if(!drawTool&&mx<chartW){let ph=posHitTest(mx,my);if(ph){posEdit=ph;posEditOrig={entry:posRect.entry,top:posRect.top,bottom:posRect.bottom,i1:posRect.i1,i2:posRect.i2};posEditMouse={p:yToPrice(my),i:xToIdx(mx)};cEl.style.cursor='grabbing';return}let h=hitTest(mx,my);if(h){if(h.mode==='locked')return;editTarget=h;editMode=h.mode;editStartMouse={i:xToIdx(mx),p:yToPrice(my)};editOrig={i1:h.d.i1,p1:h.d.p1,i2:h.d.i2,p2:h.d.p2};cEl.style.cursor='grabbing';return}}if(mx>=chartW){isYDrag=true;yDragY=e.clientY;yDragZoom=yZoom}else{isDrag=true;dragX=e.clientX;dragStart=startIdx;dragStartY=e.clientY;dragStartYPan=yPan}});cEl.addEventListener('dblclick',e=>{if(!cutMode)return;let r=cEl.getBoundingClientRect(),mx=e.clientX-r.left,chartW=cEl.clientWidth-48;if(mx>=chartW)return;let idx=xToIdx(mx);cutAt=Math.max(0,Math.min(candles.length-1,idx));replayEnd=cutAt;cutMode=false;let b=document.getElementById('cutBtn');if(b)b.classList.remove('active');cEl.style.cursor='';document.getElementById('liveBtn').classList.remove('on');updateGoLiveBtn();if(playing){clearInterval(timer);playing=false;let pb=document.getElementById('speedPlayBtn');if(pb){pb.innerText='▶️';pb.classList.remove('paused')}}if(startIdx>endIdx())startIdx=endIdx();requestDraw()});window.addEventListener('mouseup',e=>{if(drawCurrent){let _wasBrush=(drawCurrent.type==='brush');drawings.push(drawCurrent);drawCurrent=null;drawStart=null;if(!_wasBrush)setTool(null);requestDraw();mouseDownPos=null;return}if(posEdit)posEdit=null;if(editTarget){editTarget=null;editMode=null}isDrag=false;isYDrag=false;if(mouseDownPos&&!didDrag&&!drawTool){let r=cEl.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(mx<cEl.clientWidth-48&&mx>=0&&my>=0){let ph=posHitTest(mx,my);if(ph){if(posSelected)hidePosTrash();else showPosTrash();mouseDownPos=null;didDrag=false;return}hidePosTrash();let h=hitTest(mx,my);if(h){if(selectedDrawing===h.d)deselectDrawing();else selectDrawing(h.d)}else if(selectedDrawing)deselectDrawing()}else hidePosTrash()}mouseDownPos=null;didDrag=false;requestDraw()});let touchStartX=0,touchStartY=0,touchStartIdx=0,touchStartYPan=0,touchActive=false;let dragStartY=0,dragStartYPan=0;cEl.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;if(e.touches.length===2&&selectedDrawing&&(selectedDrawing.type==='text'||selectedDrawing.type==='emoji')){window._pinchD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);window._pinchF=selectedDrawing.fontSize||16;return;}touchActive=true;isDrag=true;touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;touchStartIdx=startIdx;touchStartYPan=yPan;dragX=touchStartX;dragStart=startIdx},{passive:true});cEl.addEventListener('touchmove',e=>{
+drawCurrent={type:drawTool,fibKind:fibType,pattern:patternType,i1:drawStart.i,p1:drawStart.p,i2:drawStart.i,p2:drawStart.p,color:drawTool==='ruler'?'#38bdf8':'#22c55e',width:brushSize,pts:(drawTool==='brush'?[{i:drawStart.i,p:drawStart.p}]:null)};return}if(!drawTool&&mx<chartW){let ph=posHitTest(mx,my);if(ph){posEdit=ph;posEditOrig={entry:posRect.entry,top:posRect.top,bottom:posRect.bottom,i1:posRect.i1,i2:posRect.i2};posEditMouse={p:yToPrice(my),i:xToIdx(mx)};cEl.style.cursor='grabbing';return}let h=hitTest(mx,my);if(h){if(h.mode==='locked')return;editTarget=h;editMode=h.mode;editStartMouse={i:xToIdx(mx),p:yToPrice(my)};editOrig={i1:h.d.i1,p1:h.d.p1,i2:h.d.i2,p2:h.d.p2};cEl.style.cursor='grabbing';return}}if(mx>=chartW){isYDrag=true;yDragY=e.clientY;yDragZoom=yZoom}else{isDrag=true;dragX=e.clientX;dragStart=startIdx;dragStartY=e.clientY;dragStartYPan=yPan}});cEl.addEventListener('dblclick',e=>{if(!cutMode)return;let r=cEl.getBoundingClientRect(),mx=e.clientX-r.left,chartW=cEl.clientWidth-48;if(mx>=chartW)return;let idx=xToIdx(mx);cutAt=Math.max(0,Math.min(candles.length-1,idx));replayEnd=cutAt;cutMode=false;let b=document.getElementById('cutBtn');if(b)b.classList.remove('active');cEl.style.cursor='';document.getElementById('liveBtn').classList.remove('on');updateGoLiveBtn();if(playing){clearInterval(timer);playing=false;let pb=document.getElementById('speedPlayBtn');if(pb){pb.innerText='▶️';pb.classList.remove('paused')}}if(startIdx>endIdx())startIdx=endIdx();requestDraw()});window.addEventListener('mouseup',e=>{if(drawCurrent){let _wasBrush=(drawCurrent.type==='brush');drawings.push(drawCurrent);drawCurrent=null;drawStart=null;if(!_wasBrush)setTool(null);requestDraw();mouseDownPos=null;return}if(posEdit)posEdit=null;if(editTarget){editTarget=null;editMode=null}isDrag=false;isYDrag=false;if(mouseDownPos&&!didDrag&&!drawTool){let r=cEl.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(mx<cEl.clientWidth-48&&mx>=0&&my>=0){let ph=posHitTest(mx,my);if(ph){if(posSelected)hidePosTrash();else showPosTrash();mouseDownPos=null;didDrag=false;return}hidePosTrash();let h=hitTest(mx,my);if(h){if(selectedDrawing===h.d)deselectDrawing();else selectDrawing(h.d)}else if(selectedDrawing)deselectDrawing()}else hidePosTrash()}mouseDownPos=null;didDrag=false;requestDraw()});let touchStartX=0,touchStartY=0,touchStartIdx=0,touchStartYPan=0,touchActive=false;
+let dragStartY=0,dragStartYPan=0;
+let _priceDrag=false,_priceStartY=0,_priceStartYZoom=1;
+cEl.addEventListener('touchstart',e=>{
+if(e.touches.length===2){window._pzD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);window._pzYZoom=yZoom;window._pzShown=shown;window._pzStart=startIdx;window._pzCenter=startIdx+shown/2;touchActive=false;_priceDrag=false;return;}
+if(e.touches.length!==1)return;
+let r=cEl.getBoundingClientRect(),mx=e.touches[0].clientX-r.left;
+if(mx>=cEl.clientWidth-48){_priceDrag=true;_priceStartY=e.touches[0].clientY;_priceStartYZoom=yZoom;touchActive=false;return;}
+_priceDrag=false;touchActive=true;isDrag=true;touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;touchStartIdx=startIdx;touchStartYPan=yPan;dragX=touchStartX;dragStart=startIdx;
+},{passive:true});
+cEl.addEventListener('touchmove',e=>{
 if(e.touches.length>2)return;
 if(e.touches.length===2&&window._pinchD&&selectedDrawing&&selectedDrawing.type==='text'){let nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);selectedDrawing.fontSize=Math.max(10,Math.min(60,window._pinchF*(nd/window._pinchD)));requestDraw();return;}
 if(e.touches.length===2){
 e.preventDefault();
 let nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-if(!window._pzD){window._pzD=nd;window._pzMin=curMin;window._pzMax=curMax;window._pzShown=shown;window._pzStart=startIdx;return;}
+if(!window._pzD){window._pzD=nd;window._pzYZoom=yZoom;window._pzShown=shown;window._pzCenter=startIdx+shown/2;return;}
 let r=nd/window._pzD;if(r<=0)return;
-let mid=(window._pzMin+window._pzMax)/2;
-let range=(window._pzMax-window._pzMin)/r;
-range=Math.max(5,Math.min(500,range));
-curMin=mid-range/2;curMax=mid+range/2;
-let newShown=Math.max(15,Math.min(400,window._pzShown/r));
-let centerIdx=window._pzStart+window._pzShown/2;
-startIdx=Math.max(-newShown,Math.min(getTotalLen(),centerIdx-newShown/2));
-shown=newShown;
+yZoom=Math.max(0.15,Math.min(6,window._pzYZoom/r));
+let newShown=Math.max(10,Math.min(200,window._pzShown/r));
+shown=newShown;zoomLevel=newShown;
+startIdx=window._pzCenter-newShown/2;
+startIdx=Math.max(-newShown+5,Math.min(getTotalLen()-5,startIdx));
 document.getElementById('liveBtn').classList.remove('on');updateGoLiveBtn();requestDraw();return;
 }
+if(e.touches.length===1&&_priceDrag){e.preventDefault();let dy=e.touches[0].clientY-_priceStartY;yZoom=Math.max(0.15,Math.min(6,_priceStartYZoom*Math.exp(dy*0.005)));requestDraw();return;}
 if(e.touches.length===1&&!touchActive)return;
 e.preventDefault();let tx=e.touches[0].clientX,ty=e.touches[0].clientY,dx=tx-touchStartX,dy=ty-touchStartY,sh=Math.floor(dx/2);startIdx=Math.max(-shown,Math.min(getTotalLen(),touchStartIdx-sh));let ch=cEl.clientHeight||400,pp=(curMax-curMin)/Math.max(1,ch);yPan=touchStartYPan+dy*pp;document.getElementById('liveBtn').classList.remove('on');updateGoLiveBtn();requestDraw()},{passive:false});
-cEl.addEventListener('touchend',()=>{window._pinchD=null;window._pinchZoomD=null;touchActive=false;isDrag=false},{passive:true});
-cEl.addEventListener('touchcancel',()=>{window._pinchZoomD=null;touchActive=false;isDrag=false},{passive:true});
-</script><style>
+cEl.addEventListener('touchend',()=>{window._pinchD=null;window._pzD=null;_priceDrag=false;touchActive=false;isDrag=false},{passive:true});
+cEl.addEventListener('touchcancel',()=>{window._pzD=null;_priceDrag=false;touchActive=false;isDrag=false},{passive:true});</script><style>
 .fibMenu.show{display:block !important}
 #drawToolbar.collapsed .drawBtn{display:flex !important}
 </style>
@@ -4362,5 +4369,22 @@ console.log('REAL INDICATORS FINAL READY');
   else initPhoneDrawer();
   setTimeout(initPhoneDrawer, 800);
 })();
+</script>
+<script>
+function showDirectText(e){
+  if(e){ e.stopPropagation(); e.preventDefault(); }
+  var old=document.getElementById('tDirectBox'); if(old){ old.remove(); return; }
+  var wrap=document.getElementById('chartWrap');
+  var box=document.createElement('div'); box.id='tDirectBox';
+  box.style.cssText='position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:9999;background:#0f172a;border:1px solid #facc15;border-radius:12px;padding:8px;display:flex;gap:6px;align-items:center';
+  box.innerHTML='<input id="tDirectInput" placeholder="كتب هنا..." style="background:#020617;border:1px solid #334155;color:#fff;border-radius:8px;padding:8px 10px;font-size:13px;outline:none;width:200px"><button id="tDirectOk" style="background:#22c55e;color:#fff;border-radius:8px;padding:8px 12px;font-weight:900">✔</button><button id="tDirectX" style="background:#334155;color:#fff;border-radius:8px;padding:8px 10px">✕</button>';
+  wrap.appendChild(box);
+  var inp=document.getElementById('tDirectInput'); setTimeout(function(){ inp.focus(); },50);
+  function save(){ var txt=inp.value.trim(); if(!txt){ box.remove(); return; } var midIdx=Math.round(startIdx+shown/2); var midP=yToPrice(curChartH/2); drawings.push({type:'text',i1:midIdx,p1:midP,i2:midIdx,p2:midP,color:'#22c55e',text:txt,fontSize:16}); box.remove(); requestDraw(); }
+  document.getElementById('tDirectOk').onclick=function(ev){ if(ev) ev.stopPropagation(); save(); };
+  document.getElementById('tDirectX').onclick=function(ev){ if(ev) ev.stopPropagation(); box.remove(); };
+  inp.onkeydown=function(ev){ if(ev.key==='Enter'){ ev.stopPropagation(); save(); } if(ev.key==='Escape'){ box.remove(); } ev.stopPropagation(); };
+  inp.onclick=function(ev){ ev.stopPropagation(); }; box.onclick=function(ev){ ev.stopPropagation(); };
+}
 </script>
 </body></html>
