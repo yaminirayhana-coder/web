@@ -4260,14 +4260,13 @@ body.light-mode{ background:#f2f2f2 !important; color:#111 !important; }
 body.light-mode canvas{ background:#ffffff !important; }
 </style>
 <script>
-// === Pinch Zoom - غير للتيليفون ===
+// === Pinch Zoom - آمن، كيستعمل زوم البيسي ===
 (function(){
   var cv = document.querySelector('canvas');
   if(!cv) return;
   cv.style.touchAction = 'none';
 
-  var startDist = 0;
-  var startSpacing = 0;
+  var prevDist = 0;
   var isPinching = false;
 
   function getDist(t1, t2){
@@ -4276,33 +4275,10 @@ body.light-mode canvas{ background:#ffffff !important; }
     return Math.sqrt(dx*dx + dy*dy);
   }
 
-  function getSpacing(){
-    // قلب على المتغير ديال التباعد ديال الشموع فالكود ديالك
-    if(typeof window.barSpacing !== 'undefined') return window.barSpacing;
-    if(typeof window.candleWidth !== 'undefined') return window.candleWidth;
-    if(typeof window.candleW !== 'undefined') return window.candleW;
-    if(typeof window.barWidth !== 'undefined') return window.barWidth;
-    if(typeof window.zoom !== 'undefined') return window.zoom;
-    return 10;
-  }
-
-  function setSpacing(v){
-    v = Math.max(3, Math.min(50, v));
-    if(typeof window.barSpacing !== 'undefined') window.barSpacing = v;
-    if(typeof window.candleWidth !== 'undefined') window.candleWidth = v;
-    if(typeof window.candleW !== 'undefined') window.candleW = v;
-    if(typeof window.barWidth !== 'undefined') window.barWidth = v;
-    if(typeof window.zoom !== 'undefined') window.zoom = v;
-    // إلا كان عندك متغير اخر، زيدو هنا
-    try{ requestDraw(); }catch(e){}
-    try{ if(window.draw) window.draw(); }catch(e){}
-  }
-
   cv.addEventListener('touchstart', function(e){
     if(e.touches.length === 2){
       isPinching = true;
-      startDist = getDist(e.touches[0], e.touches[1]);
-      startSpacing = getSpacing();
+      prevDist = getDist(e.touches[0], e.touches[1]);
       e.preventDefault();
     }
   }, {passive:false});
@@ -4312,17 +4288,30 @@ body.light-mode canvas{ background:#ffffff !important; }
       e.preventDefault();
       e.stopPropagation();
       var curDist = getDist(e.touches[0], e.touches[1]);
-      if(startDist > 0){
-        var ratio = curDist / startDist;
-        setSpacing(startSpacing * ratio);
-      }
+      var diff = curDist - prevDist;
+      prevDist = curDist;
+
+      // إلا فرق صغير بزاف، ما ديرو والو باش ما يترعدش
+      if(Math.abs(diff) < 1) return;
+
+      // صيفط إشارة زوم للشارت، بحال Scroll ديال الماوس
+      var cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      var cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      var ev = new WheelEvent('wheel', {
+        deltaY: -diff * 2,
+        clientX: cx,
+        clientY: cy,
+        bubbles: true,
+        cancelable: true
+      });
+      cv.dispatchEvent(ev);
     }
   }, {passive:false});
 
   cv.addEventListener('touchend', function(e){
     if(e.touches.length < 2){
       isPinching = false;
-      startDist = 0;
+      prevDist = 0;
     }
   });
 })();
