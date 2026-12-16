@@ -1196,13 +1196,16 @@ if(e.touches.length===2&&window._pinchD&&selectedDrawing&&selectedDrawing.type==
 if(e.touches.length===2){
 e.preventDefault();
 let nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-if(!window._pinchZoomD){window._pinchZoomD=nd;window._pinchZoomMin=curMin;window._pinchZoomMax=curMax;return;}
-let ratio=nd/window._pinchZoomD;
-if(ratio<=0)return;
-let mid=(window._pinchZoomMin+window._pinchZoomMax)/2;
-let range=(window._pinchZoomMax-window._pinchZoomMin)/ratio;
+if(!window._pzD){window._pzD=nd;window._pzMin=curMin;window._pzMax=curMax;window._pzShown=shown;window._pzStart=startIdx;return;}
+let r=nd/window._pzD;if(r<=0)return;
+let mid=(window._pzMin+window._pzMax)/2;
+let range=(window._pzMax-window._pzMin)/r;
 range=Math.max(5,Math.min(500,range));
 curMin=mid-range/2;curMax=mid+range/2;
+let newShown=Math.max(15,Math.min(400,window._pzShown/r));
+let centerIdx=window._pzStart+window._pzShown/2;
+startIdx=Math.max(-newShown,Math.min(getTotalLen(),centerIdx-newShown/2));
+shown=newShown;
 document.getElementById('liveBtn').classList.remove('on');updateGoLiveBtn();requestDraw();return;
 }
 if(e.touches.length===1&&!touchActive)return;
