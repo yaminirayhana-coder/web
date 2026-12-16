@@ -4297,8 +4297,9 @@ body.light-mode canvas{ background:#ffffff !important; }
       // صيفط إشارة زوم للشارت، بحال Scroll ديال الماوس
       var cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
       var cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      var d = Math.max(-8, Math.min(8, diff));
       var ev = new WheelEvent('wheel', {
-        deltaY: -diff * 2,
+        deltaY: -d * 0.8,
         clientX: cx,
         clientY: cy,
         bubbles: true,
