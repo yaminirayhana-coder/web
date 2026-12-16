@@ -1970,6 +1970,42 @@ if(cvEraser){
 })();
 </script>
 <script>
+// === العوينة V2 - إخفاء / إظهار الرسومات ===
+(function(){
+  var hideDrawings = false;
+  window.hideDrawings = false;
+
+  // 1. زر العوينة الجديد
+  window.toggleHideDrawings = function(e){
+    if(e){ e.stopPropagation(); e.preventDefault(); }
+    hideDrawings = !hideDrawings;
+    window.hideDrawings = hideDrawings;
+    var b = document.getElementById('btn-eye');
+    if(b) b.classList.toggle('active', hideDrawings);
+    // ملي نخبيو، نحيدو أي رسمة مختارة باش ما تبقاش البوبوب ديالها باينة
+    try{ deselectDrawing(); }catch(err){}
+    requestDraw();
+  };
+
+  // 2. الرسم: إلا كانو مخبين، ما ترسمش الرسومات القديمة
+  // drawCurrent كيبقى باين باش تقدر ترسم جديد وخا مخبين
+  var _oldDrawOne2 = window.drawOne;
+  window.drawOne = function(d, isPrev){
+    if(hideDrawings && !isPrev) return;
+    return _oldDrawOne2(d, isPrev);
+  };
+
+  // 3. الشد: إلا كانو مخبين، ما تشد والو
+  var _oldHitTest = window.hitTest;
+  if(typeof _oldHitTest === 'function'){
+    window.hitTest = function(mx, my){
+      if(hideDrawings) return null;
+      return _oldHitTest(mx, my);
+    };
+  }
+})();
+</script>
+<script>
 // === العوينة V3 - الجديد كيبان وخا القديم مخبي ===
 (function(){
   // 1. طفي العوينة القديمة (اللي كانت كتخبي كلشي) باش ما تبقاش معكسة لينا
