@@ -105,16 +105,6 @@
   height:13px !important;
   font-size:10px !important;
 }
-#drawToolbar.collapsed #btn-collapse{
-  position:static !important;
-  transform:none !important;
-  left:0 !important;
-  background:transparent !important;
-  border:none !important;
-  width:13px !important;
-  height:13px !important;
-  font-size:10px !important;
-}
 
 #drawToolbar #btn-collapse{
   width:13px !important;
@@ -834,19 +824,6 @@ function startYahooLive(){
   gen();
 }
 
-// فـ gen() - زيد هادا فالأول ديال try، قبل fetch ديال Binance:
-async function genSynthetic(){
-  let cfg=PAIRS[curPair];
-  let base = curPair==='XAUUSD'?2650 : curPair.includes('JPY')?150 : curPair.includes('MAD')?10 : curPair.includes('BTC')?97000 : curPair.includes('ETH')?3400 : 1.08;
-  let price=base, arr=[];
-  let end=new Date(document.getElementById('dateIn').value||new Date()).getTime()+86400000;
-  for(let i=0;i<1000;i++){
-    let o=price; price=price*(1+(Math.random()-0.5)*0.002);
-    let h=Math.max(o,price)*1.0005, l=Math.min(o,price)*0.9995, c=price;
-    arr.push({o,h,l,c,date:new Date(end-(1000-i)*3600000)});
-  }
-  candles=arr; shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
-  document.getElementById('loading').style.display='none'; requestDraw(); return;
 }function setAcc(){balance=parseFloat(document.getElementById('acc').value);dir=0;wins=0; total=0; losses=0; updateTradeCount();clearPosRect();document.getElementById('bal').innerText=balance.toFixed(2)+'$';requestDraw()}function fmtDate(d){let days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];return days[d.getDay()]+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}function toggleFullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();setTimeout(resize,300)}function zoomIn(){let s=zoomLevel>100?30:zoomLevel>60?15:5;zoomLevel=Math.max(10,zoomLevel-s);shown=zoomLevel;if(startIdx>endIdx())startIdx=endIdx();requestDraw()}function zoomOut(){let s=zoomLevel>100?30:zoomLevel>60?15:5;zoomLevel=Math.min(2000,zoomLevel+s);shown=zoomLevel;if(startIdx>endIdx())startIdx=endIdx();requestDraw()}function resetZoom(){zoomLevel=35;shown=35;yZoom=1;yPan=0;startIdx=endIdx();requestDraw()}function pan(n){startIdx=Math.max(-shown,Math.min(getTotalLen(),startIdx+n));document.getElementById('liveBtn').classList.remove('on');updateGoLiveBtn();requestDraw()}function getNiceStep(range){if(!range||!isFinite(range)||range<=0)return 1;let raw=range/15,mag=Math.pow(10,Math.floor(Math.log10(raw))),norm=raw/mag,mult=1;if(norm<=1)mult=1;else if(norm<=2)mult=2;else if(norm<=2.5)mult=2.5;else if(norm<=5)mult=5;else mult=10;let step=mult*mag,dec=PAIRS[curPair].dec,minStep=Math.pow(10,-dec);if(step<minStep)step=minStep;return step}function getLabelDec(step){let dec=PAIRS[curPair].dec;if(step>=10)return 0;if(step>=1)return Math.min(dec,1);return dec}let curMin=0,curMax=1,curChartW=0,curChartH=0,curCw=0,curOffset=0,curVisStart=0;function priceToY(p){return curChartH-(p-curMin)/(curMax-curMin)*curChartH}function yToPrice(y){return curMin+(curChartH-y)/curChartH*(curMax-curMin)}function idxToX(g){let i=g-curVisStart;return(i+curOffset)*curCw+curCw/2}function xToIdx(x){let i=Math.floor(x/curCw)-curOffset;return curVisStart+i}function drawSlantedText(d,x1,y1,x2,y2){if(!d.text)return;let cv=document.getElementById('c'),ctx=cv.getContext('2d'),mx=(x1+x2)/2,my=(y1+y2)/2,ang=Math.atan2(y2-y1,x2-x1);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;ctx.save();ctx.translate(mx,my);ctx.rotate(ang);ctx.font='700 12px Inter,Arial';let tw=ctx.measureText(d.text).width;ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(-tw/2-7,-11,tw+14,20);ctx.fillStyle=d.color||'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(d.text,0,0);ctx.restore()}function drawOne(d,isPrev){let cv=document.getElementById('c'),ctx=cv.getContext('2d'),x1=idxToX(d.i1),y1=priceToY(d.p1),x2=idxToX(d.i2),y2=priceToY(d.p2),col=d.color||'#22c55e',isSel=(d===selectedDrawing);ctx.save();if(isPrev)ctx.setLineDash([6,4]);if(d.type==='brush'){
   if(!d.pts || d.pts.length<2) return;
   ctx.strokeStyle=col; ctx.lineWidth=d.width||brushSize; ctx.lineCap='round'; ctx.lineJoin='round';
@@ -1990,42 +1967,6 @@ if(cvEraser){
     deselectDrawing();
   };
 
-})();
-</script>
-<script>
-// === العوينة V2 - إخفاء / إظهار الرسومات ===
-(function(){
-  var hideDrawings = false;
-  window.hideDrawings = false;
-
-  // 1. زر العوينة الجديد
-  window.toggleHideDrawings = function(e){
-    if(e){ e.stopPropagation(); e.preventDefault(); }
-    hideDrawings = !hideDrawings;
-    window.hideDrawings = hideDrawings;
-    var b = document.getElementById('btn-eye');
-    if(b) b.classList.toggle('active', hideDrawings);
-    // ملي نخبيو، نحيدو أي رسمة مختارة باش ما تبقاش البوبوب ديالها باينة
-    try{ deselectDrawing(); }catch(err){}
-    requestDraw();
-  };
-
-  // 2. الرسم: إلا كانو مخبين، ما ترسمش الرسومات القديمة
-  // drawCurrent كيبقى باين باش تقدر ترسم جديد وخا مخبين
-  var _oldDrawOne2 = window.drawOne;
-  window.drawOne = function(d, isPrev){
-    if(hideDrawings && !isPrev) return;
-    return _oldDrawOne2(d, isPrev);
-  };
-
-  // 3. الشد: إلا كانو مخبين، ما تشد والو
-  var _oldHitTest = window.hitTest;
-  if(typeof _oldHitTest === 'function'){
-    window.hitTest = function(mx, my){
-      if(hideDrawings) return null;
-      return _oldHitTest(mx, my);
-    };
-  }
 })();
 </script>
 <script>
