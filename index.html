@@ -19,11 +19,10 @@ var price=2650;
 for(var i=0;i<500;i++){ var o=price; price=price*(1+(Math.random()-0.5)*0.002); var h=Math.max(o,price)*1.0005, l=Math.min(o,price)*0.9995; candles.push({o:o,h:h,l:l,c:price}); }
 startIdx=candles.length-shown;
 
-function resize(){ var w=cv.parentElement; cv.width=w.clientWidth; cv.height=w.clientHeight; draw(); }
-window.addEventListener('resize', resize);
+function resize(){ var w=cv.parentElement; var dpr=Math.min(3, window.devicePixelRatio||1); cv.width=w.clientWidth*dpr; cv.height=w.clientHeight*dpr; cv.style.width=w.clientWidth+'px'; cv.style.height=w.clientHeight+'px'; ctx.setTransform(dpr,0,0,dpr,0,0); draw(); }window.addEventListener('resize', resize);
 
 function draw(){
-  var W=cv.width, H=cv.height;
+  var W=cv.clientWidth, H=cv.clientHeight;
   ctx.clearRect(0,0,W,H);
 var visStart=Math.floor(Math.max(0,startIdx)), visLen=Math.min(Math.floor(shown), candles.length-visStart);
   if(visLen<=0) return;
