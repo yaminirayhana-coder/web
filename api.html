@@ -4235,48 +4235,35 @@ body.light-mode{ background:#f2f2f2 !important; color:#111 !important; }
 body.light-mode canvas{ background:#ffffff !important; }
 </style>
 <script>
-// === تجربة - بلوكي جوج صبعان كامل، بلا ما تدير والو ===
-(function(){
-  if(!('ontouchstart' in window)) return;
-  var wrap = document.getElementById('chartWrap');
-  if(!wrap) return;
-  wrap.addEventListener('touchstart', function(e){
-    if(e.touches.length === 2){
-      e.preventDefault();
-      e.stopPropagation();
-      if(e.stopImmediatePropagation) e.stopImmediatePropagation();
-    }
-  }, true);
-  wrap.addEventListener('touchmove', function(e){
-    if(e.touches.length === 2){
-      e.preventDefault();
-      e.stopPropagation();
-      if(e.stopImmediatePropagation) e.stopImmediatePropagation();
-    }
-  }, {capture:true, passive:false});
-})();
-</script>
-<script>
-// === PINCH واحد نقي - تيليفون فقط - الشارت بوحدو ===
+// === PINCH واحد - شاد صبعانك، ماشي وسط الشارت ===
 (function(){
   if(!('ontouchstart' in window)) return;
   var cv = document.getElementById('c');
   if(!cv) return;
   var mode='none', tX=0, tY=0, tIdx=0, tYPan=0;
-  var pzD=0, pzShown=35, pzCenter=0;
+  var pzD=0, pzShown=35, anchorIdx=0, anchorFrac=0.5;
   var priceY=0, priceZoom=1;
+
+  function midX(e){
+    return (e.touches[0].clientX + e.touches[1].clientX) / 2 - cv.getBoundingClientRect().left;
+  }
 
   cv.addEventListener('touchstart', function(e){
     if(e.touches.length===2){
       mode='pinch';
       pzD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
-      pzShown=shown; pzCenter=startIdx+shown/2;
+      pzShown=shown;
+      // فين كاينين صبعانك؟ هادي هي البلاصة اللي غادي نشدوها
+      var mx=midX(e);
+      var chartW=cv.clientWidth-48;
+      anchorFrac=Math.max(0, Math.min(1, mx/chartW));
+      anchorIdx=startIdx + anchorFrac*shown;
       e.preventDefault();
       return;
     }
     if(e.touches.length!==1) return;
-    var r=cv.getBoundingClientRect(), mx=e.touches[0].clientX-r.left;
-    if(mx>=cv.clientWidth-48){
+    var r=cv.getBoundingClientRect(), mx2=e.touches[0].clientX-r.left;
+    if(mx2>=cv.clientWidth-48){
       mode='price'; priceY=e.touches[0].clientY; priceZoom=yZoom; return;
     }
     mode='pan'; tX=e.touches[0].clientX; tY=e.touches[0].clientY; tIdx=startIdx; tYPan=yPan;
@@ -4287,12 +4274,12 @@ body.light-mode canvas{ background:#ffffff !important; }
       e.preventDefault();
       var nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
       if(!pzD || nd<=0) return;
-      // ناعم: ما كينقزش
       var r=Math.max(0.7, Math.min(1.4, nd/pzD));
       var newShown=Math.max(12, Math.min(180, pzShown/r));
       if(Math.abs(newShown-shown)<0.3) return;
       shown=newShown; zoomLevel=newShown;
-      var ns=pzCenter-newShown/2;
+      // شادين صبعانك فبلاصتهم، الشارت كيزومي عليهم، ما كيهربش
+      var ns=anchorIdx - anchorFrac*newShown;
       if(ns>getTotalLen()-5) ns=getTotalLen()-5;
       if(ns<-newShown+5) ns=-newShown+5;
       startIdx=ns;
