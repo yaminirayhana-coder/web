@@ -379,7 +379,6 @@
 .psychMsgUser{ background:#1e293b !important; padding:7px 9px !important; border-radius:10px !important; align-self:flex-end !important; max-width:85% !important; }
 .psychMsgAI{ background:#052e16 !important; border:1px solid #22c55e !important; padding:7px 9px !important; border-radius:10px !important; align-self:flex-start !important; max-width:90% !important; line-height:1.6 !important; }
 @media (max-width:900px){
-  body{ touch-action:none !important; }
   #chartWrap{ touch-action:none !important; }
   canvas{ touch-action:none !important; }
 }
@@ -1195,76 +1194,7 @@ document.getElementById('c').addEventListener('wheel',e=>{e.preventDefault();if(
   if(h){selectedDrawing=h.d; selectDrawing(h.d,mx,my); return;}
 }if(drawTool&&mx<chartW){drawStart={i:(mx/curCw)-curOffset+curVisStart,p:yToPrice(my)};if(drawTool==='text'){let txt=prompt('كتب النص:');if(!txt)return;drawings.push({type:'text',i1:drawStart.i,p1:drawStart.p,i2:drawStart.i,p2:drawStart.p,color:'#22c55e',text:txt,fontSize:16});setTool(null);requestDraw();return;}
 if(drawTool==='emoji'&&pendingEmoji){drawings.push({type:'emoji',char:pendingEmoji,i1:drawStart.i,p1:drawStart.p,i2:drawStart.i,p2:drawStart.p,color:'#ffffff',fontSize:32});pendingEmoji=null;setTool(null);requestDraw();return;}
-drawCurrent={type:drawTool,fibKind:fibType,pattern:patternType,i1:drawStart.i,p1:drawStart.p,i2:drawStart.i,p2:drawStart.p,color:drawTool==='ruler'?'#38bdf8':'#22c55e',width:brushSize,pts:(drawTool==='brush'?[{i:drawStart.i,p:drawStart.p}]:null)};return}if(!drawTool&&mx<chartW){let ph=posHitTest(mx,my);if(ph){posEdit=ph;posEditOrig={entry:posRect.entry,top:posRect.top,bottom:posRect.bottom,i1:posRect.i1,i2:posRect.i2};posEditMouse={p:yToPrice(my),i:xToIdx(mx)};cEl.style.cursor='grabbing';return}let h=hitTest(mx,my);if(h){if(h.mode==='locked')return;editTarget=h;editMode=h.mode;editStartMouse={i:xToIdx(mx),p:yToPrice(my)};editOrig={i1:h.d.i1,p1:h.d.p1,i2:h.d.i2,p2:h.d.p2};cEl.style.cursor='grabbing';return}}if(mx>=chartW){isYDrag=true;yDragY=e.clientY;yDragZoom=yZoom}else{isDrag=true;dragX=e.clientX;dragStart=startIdx;dragStartY=e.clientY;dragStartYPan=yPan}});cEl.addEventListener('dblclick',e=>{if(!cutMode)return;let r=cEl.getBoundingClientRect(),mx=e.clientX-r.left,chartW=cEl.clientWidth-48;if(mx>=chartW)return;let idx=xToIdx(mx);cutAt=Math.max(0,Math.min(candles.length-1,idx));replayEnd=cutAt;cutMode=false;let b=document.getElementById('cutBtn');if(b)b.classList.remove('active');cEl.style.cursor='';document.getElementById('liveBtn').classList.remove('on');updateGoLiveBtn();if(playing){clearInterval(timer);playing=false;let pb=document.getElementById('speedPlayBtn');if(pb){pb.innerText='▶️';pb.classList.remove('paused')}}if(startIdx>endIdx())startIdx=endIdx();requestDraw()});window.addEventListener('mouseup',e=>{if(drawCurrent){let _wasBrush=(drawCurrent.type==='brush');drawings.push(drawCurrent);drawCurrent=null;drawStart=null;if(!_wasBrush)setTool(null);requestDraw();mouseDownPos=null;return}if(posEdit)posEdit=null;if(editTarget){editTarget=null;editMode=null}isDrag=false;isYDrag=false;if(mouseDownPos&&!didDrag&&!drawTool){let r=cEl.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(mx<cEl.clientWidth-48&&mx>=0&&my>=0){let ph=posHitTest(mx,my);if(ph){if(posSelected)hidePosTrash();else showPosTrash();mouseDownPos=null;didDrag=false;return}hidePosTrash();let h=hitTest(mx,my);if(h){if(selectedDrawing===h.d)deselectDrawing();else selectDrawing(h.d)}else if(selectedDrawing)deselectDrawing()}else hidePosTrash()}mouseDownPos=null;didDrag=false;requestDraw()});// === TOUCH جديد - Pan بوحدو، Pinch بوحدو، ما كيتضاربوش ===
-let _tMode='none', _tX=0, _tY=0, _tIdx=0, _tYPan=0;
-let _pzD=0, _pzShown=35, _pzCenter=0, _pzStart=0;
-let _priceDrag=false, _priceY=0, _priceZoom=1;
-
-cEl.addEventListener('touchstart',e=>{
-  if(e.touches.length===2){
-    _tMode='pinch';
-    _priceDrag=false; isDrag=false; touchActive=false;
-    _pzD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
-    _pzShown=shown; _pzStart=startIdx; _pzCenter=startIdx+shown/2;
-    e.preventDefault();
-    return;
-  }
-  if(e.touches.length!==1) return;
-  let r=cEl.getBoundingClientRect(), mx=e.touches[0].clientX-r.left;
-  if(mx>=cEl.clientWidth-48){
-    _tMode='price'; _priceDrag=true; _priceY=e.touches[0].clientY; _priceZoom=yZoom;
-    return;
-  }
-  _tMode='pan'; _priceDrag=false;
-  _tX=e.touches[0].clientX; _tY=e.touches[0].clientY;
-  _tIdx=startIdx; _tYPan=yPan;
-},{passive:false});
-
-cEl.addEventListener('touchmove',e=>{
-  if(e.touches.length===2 && _tMode==='pinch'){
-    e.preventDefault(); e.stopPropagation();
-    let nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
-    if(!_pzD || nd<=0) return;
-    let r=nd/_pzD;
-    // حدينا r باش ما يكبرش بزاف فدقة وحدة
-    r=Math.max(0.5, Math.min(2, r));
-    let newShown=Math.max(12, Math.min(180, _pzShown/r));
-    shown=newShown; zoomLevel=newShown;
-    // شادين الوسط، ماشي كيمشي للخاوي
-    let ns=_pzCenter - newShown/2;
-    // إلا مشى بعيد، رجعو لأقرب بلاصة فيها شموع
-    let maxStart=getTotalLen()-5;
-    let minStart=-newShown+5;
-    if(ns>maxStart) ns=maxStart;
-    if(ns<minStart) ns=minStart;
-    startIdx=ns;
-    document.getElementById('liveBtn').classList.remove('on'); updateGoLiveBtn();
-    requestDraw();
-    return;
-  }
-  if(e.touches.length===1 && _tMode==='price'){
-    e.preventDefault();
-    let dy=e.touches[0].clientY-_priceY;
-    yZoom=Math.max(0.15, Math.min(6, _priceZoom*Math.exp(dy*0.005)));
-    requestDraw(); return;
-  }
-  if(e.touches.length===1 && _tMode==='pan'){
-    e.preventDefault();
-    let dx=e.touches[0].clientX-_tX, dy=e.touches[0].clientY-_tY;
-    let sh=Math.floor(dx/2);
-    startIdx=Math.max(-shown, Math.min(getTotalLen(), _tIdx-sh));
-    let ch=cEl.clientHeight||400, pp=(curMax-curMin)/Math.max(1,ch);
-    yPan=_tYPan+dy*pp;
-    document.getElementById('liveBtn').classList.remove('on'); updateGoLiveBtn();
-    requestDraw(); return;
-  }
-},{passive:false});
-
-cEl.addEventListener('touchend',e=>{
-  if(e.touches.length<2){ _tMode = e.touches.length===1 ? _tMode : 'none'; _pzD=0; _priceDrag=false; isDrag=false; }
-  if(e.touches.length===0){ _tMode='none'; _pzD=0; }
-},{passive:true});
-cEl.addEventListener('touchcancel',()=>{ _tMode='none'; _pzD=0; _priceDrag=false; isDrag=false; },{passive:true});</script><style>
+drawCurrent={type:drawTool,fibKind:fibType,pattern:patternType,i1:drawStart.i,p1:drawStart.p,i2:drawStart.i,p2:drawStart.p,color:drawTool==='ruler'?'#38bdf8':'#22c55e',width:brushSize,pts:(drawTool==='brush'?[{i:drawStart.i,p:drawStart.p}]:null)};return}if(!drawTool&&mx<chartW){let ph=posHitTest(mx,my);if(ph){posEdit=ph;posEditOrig={entry:posRect.entry,top:posRect.top,bottom:posRect.bottom,i1:posRect.i1,i2:posRect.i2};posEditMouse={p:yToPrice(my),i:xToIdx(mx)};cEl.style.cursor='grabbing';return}let h=hitTest(mx,my);if(h){if(h.mode==='locked')return;editTarget=h;editMode=h.mode;editStartMouse={i:xToIdx(mx),p:yToPrice(my)};editOrig={i1:h.d.i1,p1:h.d.p1,i2:h.d.i2,p2:h.d.p2};cEl.style.cursor='grabbing';return}}if(mx>=chartW){isYDrag=true;yDragY=e.clientY;yDragZoom=yZoom}else{isDrag=true;dragX=e.clientX;dragStart=startIdx;dragStartY=e.clientY;dragStartYPan=yPan}});cEl.addEventListener('dblclick',e=>{if(!cutMode)return;let r=cEl.getBoundingClientRect(),mx=e.clientX-r.left,chartW=cEl.clientWidth-48;if(mx>=chartW)return;let idx=xToIdx(mx);cutAt=Math.max(0,Math.min(candles.length-1,idx));replayEnd=cutAt;cutMode=false;let b=document.getElementById('cutBtn');if(b)b.classList.remove('active');cEl.style.cursor='';document.getElementById('liveBtn').classList.remove('on');updateGoLiveBtn();if(playing){clearInterval(timer);playing=false;let pb=document.getElementById('speedPlayBtn');if(pb){pb.innerText='▶️';pb.classList.remove('paused')}}if(startIdx>endIdx())startIdx=endIdx();requestDraw()});window.addEventListener('mouseup',e=>{if(drawCurrent){let _wasBrush=(drawCurrent.type==='brush');drawings.push(drawCurrent);drawCurrent=null;drawStart=null;if(!_wasBrush)setTool(null);requestDraw();mouseDownPos=null;return}if(posEdit)posEdit=null;if(editTarget){editTarget=null;editMode=null}isDrag=false;isYDrag=false;if(mouseDownPos&&!didDrag&&!drawTool){let r=cEl.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(mx<cEl.clientWidth-48&&mx>=0&&my>=0){let ph=posHitTest(mx,my);if(ph){if(posSelected)hidePosTrash();else showPosTrash();mouseDownPos=null;didDrag=false;return}hidePosTrash();let h=hitTest(mx,my);if(h){if(selectedDrawing===h.d)deselectDrawing();else selectDrawing(h.d)}else if(selectedDrawing)deselectDrawing()}else hidePosTrash()}mouseDownPos=null;didDrag=false;requestDraw()});</script><style>
 .fibMenu.show{display:block !important}
 #drawToolbar.collapsed .drawBtn{display:flex !important}
 </style>
@@ -4305,93 +4235,6 @@ body.light-mode{ background:#f2f2f2 !important; color:#111 !important; }
 body.light-mode canvas{ background:#ffffff !important; }
 </style>
 <script>
-// === بوابة التيليفون بوحدو - Pinch واحد، بلا تضارب، بلا ما نقربو للبيسي ===
-(function(){
-  // البيسي ما عندوش touch، خرج و ما تدير والو
-  if(!('ontouchstart' in window)) return;
-  var wrap = document.getElementById('chartWrap');
-  var cv = document.getElementById('c');
-  if(!wrap || !cv) return;
-
-  var pzD = 0, pzShown = 35, pzCenter = 0, pinching = false;
-
-  // كنشدو من chartWrap بـ capture، قبل ما يوصل للكانفاس و لأي كود آخر
-  wrap.addEventListener('touchstart', function(e){
-    if(e.touches.length === 2){
-      pinching = true;
-      pzD = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      pzShown = shown;
-      pzCenter = startIdx + shown / 2;
-      e.preventDefault();
-      e.stopPropagation();
-      // stopImmediatePropagation باش حتى كود آخر ديال touch ما يخدمش
-      if(e.stopImmediatePropagation) e.stopImmediatePropagation();
-    }
-  }, true);
-
-  wrap.addEventListener('touchmove', function(e){
-    if(!pinching || e.touches.length !== 2) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if(e.stopImmediatePropagation) e.stopImmediatePropagation();
-    var nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    if(!pzD || nd <= 0) return;
-    var r = nd / pzD;
-    // حدينا الحركة باش ما تنقزش فدقة وحدة
-    r = Math.max(0.85, Math.min(1.18, r));
-    // إلا المسافة تبدلات شوية، حسبو من الجديد
-    var newShown = Math.max(12, Math.min(180, pzShown / (nd / pzD)));
-    // إلا كان الفرق صغير بزاف، ما تدير والو باش ما يغمزش
-    if(Math.abs(newShown - shown) < 0.5) return;
-    shown = newShown;
-    zoomLevel = newShown;
-    var ns = pzCenter - newShown / 2;
-    if(ns > getTotalLen() - 5) ns = getTotalLen() - 5;
-    if(ns < -newShown + 5) ns = -newShown + 5;
-    startIdx = ns;
-    // حيد LIVE باش ما يرجعش الشارت بلاصتو و هو كيغمز
-    var lb = document.getElementById('liveBtn');
-    if(lb) lb.classList.remove('on');
-    if(window.updateGoLiveBtn) updateGoLiveBtn();
-    requestDraw();
-    // صافي، عاود خزن المسافة الجديدة باش الحركة الجاية تكون ناعمة
-    pzD = nd;
-    pzShown = newShown;
-    pzCenter = startIdx + newShown / 2;
-  }, {capture:true, passive:false});
-
-  function endPinch(e){
-    if(e.touches.length < 2){
-      pinching = false;
-      pzD = 0;
-    }
-  }
-  wrap.addEventListener('touchend', endPinch, true);
-  wrap.addEventListener('touchcancel', endPinch, true);
-
-  // بلوكي زوم المتصفح ديال الصفحة كاملة إلا كانو جوج صبعان
-  document.addEventListener('touchmove', function(e){
-    if(e.touches.length === 2) e.preventDefault();
-  }, {passive:false});
-})();
-</script>
-<script>
-// === تشخيص التيليفون بوحدو - ما كيقربش للبيسي ===
-(function(){
-  if(!('ontouchstart' in window)) return;
-  var box = document.createElement('div');
-  box.id = 'phoneDebug';
-  box.style.cssText = 'position:fixed;top:2px;left:2px;z-index:99999;background:#000;color:#0f0;font-size:11px;padding:6px 8px;border-radius:8px;direction:ltr;pointer-events:none';
-  box.innerHTML = 'DEBUG';
-  document.body.appendChild(box);
-  setInterval(function(){
-    try{
-      box.innerHTML = 'shown=' + shown + ' | start=' + Math.round(startIdx) + ' | total=' + getTotalLen() + ' | end=' + endIdx() + ' | candles=' + candles.length;
-    }catch(e){ box.innerHTML = 'ERR'; }
-  }, 200);
-})();
-</script>
-<script>
 // === تجربة - بلوكي جوج صبعان كامل، بلا ما تدير والو ===
 (function(){
   if(!('ontouchstart' in window)) return;
@@ -4411,6 +4254,76 @@ body.light-mode canvas{ background:#ffffff !important; }
       if(e.stopImmediatePropagation) e.stopImmediatePropagation();
     }
   }, {capture:true, passive:false});
+})();
+</script>
+<script>
+// === PINCH واحد نقي - تيليفون فقط - الشارت بوحدو ===
+(function(){
+  if(!('ontouchstart' in window)) return;
+  var cv = document.getElementById('c');
+  if(!cv) return;
+  var mode='none', tX=0, tY=0, tIdx=0, tYPan=0;
+  var pzD=0, pzShown=35, pzCenter=0;
+  var priceY=0, priceZoom=1;
+
+  cv.addEventListener('touchstart', function(e){
+    if(e.touches.length===2){
+      mode='pinch';
+      pzD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+      pzShown=shown; pzCenter=startIdx+shown/2;
+      e.preventDefault();
+      return;
+    }
+    if(e.touches.length!==1) return;
+    var r=cv.getBoundingClientRect(), mx=e.touches[0].clientX-r.left;
+    if(mx>=cv.clientWidth-48){
+      mode='price'; priceY=e.touches[0].clientY; priceZoom=yZoom; return;
+    }
+    mode='pan'; tX=e.touches[0].clientX; tY=e.touches[0].clientY; tIdx=startIdx; tYPan=yPan;
+  }, {passive:false});
+
+  cv.addEventListener('touchmove', function(e){
+    if(e.touches.length===2 && mode==='pinch'){
+      e.preventDefault();
+      var nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+      if(!pzD || nd<=0) return;
+      // ناعم: ما كينقزش
+      var r=Math.max(0.7, Math.min(1.4, nd/pzD));
+      var newShown=Math.max(12, Math.min(180, pzShown/r));
+      if(Math.abs(newShown-shown)<0.3) return;
+      shown=newShown; zoomLevel=newShown;
+      var ns=pzCenter-newShown/2;
+      if(ns>getTotalLen()-5) ns=getTotalLen()-5;
+      if(ns<-newShown+5) ns=-newShown+5;
+      startIdx=ns;
+      var lb=document.getElementById('liveBtn'); if(lb) lb.classList.remove('on');
+      if(window.updateGoLiveBtn) updateGoLiveBtn();
+      requestDraw();
+      return;
+    }
+    if(e.touches.length===1 && mode==='price'){
+      e.preventDefault();
+      var dy=e.touches[0].clientY-priceY;
+      yZoom=Math.max(0.15, Math.min(6, priceZoom*Math.exp(dy*0.005)));
+      requestDraw(); return;
+    }
+    if(e.touches.length===1 && mode==='pan'){
+      e.preventDefault();
+      var dx=e.touches[0].clientX-tX, dy2=e.touches[0].clientY-tY;
+      startIdx=Math.max(-shown, Math.min(getTotalLen(), tIdx-Math.floor(dx/2)));
+      var ch=cv.clientHeight||400, pp=(curMax-curMin)/Math.max(1,ch);
+      yPan=tYPan+dy2*pp;
+      var lb2=document.getElementById('liveBtn'); if(lb2) lb2.classList.remove('on');
+      if(window.updateGoLiveBtn) updateGoLiveBtn();
+      requestDraw(); return;
+    }
+  }, {passive:false});
+
+  cv.addEventListener('touchend', function(e){
+    if(e.touches.length<2){ mode=e.touches.length===1?mode:'none'; pzD=0; }
+    if(e.touches.length===0) mode='none';
+  }, {passive:true});
+  cv.addEventListener('touchcancel', function(){ mode='none'; pzD=0; }, {passive:true});
 })();
 </script>
 </body></html>
