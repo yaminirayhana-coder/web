@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>infinitefxreplay</title><style>/* ===== البار الجديد - شفاف و مرتب ===== */
+<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>infinitefxreplay</title><style>/* ===== البار الجديد - شفاف و مرتب ===== */
 #drawToolbar{
   display:flex !important;
   flex-direction:column !important;
@@ -378,6 +378,11 @@
 #psychMsgs{ max-height:180px !important; overflow-y:auto !important; display:flex !important; flex-direction:column !important; gap:6px !important; margin-bottom:8px !important; }
 .psychMsgUser{ background:#1e293b !important; padding:7px 9px !important; border-radius:10px !important; align-self:flex-end !important; max-width:85% !important; }
 .psychMsgAI{ background:#052e16 !important; border:1px solid #22c55e !important; padding:7px 9px !important; border-radius:10px !important; align-self:flex-start !important; max-width:90% !important; line-height:1.6 !important; }
+@media (max-width:900px){
+  body{ touch-action:none !important; }
+  #chartWrap{ touch-action:none !important; }
+  canvas{ touch-action:none !important; }
+}
 </style></head><body>
 <div id="topEmptyBar"><div id="newsTicker"><span id="newsTickerText">📊 جاري جلب أخبار اليوم من infinitefxreplay Calendar ...</span></div></div>
 <div id="newsAlertCard" class="news-alert-card" style="display:none">
