@@ -4370,4 +4370,20 @@ body.light-mode canvas{ background:#ffffff !important; }
   }, {passive:false});
 })();
 </script>
+<script>
+// === تشخيص التيليفون بوحدو - ما كيقربش للبيسي ===
+(function(){
+  if(!('ontouchstart' in window)) return;
+  var box = document.createElement('div');
+  box.id = 'phoneDebug';
+  box.style.cssText = 'position:fixed;top:2px;left:2px;z-index:99999;background:#000;color:#0f0;font-size:11px;padding:6px 8px;border-radius:8px;direction:ltr;pointer-events:none';
+  box.innerHTML = 'DEBUG';
+  document.body.appendChild(box);
+  setInterval(function(){
+    try{
+      box.innerHTML = 'shown=' + shown + ' | start=' + Math.round(startIdx) + ' | total=' + getTotalLen() + ' | end=' + endIdx() + ' | candles=' + candles.length;
+    }catch(e){ box.innerHTML = 'ERR'; }
+  }, 200);
+})();
+</script>
 </body></html>
