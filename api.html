@@ -4260,7 +4260,7 @@ body.light-mode{ background:#f2f2f2 !important; color:#111 !important; }
 body.light-mode canvas{ background:#ffffff !important; }
 </style>
 <script>
-// === Pinch Zoom - آمن، كيستعمل زوم البيسي ===
+// === Pinch Zoom V3 - بحال TradingView ===
 (function(){
   var cv = document.querySelector('canvas');
   if(!cv) return;
@@ -4268,6 +4268,7 @@ body.light-mode canvas{ background:#ffffff !important; }
 
   var prevDist = 0;
   var isPinching = false;
+  var lastTime = 0;
 
   function getDist(t1, t2){
     var dx = t1.clientX - t2.clientX;
@@ -4287,19 +4288,24 @@ body.light-mode canvas{ background:#ffffff !important; }
     if(isPinching && e.touches.length === 2){
       e.preventDefault();
       e.stopPropagation();
+      var now = Date.now();
+      // صيفط غير مرة كل 50ms باش ما يكبرش بزاف فدقة
+      if(now - lastTime < 50) return;
+      lastTime = now;
+
       var curDist = getDist(e.touches[0], e.touches[1]);
       var diff = curDist - prevDist;
       prevDist = curDist;
 
-      // إلا فرق صغير بزاف، ما ديرو والو باش ما يترعدش
-      if(Math.abs(diff) < 1) return;
+      if(Math.abs(diff) < 5) return;
 
-      // صيفط إشارة زوم للشارت، بحال Scroll ديال الماوس
+      // إلا بعدتي صبعانك = كبر، إلا قربتيهم = صغر، غير بشوية
+      var deltaY = diff > 0 ? -20 : 20;
+
       var cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
       var cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      var d = Math.max(-8, Math.min(8, diff));
       var ev = new WheelEvent('wheel', {
-        deltaY: -d * 0.8,
+        deltaY: deltaY,
         clientX: cx,
         clientY: cy,
         bubbles: true,
