@@ -25,7 +25,7 @@ window.addEventListener('resize', resize);
 function draw(){
   var W=cv.width, H=cv.height;
   ctx.clearRect(0,0,W,H);
-  var visStart=Math.max(0,startIdx), visLen=Math.min(shown, candles.length-visStart);
+var visStart=Math.floor(Math.max(0,startIdx)), visLen=Math.min(Math.floor(shown), candles.length-visStart);
   if(visLen<=0) return;
   var mn=Infinity, mx=-Infinity;
   for(var i=0;i<visLen;i++){ var k=candles[visStart+i]; if(k.h>mx)mx=k.h; if(k.l<mn)mn=k.l; }
@@ -66,7 +66,7 @@ cv.addEventListener('touchmove', function(e){
     if(!pzD||nd<=0) return;
     var newShown=Math.max(10, Math.min(120, pzShown/(nd/pzD)));
     shown=newShown;
-    var ns=anchorIdx-anchorFrac*newShown;
+    var ns=Math.round(anchorIdx-anchorFrac*newShown);
     if(ns>candles.length-5) ns=candles.length-5;
     if(ns<-newShown+5) ns=-newShown+5;
     startIdx=ns; draw(); return;
