@@ -4391,4 +4391,26 @@ body.light-mode canvas{ background:#ffffff !important; }
   }, 200);
 })();
 </script>
+<script>
+// === تجربة - بلوكي جوج صبعان كامل، بلا ما تدير والو ===
+(function(){
+  if(!('ontouchstart' in window)) return;
+  var wrap = document.getElementById('chartWrap');
+  if(!wrap) return;
+  wrap.addEventListener('touchstart', function(e){
+    if(e.touches.length === 2){
+      e.preventDefault();
+      e.stopPropagation();
+      if(e.stopImmediatePropagation) e.stopImmediatePropagation();
+    }
+  }, true);
+  wrap.addEventListener('touchmove', function(e){
+    if(e.touches.length === 2){
+      e.preventDefault();
+      e.stopPropagation();
+      if(e.stopImmediatePropagation) e.stopImmediatePropagation();
+    }
+  }, {capture:true, passive:false});
+})();
+</script>
 </body></html>
