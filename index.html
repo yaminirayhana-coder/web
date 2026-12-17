@@ -37,7 +37,7 @@ var visStart=Math.floor(Math.max(0,startIdx)), visLen=Math.min(Math.floor(shown)
     var y1=H-(c.h-mn)/(mx-mn)*H, y2=H-(c.l-mn)/(mx-mn)*H;
     var yo=H-(c.o-mn)/(mx-mn)*H, yc=H-(c.c-mn)/(mx-mn)*H;
     var col=c.c>=c.o?'#22c55e':'#ef4444';
-    ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x+cw/2,y1); ctx.lineTo(x+cw/2,y2); ctx.stroke();
+if(cw>=4){ ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x+cw/2,y1); ctx.lineTo(x+cw/2,y2); ctx.stroke(); }
     ctx.fillStyle=col; ctx.fillRect(x+cw*0.15, Math.min(yo,yc), cw*0.7, Math.max(1,Math.abs(yc-yo)));
   }
   document.getElementById('info').innerText='shown='+Math.round(shown)+' | start='+Math.round(startIdx)+' | total='+candles.length;
@@ -64,7 +64,7 @@ cv.addEventListener('touchmove', function(e){
     e.preventDefault();
     var nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
     if(!pzD||nd<=0) return;
-    var newShown=Math.max(10, Math.min(120, pzShown/(nd/pzD)));
+    var newShown=Math.max(5, Math.min(240, pzShown/(nd/pzD)));
     shown=newShown;
     var ns=Math.round(anchorIdx-anchorFrac*newShown);
     if(ns>candles.length-5) ns=candles.length-5;
