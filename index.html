@@ -1,3 +1,4 @@
+
 <!DOCTYPE html><html><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>TEST PINCH</title>
@@ -63,7 +64,7 @@ cv.addEventListener('touchmove', function(e){
     e.preventDefault();
     var nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
     if(!pzD||nd<=0) return;
-    var newShown=Math.max(5, Math.min(240, pzShown/(nd/pzD)));
+    var newShown=Math.max(2, Math.min(240, pzShown/(nd/pzD)));
     shown=newShown;
     var ns=Math.round(anchorIdx-anchorFrac*newShown);
     if(ns>candles.length-5) ns=candles.length-5;
