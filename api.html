@@ -4688,4 +4688,59 @@ body.light-mode canvas{ background:#ffffff !important; }
   console.log('PATTERN PHONE FIX READY - جر أي حرف بوحدو');
 })();
 </script>
+<script>
+// === FIX باترن - 2 حتى 20 نقطة - كيحفظ النوع اللي ختاريتي ===
+(function(){
+  // 1. حفظ النوع الحقيقي ملي تختار من المينيو
+  var _origSetPattern = window.setPattern;
+  window.setPattern = function(type){
+    // حفظو هنا باش التليفون يلقاه
+    window._savedPatternType = type;
+    try{ localStorage.setItem('fx_last_pattern', type); }catch(e){}
+    if(_origSetPattern) return _origSetPattern(type);
+    // إلا ما كانش الأصلي، ديرها بيدك
+    try{ if(window.setTool) window.setTool('pattern'); }catch(e){}
+  };
+
+  // 2. حتى إلا ختاريتي من زر Patterns نيشان
+  var patBtn = document.getElementById('btn-patterns');
+  if(patBtn){
+    patBtn.addEventListener('click', function(){
+      // خلي المينيو يحل، و النوع غادي يتحفظ ملي تبرك على واحد فيهم
+    });
+  }
+
+  // 3. ملي ترسم باترن جديد، خد النوع المحفوظ، ماشي xabcd ديما
+  // كنعاودو نعرفو كيفاش كيتبنى drawCurrent للباترن
+  // هاد الرقعة كتصلح الرقعة اللولة: كتبدل pattern ديالها
+  var cv = document.getElementById('c');
+  if(cv){
+    cv.addEventListener('pointerdown', function(e){
+      var tool = null;
+      try{ tool = window.drawTool || drawTool; }catch(err){}
+      if(tool !== 'pattern') return;
+      // إلا كان drawCurrent تصايب قبل، صحح ليه النوع
+      setTimeout(function(){
+        var cur = null;
+        try{ cur = window.drawCurrent || drawCurrent; }catch(err){}
+        if(cur && cur.type === 'pattern'){
+          var saved = window._savedPatternType;
+          if(!saved){
+            try{ saved = localStorage.getItem('fx_last_pattern'); }catch(err){}
+          }
+          if(saved){
+            cur.pattern = saved;
+            // حتى إلا كان عندو pts قدام ديال 2، حيدوهم باش يتعاودو يتبناو بالعدد الصحيح
+            if(cur.pts && cur.pts.length === 2 && saved !== 'xabcd'){
+              delete cur.pts;
+            }
+          }
+        }
+      }, 10);
+    }, true);
+  }
+
+  console.log('PATTERN COUNT FIX READY - 2 حتى 20');
+})();
+</script>
 </body></html>
