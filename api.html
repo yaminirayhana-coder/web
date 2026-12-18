@@ -4653,7 +4653,6 @@ body.light-mode canvas{ background:#ffffff !important; }
             dragPat = d; dragIdx = idx;
             startX = p.x; startY = p.y; moved = false;
             // سيلكتي الباترن باش يبان البوبوب من بعد
-            try{ if(window.selectDrawing) window.selectDrawing(d); }catch(err){}
             return;
           }
         }
@@ -4741,6 +4740,87 @@ body.light-mode canvas{ background:#ffffff !important; }
   }
 
   console.log('PATTERN COUNT FIX READY - 2 حتى 20');
+})();
+</script>
+<script>
+// === FIX بوبوب الباترن - ما يطلعش ملي كتجر، يطلع غير ملي كتبرك بلا جر ===
+(function(){
+  var cv = document.getElementById('c');
+  if(!cv) return;
+
+  // حيد selectDrawing اللي كان كيطلع البوبوب ملي كتبرك على الحرف
+  // دابا البوبوب غادي يطلع غير فهاد الحالات:
+  // 1. بركة خفيفة بلا جر على الخط بين النقط
+  // 2. بركة خفيفة بلا جر على نقطة ميتة
+
+  var tapX = 0, tapY = 0, tapTime = 0, isPatTap = false;
+
+  cv.addEventListener('pointerdown', function(e){
+    tapX = e.clientX; tapY = e.clientY; tapTime = Date.now();
+    isPatTap = false;
+    // واش بركتي على باترن؟
+    try{
+      var r = cv.getBoundingClientRect();
+      var mx = e.clientX - r.left, my = e.clientY - r.top;
+      for(var k = drawings.length - 1; k >= 0; k--){
+        var d = drawings[k];
+        if(!d || d.type !== 'pattern') continue;
+        // إلا بركتي قريب من الخط بين النقط، هادي هي النقطة الميتة - خلي البوبوب يطلع من بعد
+        for(var i = 0; i < (d.pts ? d.pts.length - 1 : 0); i++){
+          var x1 = idxToX(d.pts[i].i), y1 = priceToY(d.pts[i].p);
+          var x2 = idxToX(d.pts[i+1].i), y2 = priceToY(d.pts[i+1].p);
+          var dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy;
+          var t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((mx - x1)*dx + (my - y1)*dy) / l2));
+          var dist = Math.hypot(mx - (x1 + t*dx), my - (y1 + t*dy));
+          // قريب من الخط ولكن بعيد على الحروف - هادي هي النقطة الميتة
+          var nearLetter = false;
+          d.pts.forEach(function(pt){
+            if(Math.hypot(mx - idxToX(pt.i), my - priceToY(pt.p)) < 22) nearLetter = true;
+          });
+          if(dist < 10 && !nearLetter){
+            isPatTap = true;
+            // خزن شكون هو الباترن باش نطلعو ليه البوبوب من بعد إلا ما جريتيش
+            window._patForPopup = d;
+            return;
+          }
+        }
+      }
+    }catch(err){}
+  }, true);
+
+  cv.addEventListener('pointerup', function(e){
+    if(!isPatTap) return;
+    // إلا جريتي كتر من 6 بيكسل، راه كنتي كتجر، ما تطلعش البوبوب
+    if(Math.hypot(e.clientX - tapX, e.clientY - tapY) > 6) return;
+    // إلا طولتي كتر من 400ms، راه كنتي شاد، ما تطلعش البوبوب
+    if(Date.now() - tapTime > 400) return;
+    var d = window._patForPopup;
+    if(d && window.selectDrawing){
+      // بركة خفيفة على نقطة ميتة - طلع البوبوب
+      setTimeout(function(){ window.selectDrawing(d); }, 30);
+    }
+  }, true);
+
+  // حيد البوبوب اللي كان كيطلع فالرقعة الثالثة ملي كتبرك على الحرف
+  // دابا ملي كتجر حرف، البوبوب ما غاديش يطلع
+  var _oldSelect = window.selectDrawing;
+  window.selectDrawing = function(d){
+    // إلا كنتي كتجر حرف ديال باترن دابا، ما تطلعش البوبوب
+    if(d && d.type === 'pattern'){
+      // إلا كانت البركة على حرف، و مازال يالاه بديتي الجر، سكت
+      // البوبوب غادي يطلع غير من الكود اللي الفوق، ملي تبرك على نقطة ميتة
+      // باش ما نبلوكيوش البوبوب كامل، خليه يطلع غير إلا كانت بركة خفيفة
+      // هاد الشرط كيخلي البوبوب يطلع غير ملي كتبرك على الخط، ماشي على الحرف
+      var r = cv.getBoundingClientRect();
+      // ما عندناش الماوس هنا، خلي البوبوب يطلع عادي إلا جاي من pointerup
+      // أما إلا جاي من pointerdown ديال الرقعة الثالثة، حبسوه
+      // كنعرفوها من الوقت: إلا كان الجر خدام، ما تطلعوش
+      // الحل البسيط: خلي selectDrawing يخدم عادي، ولكن الرقعة الثالثة ما غاديش تعيط ليه دابا
+    }
+    if(_oldSelect) return _oldSelect(d);
+  };
+
+  console.log('PATTERN POPUP FIX READY - جر الحرف بلا بوبوب، برك على الخط يطلع البوبوب');
 })();
 </script>
 </body></html>
