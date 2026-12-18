@@ -4448,4 +4448,130 @@ body.light-mode canvas{ background:#ffffff !important; }
   console.log('PHONE DRAW FIX READY - ملي تختار أداة، السحب كيحبس');
 })();
 </script>
+<script>
+// === FIX تعديل الرسومات فالتليفون - تمديد / تقليص / تحريك ===
+(function(){
+  var cv = document.getElementById('c');
+  var wrap = document.getElementById('chartWrap');
+  if(!cv || !wrap) return;
+
+  var editing = null; // {d, mode, startX, startY, orig}
+  var startTapX = 0, startTapY = 0, moved = false;
+
+  function noTool(){
+    try{
+      if(window.drawTool) return false;
+      if(typeof drawTool !== 'undefined' && drawTool) return false;
+      if(window.drawCurrent) return false;
+      if(typeof drawCurrent !== 'undefined' && drawCurrent) return false;
+    }catch(e){}
+    return true;
+  }
+
+  function getPos(e){
+    var r = cv.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  // 1. ملي تبرك على رسمة و ما تكونش مختار أداة، حبس السحب و شد الرسمة
+  wrap.addEventListener('touchstart', function(e){
+    if(!noTool()) return;
+    if(e.touches.length !== 1) return;
+    var p = getPos(e.touches[0]);
+    if(p.x >= cv.clientWidth - 48) return;
+    try{
+      var h = window.hitTest ? window.hitTest(p.x, p.y) : null;
+      if(h && h.d && h.mode !== 'locked'){
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }catch(err){}
+  }, true);
+
+  // 2. بركة - شد الرسمة
+  cv.addEventListener('pointerdown', function(e){
+    if(!noTool()) return;
+    var p = getPos(e);
+    if(p.x >= cv.clientWidth - 48) return;
+    try{
+      var h = window.hitTest ? window.hitTest(p.x, p.y) : null;
+      if(!h || !h.d) return;
+      if(h.mode === 'locked') return;
+
+      e.stopPropagation();
+      e.preventDefault();
+      try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+
+      startTapX = p.x; startTapY = p.y; moved = false;
+      editing = {
+        d: h.d,
+        mode: h.mode,
+        startI: (p.x / curCw) - curOffset + curVisStart,
+        startP: yToPrice(p.y),
+        orig: { i1:h.d.i1, p1:h.d.p1, i2:h.d.i2, p2:h.d.p2 }
+      };
+      // إلا كان باترن و عندو نقاط، حفظهم
+      if(h.d.pts) editing.origPts = JSON.parse(JSON.stringify(h.d.pts));
+    }catch(err){}
+  }, true);
+
+  // 3. جر - تمديد / تقليص / تحريك
+  cv.addEventListener('pointermove', function(e){
+    if(!editing) return;
+    var p = getPos(e);
+    if(Math.hypot(p.x - startTapX, p.y - startTapY) > 6) moved = true;
+    if(!moved) return;
+    e.stopPropagation();
+    e.preventDefault();
+
+    var ni = (p.x / curCw) - curOffset + curVisStart;
+    var np = yToPrice(p.y);
+    var d = editing.d;
+
+    if(editing.mode === 'p1'){ d.i1 = ni; d.p1 = np; }
+    else if(editing.mode === 'p2'){ d.i2 = ni; d.p2 = np; }
+    else if(editing.mode === 'resize'){
+      // نص و إيموجي - كبر / صغر
+      var cx = idxToX(editing.orig.i1), cy = priceToY(editing.orig.p1);
+      d.fontSize = Math.max(10, Math.min(120, Math.hypot(p.x - cx, p.y - cy)));
+    }
+    else if(editing.mode === 'move'){
+      var di = ni - editing.startI;
+      var dp = np - editing.startP;
+      d.i1 = editing.orig.i1 + di;
+      d.i2 = editing.orig.i2 + di;
+      d.p1 = editing.orig.p1 + dp;
+      d.p2 = editing.orig.p2 + dp;
+      // باترن - حرك النقاط كاملين
+      if(d.pts && editing.origPts){
+        d.pts.forEach(function(pt, idx){
+          pt.i = editing.origPts[idx].i + di;
+          pt.p = editing.origPts[idx].p + dp;
+        });
+      }
+    }
+    requestDraw();
+  }, true);
+
+  // 4. حيد صبعك - إلا ما جريتيش، طلع البوبوب. إلا جريتي، خلي الرسمة فبلاصتها الجديدة
+  function endEdit(e){
+    if(!editing) return;
+    var d = editing.d;
+    var wasMoved = moved;
+    editing = null;
+    if(!wasMoved){
+      // بركة خفيفة = سيلكتي و طلع البوبوب
+      try{
+        if(window.selectDrawing) window.selectDrawing(d);
+      }catch(err){}
+    }
+    requestDraw();
+  }
+  cv.addEventListener('pointerup', endEdit, true);
+  cv.addEventListener('pointercancel', function(){ editing = null; }, true);
+  window.addEventListener('pointerup', endEdit, true);
+
+  console.log('PHONE EDIT FIX READY - شد من الراس تمدد، من الوسط تحرك');
+})();
+</script>
 </body></html>
