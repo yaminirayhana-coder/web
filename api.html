@@ -4311,4 +4311,141 @@ body.light-mode canvas{ background:#ffffff !important; }
   cv.addEventListener('touchcancel', function(){ mode='none'; pzD=0; }, {passive:true});
 })();
 </script>
+<script>
+// === FIX رسم التليفون - ملي تختار أداة، السحب كيحبس و صبعك كيرسم ===
+(function(){
+  var wrap = document.getElementById('chartWrap');
+  var cv = document.getElementById('c');
+  if(!wrap || !cv) return;
+
+  // إلا كنتي مختار أداة رسم، راه باغي ترسم ماشي تسحب
+  function isDrawingMode(){
+    try{
+      if(window.drawTool) return true;
+      if(typeof drawTool !== 'undefined' && drawTool) return true;
+      if(window.drawCurrent) return true;
+      if(typeof drawCurrent !== 'undefined' && drawCurrent) return true;
+    }catch(e){}
+    return false;
+  }
+
+  // 1. شد اللمس من wrap قبل ما يوصل للشارت - باش Pan / Pinch ما يشدوش
+  wrap.addEventListener('touchstart', function(e){
+    if(!isDrawingMode()) return;
+    // خلي غير صبع واحد يرسم، إلا جوج صبعان خلي الزوم يخدم
+    if(e.touches.length !== 1) return;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
+
+  wrap.addEventListener('touchmove', function(e){
+    if(!isDrawingMode()) return;
+    if(e.touches.length !== 1) return;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
+
+  // 2. الرسم باللمس - Pointer Events كيخدمو بيسي و تليفون بجوج
+  var drawing = false;
+
+  function getPos(e){
+    var r = cv.getBoundingClientRect();
+    var t = e.touches ? e.touches[0] : e;
+    if(e.clientX !== undefined){ t = e; }
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+  }
+
+  // بدا الرسم
+  cv.addEventListener('pointerdown', function(e){
+    if(!isDrawingMode()) return;
+    // إلا بركتي على اليمين ديال السعر، خليه
+    if(e.clientX - cv.getBoundingClientRect().left >= cv.clientWidth - 48) return;
+    // هادي هي اللي كتحبس Pan ديال الكود القديم
+    e.stopPropagation();
+    e.preventDefault();
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    drawing = true;
+
+    var p = getPos(e);
+    // نفس الحساب ديال الكود القديم
+    var startI = (p.x / curCw) - curOffset + curVisStart;
+    var startP = yToPrice(p.y);
+
+    // نص - كيطلع Prompt
+    if(window.drawTool === 'text' || (typeof drawTool !== 'undefined' && drawTool === 'text')){
+      var txt = prompt('كتب النص:');
+      if(txt){
+        drawings.push({type:'text', i1:startI, p1:startP, i2:startI, p2:startP, color:'#22c55e', text:txt, fontSize:16});
+        if(window.setTool) setTool(null);
+      }
+      drawing = false;
+      requestDraw();
+      return;
+    }
+    // إيموجي - كيتحط فالبلاصة
+    if((window.drawTool === 'emoji' || (typeof drawTool !== 'undefined' && drawTool === 'emoji')) && window.pendingEmoji){
+      drawings.push({type:'emoji', char:window.pendingEmoji, i1:startI, p1:startP, i2:startI, p2:startP, color:'#ffffff', fontSize:32});
+      window.pendingEmoji = null;
+      if(window.setTool) setTool(null);
+      drawing = false;
+      requestDraw();
+      return;
+    }
+
+    // باقي الأدوات - ترند، فيبو، فرشاة، باترن، مستطيل...
+    var tool = window.drawTool || drawTool;
+    window.drawCurrent = {
+      type: tool,
+      fibKind: window.fibType || 'retracement',
+      pattern: window.patternType || 'xabcd',
+      i1: startI, p1: startP, i2: startI, p2: startP,
+      color: tool === 'ruler' ? '#38bdf8' : '#22c55e',
+      width: window.brushSize || 5,
+      pts: (tool === 'brush' ? [{i:startI, p:startP}] : null)
+    };
+    try{ drawCurrent = window.drawCurrent; }catch(err){}
+    requestDraw();
+  }, true);
+
+  // جر صبعك - كيرسم
+  cv.addEventListener('pointermove', function(e){
+    if(!drawing) return;
+    if(!window.drawCurrent && typeof drawCurrent === 'undefined') return;
+    e.stopPropagation();
+    e.preventDefault();
+    var p = getPos(e);
+    var cur = window.drawCurrent || drawCurrent;
+    if(cur.type === 'brush'){
+      var fi = (p.x / curCw) - curOffset + curVisStart;
+      cur.pts.push({i:fi, p:yToPrice(p.y)});
+      cur.i2 = xToIdx(p.x); cur.p2 = yToPrice(p.y);
+    } else {
+      cur.i2 = xToIdx(p.x); cur.p2 = yToPrice(p.y);
+    }
+    requestDraw();
+  }, true);
+
+  // ساليتي - حبس الرسم و خلي الأداة تطفي
+  function endDraw(e){
+    if(!drawing) return;
+    drawing = false;
+    var cur = window.drawCurrent || drawCurrent;
+    if(cur){
+      drawings.push(cur);
+      window.drawCurrent = null;
+      try{ drawCurrent = null; }catch(err){}
+      // الفرشاة كتبقى خدامة، الباقي كيطفي باش تقدر تسحب الشارت عاود
+      if(cur.type !== 'brush'){
+        if(window.setTool) setTool(null);
+      }
+      requestDraw();
+    }
+  }
+  cv.addEventListener('pointerup', endDraw, true);
+  cv.addEventListener('pointercancel', endDraw, true);
+  window.addEventListener('pointerup', endDraw, true);
+
+  console.log('PHONE DRAW FIX READY - ملي تختار أداة، السحب كيحبس');
+})();
+</script>
 </body></html>
