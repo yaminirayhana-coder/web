@@ -4574,4 +4574,118 @@ body.light-mode canvas{ background:#ffffff !important; }
   console.log('PHONE EDIT FIX READY - شد من الراس تمدد، من الوسط تحرك');
 })();
 </script>
+<script>
+// === FIX باترن فالتليفون - جر الحروف بوحدها + طفي + ===
+(function(){
+  var cv = document.getElementById('c');
+  var wrap = document.getElementById('chartWrap');
+  if(!cv || !wrap) return;
+
+  // 1. ملي تختار باترن، طفي + باش ما يقطعش عليك
+  var _oldSetToolPat = window.setTool;
+  window.setTool = function(t){
+    if(t === 'pattern'){
+      try{ if(window.setCross) window.setCross(false); }catch(e){}
+      try{ window._zlMode = false; window._zlMode2 = false; }catch(e){}
+      // طفي زر + إلا كان شاعل
+      var plusBtn = document.getElementById('btn-plus');
+      if(plusBtn) plusBtn.classList.remove('active');
+    }
+    if(_oldSetToolPat) return _oldSetToolPat(t);
+    return null;
+  };
+  // حتى setPattern كيطفي +
+  var _oldSetPat = window.setPattern;
+  window.setPattern = function(type){
+    try{ if(window.setCross) window.setCross(false); }catch(e){}
+    if(_oldSetPat) return _oldSetPat(type);
+  };
+
+  // 2. جر حرف بوحدو - A ولا B ولا C...
+  var dragPat = null, dragIdx = -1, startX = 0, startY = 0, moved = false;
+
+  function noToolNow(){
+    try{
+      if(window.drawTool) return false;
+      if(typeof drawTool !== 'undefined' && drawTool) return false;
+      if(window.drawCurrent) return false;
+    }catch(e){}
+    return true;
+  }
+  function getPos(e){
+    var r = cv.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  // حبس السحب إلا بركتي على حرف ديال باترن
+  wrap.addEventListener('touchstart', function(e){
+    if(!noToolNow()) return;
+    if(e.touches.length !== 1) return;
+    var p = getPos(e.touches[0]);
+    try{
+      for(var k = drawings.length - 1; k >= 0; k--){
+        var d = drawings[k];
+        if(!d || d.type !== 'pattern' || !d.pts) continue;
+        for(var idx = 0; idx < d.pts.length; idx++){
+          var px = idxToX(d.pts[idx].i), py = priceToY(d.pts[idx].p);
+          if(Math.hypot(p.x - px, p.y - py) < 22){
+            e.stopPropagation(); e.preventDefault();
+            return;
+          }
+        }
+      }
+    }catch(err){}
+  }, true);
+
+  cv.addEventListener('pointerdown', function(e){
+    if(!noToolNow()) return;
+    var p = getPos(e);
+    try{
+      for(var k = drawings.length - 1; k >= 0; k--){
+        var d = drawings[k];
+        if(!d || d.type !== 'pattern' || !d.pts) continue;
+        for(var idx = 0; idx < d.pts.length; idx++){
+          var px = idxToX(d.pts[idx].i), py = priceToY(d.pts[idx].p);
+          // 22 = مساحة كبيرة شوية باش صبعك يشد الحرف فالتليفون
+          if(Math.hypot(p.x - px, p.y - py) < 22){
+            e.stopPropagation(); e.preventDefault();
+            try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+            dragPat = d; dragIdx = idx;
+            startX = p.x; startY = p.y; moved = false;
+            // سيلكتي الباترن باش يبان البوبوب من بعد
+            try{ if(window.selectDrawing) window.selectDrawing(d); }catch(err){}
+            return;
+          }
+        }
+      }
+    }catch(err){}
+  }, true);
+
+  cv.addEventListener('pointermove', function(e){
+    if(!dragPat) return;
+    var p = getPos(e);
+    if(Math.hypot(p.x - startX, p.y - startY) > 5) moved = true;
+    if(!moved) return;
+    e.stopPropagation(); e.preventDefault();
+    // حرك غير هاد الحرف بوحدو
+    dragPat.pts[dragIdx].i = xToIdx(p.x);
+    dragPat.pts[dragIdx].p = yToPrice(p.y);
+    // حافظ على i1 / i2 باش الباترن ما يختافيش
+    var allI = dragPat.pts.map(function(pt){ return pt.i; });
+    dragPat.i1 = Math.min.apply(null, allI);
+    dragPat.i2 = Math.max.apply(null, allI);
+    requestDraw();
+  }, true);
+
+  function endPat(e){
+    if(!dragPat) return;
+    dragPat = null; dragIdx = -1;
+    requestDraw();
+  }
+  cv.addEventListener('pointerup', endPat, true);
+  cv.addEventListener('pointercancel', function(){ dragPat = null; }, true);
+
+  console.log('PATTERN PHONE FIX READY - جر أي حرف بوحدو');
+})();
+</script>
 </body></html>
