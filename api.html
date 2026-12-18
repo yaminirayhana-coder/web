@@ -4823,4 +4823,95 @@ body.light-mode canvas{ background:#ffffff !important; }
   console.log('PATTERN POPUP FIX READY - جر الحرف بلا بوبوب، برك على الخط يطلع البوبوب');
 })();
 </script>
+<script>
+// === القد - أيقونة خط أفقي - بلا كتيبة ===
+(function(){
+  var pop = document.getElementById('drawPopup');
+  if(!pop) return;
+  var popRow = pop.querySelector('.popRow');
+  if(!popRow) return;
+  if(document.getElementById('popWidthBtn')) return;
+
+  // 1. CSS ديال Tooltip و البار الصغير
+  var st = document.createElement('style');
+  st.innerHTML =
+    '#popWidthBtn{position:relative}' +
+    '#popWidthBtn .tip{position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:#2b2b2e;color:#fff;font-size:11px;font-weight:700;padding:5px 8px;border-radius:6px;white-space:nowrap;display:none;z-index:999}' +
+    '#popWidthBtn:hover .tip{display:block}' +
+    '#popWidthMenu{display:none;position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:#0f172a;border:1px solid #334155;border-radius:12px;padding:8px;flex-direction:column;gap:6px;z-index:1000;min-width:90px}' +
+    '#popWidthMenu.open{display:flex}' +
+    '#popWidthMenu button{background:#1e293b;border:none;border-radius:8px;padding:8px 10px;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
+    '#popWidthMenu button:hover{background:#334155}' +
+    '#popWidthMenu button.active{background:#22c55e}' +
+    '#popWidthMenu button i{display:block;background:#fff;border-radius:99px;width:100%}';
+  document.head.appendChild(st);
+
+  // 2. زر القد - أيقونة خط أفقي
+  var btn = document.createElement('button');
+  btn.className = 'popBtn';
+  btn.id = 'popWidthBtn';
+  btn.title = 'القد';
+  btn.innerHTML =
+    '<svg viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M3 12 H21" stroke-width="3" /></svg>' +
+    '<span class="tip">القد / Thickness</span>' +
+    '<div id="popWidthMenu">' +
+      '<button data-w="1.5"><i style="height:1.5px"></i></button>' +
+      '<button data-w="2.5"><i style="height:2.5px"></i></button>' +
+      '<button data-w="4"><i style="height:4px"></i></button>' +
+      '<button data-w="6"><i style="height:6px"></i></button>' +
+    '</div>';
+  // زيدو حدا الصباغة و العوينة - فالصف ديال الأزرار
+  popRow.appendChild(btn);
+
+  var menu = btn.querySelector('#popWidthMenu');
+
+  // 3. ملي تكليكي على الأيقونة، طلع البار ديال 4 الخطوطة
+  btn.addEventListener('click', function(e){
+    e.stopPropagation();
+    // حبس الألوان و النص باش ما يبقاوش محلولين
+    var pc = document.getElementById('popColors');
+    if(pc) pc.classList.remove('show');
+    var pt = document.getElementById('popTextRow');
+    if(pt) pt.classList.remove('show');
+    menu.classList.toggle('open');
+    // ضوي الخط اللي مختارو دابا
+    var d = window.selectedDrawing || (typeof selectedDrawing !== 'undefined' ? selectedDrawing : null);
+    var w = d ? (d.lineWidth || d.width || 2) : 2;
+    menu.querySelectorAll('button').forEach(function(b){
+      b.classList.toggle('active', parseFloat(b.getAttribute('data-w')) === w);
+    });
+  });
+
+  // 4. ملي يختار خط، حفظو فالرسمة و سدو المينيو
+  menu.querySelectorAll('button').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      var w = parseFloat(b.getAttribute('data-w'));
+      var d = window.selectedDrawing || (typeof selectedDrawing !== 'undefined' ? selectedDrawing : null);
+      if(!d) return;
+      d.lineWidth = w;
+      d.width = w;
+      menu.classList.remove('open');
+      requestDraw();
+    });
+  });
+
+  // 5. إلا كليكيتي على برا، سدو
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('#popWidthBtn')) menu.classList.remove('open');
+  });
+
+  // 6. الرسم ياخد القد ديال كل رسمة
+  var _oldDrawOne = window.drawOne;
+  window.drawOne = function(d, isPrev){
+    if(d && (d.type === 'trend' || d.type === 'fib' || d.type === 'pattern' || d.type === 'ruler' || d.type === 'rect' || d.type === 'brush')){
+      if(d.lineWidth === undefined && d.width === undefined) d.lineWidth = 2;
+      if(d.type === 'brush' && d.width === undefined) d.width = d.lineWidth;
+    }
+    return _oldDrawOne(d, isPrev);
+  };
+
+  console.log('WIDTH ICON READY - خط أفقي + 4 خطوطة');
+})();
+</script>
 </body></html>
