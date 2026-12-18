@@ -4914,4 +4914,90 @@ body.light-mode canvas{ background:#ffffff !important; }
   console.log('WIDTH ICON READY - خط أفقي + 4 خطوطة');
 })();
 </script>
+<script>
+// === FIX القد كيبان فالشارت - الرسم كياخد القد اللي ختاريتي ===
+(function(){
+  // حفظ drawOne الأصلي
+  var _baseDraw = window.drawOne;
+
+  window.drawOne = function(d, isPrev){
+    if(!d) return _baseDraw(d, isPrev);
+    // غير هاد الأدوات اللي عندهم القد
+    if(['trend','ruler','rect','fib','pattern'].indexOf(d.type) === -1){
+      return _baseDraw(d, isPrev);
+    }
+
+    var w = d.lineWidth || d.width || 2;
+    var cv = document.getElementById('c');
+    if(!cv) return _baseDraw(d, isPrev);
+    var ctx = cv.getContext('2d');
+    var x1 = idxToX(d.i1), y1 = priceToY(d.p1);
+    var x2 = idxToX(d.i2), y2 = priceToY(d.p2);
+    var col = d.color || '#22c55e';
+    var isSel = (d === selectedDrawing);
+
+    ctx.save();
+    if(isPrev) ctx.setLineDash([6,4]);
+
+    // 1. ترند - خط بالقد اللي ختاريتي
+    if(d.type === 'trend'){
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      if(isSel){
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x1,y1,5,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x2,y2,5,0,Math.PI*2); ctx.fill();
+      }
+      ctx.restore();
+      if(d.text) drawSlantedText(d,x1,y1,x2,y2);
+      return;
+    }
+
+    // 2. مسطرة - خط بالقد
+    if(d.type === 'ruler'){
+      ctx.strokeStyle = d.color || '#38bdf8';
+      ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      ctx.restore();
+      if(d.text) drawSlantedText(d,x1,y1,x2,y2);
+      return;
+    }
+
+    // 3. مستطيل - الكادر بالقد
+    if(d.type === 'rect'){
+      var rx = Math.min(x1,x2), ry = Math.min(y1,y2);
+      var rw = Math.abs(x2-x1), rh = Math.abs(y2-y1);
+      ctx.fillStyle = col + '22'; ctx.fillRect(rx,ry,rw,rh);
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.strokeRect(rx,ry,rw,rh);
+      ctx.restore();
+      if(d.text) drawSlantedText(d,x1,y1,x2,y2);
+      return;
+    }
+
+    // 4. فيبو و باترن - خلي الأصلي يرسم، ولكن بدلو القد قبل ما يرسم
+    // الحيلة: كنبدلو lineWidth ديال ctx من بعد ما الأصلي يحط 2
+    // كنراقبو ctx.lineWidth و كنرجعوه للقد ديالك
+    var _origLineWidth = ctx.lineWidth;
+    // كنعاودو نعرفو lineWidth باش إلا الأصلي بغا يحط 2، حنا نحطو w
+    try{
+      Object.defineProperty(ctx, 'lineWidth', {
+        get: function(){ return w; },
+        set: function(v){ /* تجاهل 2 ديال الأصلي، خلي w */ },
+        configurable: true
+      });
+      var r = _baseDraw(d, isPrev);
+      // رجع lineWidth كيفما كان
+      delete ctx.lineWidth;
+      ctx.lineWidth = _origLineWidth;
+      return r;
+    }catch(e){
+      try{ delete ctx.lineWidth; }catch(err){}
+      return _baseDraw(d, isPrev);
+    }
+  };
+
+  console.log('WIDTH DRAW FIX READY - القد كيبان فالشارت');
+})();
+</script>
 </body></html>
