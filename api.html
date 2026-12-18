@@ -4914,4 +4914,166 @@ body.light-mode canvas{ background:#ffffff !important; }
   console.log('WIDTH ICON READY - خط أفقي + 4 خطوطة');
 })();
 </script>
+<script>
+// === FIX 2 - المسطرة رجعات بالسهم و الحساب + القد فكاملين ===
+(function(){
+  var _baseDraw = window.drawOne;
+
+  window.drawOne = function(d, isPrev){
+    if(!d) return _baseDraw(d, isPrev);
+    if(['trend','ruler','rect','fib','pattern'].indexOf(d.type) === -1){
+      return _baseDraw(d, isPrev);
+    }
+
+    var w = d.lineWidth || d.width || 2;
+    var cv = document.getElementById('c');
+    if(!cv) return _baseDraw(d, isPrev);
+    var ctx = cv.getContext('2d');
+    var x1 = idxToX(d.i1), y1 = priceToY(d.p1);
+    var x2 = idxToX(d.i2), y2 = priceToY(d.p2);
+    var col = d.color || '#22c55e';
+    var isSel = (d === selectedDrawing);
+
+    ctx.save();
+    if(isPrev) ctx.setLineDash([6,4]);
+
+    // --- ترند ---
+    if(d.type === 'trend'){
+      ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      if(isSel){
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x1,y1,5,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x2,y2,5,0,Math.PI*2); ctx.fill();
+      }
+      ctx.restore();
+      if(d.text) drawSlantedText(d,x1,y1,x2,y2);
+      return;
+    }
+
+    // --- مسطرة - رجعات كيفما كانت: سهم + حساب ---
+    if(d.type === 'ruler'){
+      var dPrice = d.p2 - d.p1;
+      var pct = d.p1 !== 0 ? (dPrice / d.p1 * 100) : 0;
+      var bars = Math.round(d.i2 - d.i1);
+      var dx = x2 - x1, dy = y1 - y2;
+      var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      if(ang < 0) ang += 360; ang = Math.round(ang);
+      var GREEN = '#22c55e', RED = '#ef4444';
+      var priceCol = dPrice >= 0 ? GREEN : RED;
+      var pctCol = pct >= 0 ? GREEN : RED;
+      var barCol = bars >= 0 ? GREEN : RED;
+      var pctTxt = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+      var barTxt = (bars >= 0 ? '+' : '') + bars + 'bar';
+      var priceTxt = d.p2.toFixed(2);
+
+      ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      ctx.setLineDash([]);
+      // السهم فالراس - رجع
+      var a = Math.atan2(y2-y1, x2-x1), s = 10;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(x2,y2);
+      ctx.lineTo(x2 - s*Math.cos(a - 0.45), y2 - s*Math.sin(a - 0.45));
+      ctx.lineTo(x2 - s*Math.cos(a + 0.45), y2 - s*Math.sin(a + 0.45));
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(x1,y1,4,0,Math.PI*2); ctx.fill();
+      if(isSel){
+        ctx.beginPath(); ctx.arc(x1,y1,6,0,Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x2,y2,6,0,Math.PI*2); ctx.stroke();
+      }
+      ctx.restore();
+      // الأرقام بلا مربع - رجعو
+      function drawParts(x, y, parts){
+        ctx.save(); ctx.font = '700 12px Inter,Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+        var total = 0; parts.forEach(function(p){ total += ctx.measureText(p.t).width; });
+        var sx = x - total/2;
+        parts.forEach(function(p){ ctx.fillStyle = p.c; ctx.fillText(p.t, sx + ctx.measureText(p.t).width/2, y); sx += ctx.measureText(p.t).width; });
+        ctx.restore();
+      }
+      drawParts(x1, y1 + 20, [
+        {t: d.p1.toFixed(2) + '  ', c: GREEN},
+        {t: '0%  ', c: GREEN},
+        {t: '0bar  ', c: GREEN},
+        {t: '0°', c: GREEN}
+      ]);
+      drawParts(x2, y2 - 18, [
+        {t: priceTxt + '  ', c: priceCol},
+        {t: pctTxt + '  ', c: pctCol},
+        {t: barTxt + '  ', c: barCol},
+        {t: ang + '°', c: GREEN}
+      ]);
+      if(d.text) drawSlantedText(d,x1,y1,x2,y2);
+      return;
+    }
+
+    // --- مستطيل ---
+    if(d.type === 'rect'){
+      var rx = Math.min(x1,x2), ry = Math.min(y1,y2);
+      var rw = Math.abs(x2-x1), rh = Math.abs(y2-y1);
+      ctx.fillStyle = col + '22'; ctx.fillRect(rx,ry,rw,rh);
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.strokeRect(rx,ry,rw,rh);
+      ctx.restore();
+      if(d.text) drawSlantedText(d,x1,y1,x2,y2);
+      return;
+    }
+
+    // --- فيبو - بالقد ديالك ---
+    if(d.type === 'fib'){
+      var kind = d.fibKind || 'retracement';
+      var xL = Math.min(x1,x2), xR = Math.max(x1,x2);
+      if(kind === 'retracement'){
+        var lv = [[0,'0%','#ef4444'],[.236,'23.6%','#f59e0b'],[.382,'38.2%','#facc15'],[.5,'50%','#22c55e'],[.618,'61.8%','#38bdf8'],[.786,'78.6%','#a78bfa'],[1,'100%','#ef4444']];
+        lv.forEach(function(L){
+          var p = d.p1 + (d.p2 - d.p1) * L[0];
+          var yy = priceToY(p);
+          ctx.strokeStyle = L[2]; ctx.lineWidth = w;
+          ctx.beginPath(); ctx.moveTo(xL,yy); ctx.lineTo(xR,yy); ctx.stroke();
+          ctx.fillStyle = L[2]; ctx.font = '700 10px Inter,Arial';
+          ctx.fillText(L[1] + ' ' + p.toFixed(2), xR + 4, yy + 3);
+        });
+      } else {
+        // باقي أنواع الفيبو - خلي الأصلي يرسمهم، غير بالقد ديالك
+        ctx.restore();
+        return _baseDraw(d, isPrev);
+      }
+      ctx.restore();
+      if(d.text) drawSlantedText(d,x1,y1,x2,y2);
+      return;
+    }
+
+    // --- باترن - بالقد ديالك ---
+    if(d.type === 'pattern'){
+      // إلا كان عندو نقاط محفوظة، رسم منهم
+      if(d.pts && d.pts.length){
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.fillStyle = col;
+        ctx.beginPath();
+        d.pts.forEach(function(pt, idx){
+          var px = idxToX(pt.i), py = priceToY(pt.p);
+          if(idx === 0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+        });
+        ctx.stroke();
+        var labels = {xabcd:['A','B'],cypher:['A','B','C'],hs:['A','B','C','D'],abcd:['A','B','C','D','E'],triangle:['A','B','C','D','E','F'],threedrives:['A','B','C','D','E','F','G'],elliott12345:['A','B','C','D','E','F','G','H'],elliottABC:['A','B','C','D','E','F','G','H','I'],elliottABCDE:['A','B','C','D','E','F','G','H','I','J'],elliottWXY:['A','B','C','D','E','F','G','H','I','J','K'],elliottWXYXZ:['A','B','C','D','E','F','G','H','I','J','K','L'],cyclic:['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T']};
+        var lbs = labels[d.pattern || 'xabcd'] || [];
+        ctx.font = '700 11px Inter,Arial'; ctx.textAlign = 'center';
+        d.pts.forEach(function(pt, idx){
+          var px = idxToX(pt.i), py = priceToY(pt.p);
+          ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(px,py,9,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.fillText(lbs[idx] || '', px, py + 4);
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px,py,9,0,Math.PI*2); ctx.stroke();
+        });
+        ctx.restore();
+        if(d.text) drawSlantedText(d, idxToX(d.i1), priceToY(d.p1), idxToX(d.i2), priceToY(d.p2));
+        return;
+      }
+      ctx.restore();
+      return _baseDraw(d, isPrev);
+    }
+
+    ctx.restore();
+    return _baseDraw(d, isPrev);
+  };
+  console.log('WIDTH + RULER FIX READY');
+})();
+</script>
 </body></html>
