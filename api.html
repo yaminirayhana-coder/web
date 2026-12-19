@@ -5088,10 +5088,9 @@ function openSettingsPage(page){
   }
   if(page==='language'){
     title.innerText='🌐 Language';
-    let cur='ar'; try{ cur=localStorage.getItem('fx_lang')||'ar'; }catch(e){}
-    body.innerHTML='<select id="setLangAll" style="width:100%;padding:12px;border-radius:8px;background:#020617;color:#fff"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="hi">हिन्दी</option><option value="de">Deutsch</option></select><button onclick="applyLang(document.getElementById(\'setLangAll\').value); openSettingsPage(\'language\');" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">بدل اللغة</button><small>اللغة كتبقى محفوظة، وخا خرج و رجع من بعد سيمانة</small>';
-    let sel=document.getElementById('setLangAll'); if(sel) sel.value=cur;
+    body.innerHTML='<select id="setLangAll" style="width:100%;padding:12px;border-radius:8px;background:#020617;color:#fff"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español - إسبانية</option><option value="hi">हिन्दी - الهندية</option><option value="de">Deutsch</option></select><button onclick="applyLang(document.getElementById(\'setLangAll\').value); closeSettingsPopup();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">بدل اللغة</button><small>دابا غادي تتبدل نيشان، بلا ما يبقى مخلط.</small>';
   }
+  // الباقي: theme / country / help / about / challenge - نفس الفكرة، كيطلعو فهاد الواجهة الكبيرة
   if(page==='theme'){ title.innerText='Dark / Light'; body.innerHTML='<button onclick="document.getElementById(\'btn-theme\')?.click(); closeSettingsPopup();" style="width:100%;padding:12px;background:#facc15;border-radius:10px;font-weight:800">🌙 Dark / ☀️ Light - بدل</button>'; }
   if(page==='country'){ title.innerText='Country'; body.innerHTML='<select id="setCountry" style="width:100%;padding:12px;background:#020617;color:#fff"><option value="Africa/Casablanca">🇲🇦 المغرب</option><option value="Europe/London">🇬🇧 بريطانيا</option><option value="America/New_York">🇺🇸 نيويورك</option></select><button onclick="setTZ(document.getElementById(\'setCountry\').value,\' \',null); closeSettingsPopup();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px">حفظ</button>'; }
   if(page==='help'){
@@ -5108,84 +5107,238 @@ function openSettingsPage(page){
   if(page==='about'){ title.innerText='About'; body.innerHTML='<p>تاريخ التأسيس: <b>17/10/2026</b></p><div style="font-size:28px">☆ ☆ ☆ ☆ ☆</div><small>0 تقييم دابا</small>'; }
   if(page==='challenge'){ title.innerText='Challenges'; body.innerHTML='<button style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px">Challenge Individual</button><button style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px;margin-top:8px">Challenge With Team</button>'; }
 }
-<script>
-// ===== اللغة - واحد بوحدو، هو اللي خدام =====
-const LANG_DICT={
-  ar:{},
-  en:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','توقيت المغرب':'Morocco Time','الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:','المغرب':'Morocco','الجزائر':'Algeria','تونس':'Tunisia','مصر':'Egypt','السعودية':'Saudi Arabia','الإمارات':'UAE','بريطانيا':'UK','المذكرة':'Journal','السوق مفتوح':'Market Open','السوق مغلق':'Market Closed','جاري جلب السعر الحقيقي...':'Loading real price...','قلب على مؤشر...':'Search indicator...','بحث...':'Search...','كتب سؤالك...':'Write your question...','كتب هنا...':'Write here...'},
-  es:{'سيدني':'Sídney','طوكيو':'Tokio','لندن':'Londres','نيويورك':'Nueva York','توقيت المغرب':'Hora Marruecos','الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:','المغرب':'Marruecos','الجزائر':'Argelia','تونس':'Túnez','مصر':'Egipto','السعودية':'Arabia Saudita','الإمارات':'EAU','بريطانيا':'Reino Unido','المذكرة':'Diario','السوق مفتوح':'Mercado abierto','السوق مغلق':'Mercado cerrado','جاري جلب السعر الحقيقي...':'Cargando precio...','قلب على مؤشر...':'Buscar indicador...','بحث...':'Buscar...','كتب سؤالك...':'Escribe tu pregunta...','كتب هنا...':'Escribe aquí...'},
-  fr:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londres','نيويورك':'New York','توقيت المغرب':'Heure Maroc','الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:','المغرب':'Maroc','الجزائر':'Algérie','تونس':'Tunisie','مصر':'Égypte','السعودية':'Arabie Saoudite','الإمارات':'Émirats','بريطانيا':'UK','المذكرة':'Journal','السوق مفتوح':'Marché ouvert','السوق مغلق':'Marché fermé','جاري جلب السعر الحقيقي...':'Chargement...','قلب على مؤشر...':'Rechercher indicateur...','بحث...':'Rechercher...','كتب سؤالك...':'Écris ta question...','كتب هنا...':'Écris ici...'},
-  hi:{'سيدني':'सिडनी','طوكيو':'टोक्यो','لندن':'लंदन','نيويورك':'न्यूयॉर्क','توقيت المغرب':'मोरक्को समय','الحساب:':'खाता:','الرصيد:':'बैलेंस:','الربح:':'लाभ:','الصفقة:':'पोजीशन:','شاشة كاملة':'फुलस्क्रीन','التاريخ:':'तारीख:','المغرب':'मोरक्को','الجزائر':'अल्जीरिया','تونس':'ट्यूनीशिया','مصر':'मिस्र','السعودية':'सऊदी अरब','الإمارات':'यूएई','بريطانيا':'यूके','المذكرة':'डायरी','السوق مفتوح':'बाज़ार खुला','السوق مغلق':'बाज़ार बंद','جاري جلب السعر الحقيقي...':'कीमत लोड हो रही है...','قلب على مؤشر...':'इंडिकेटर खोजें...','بحث...':'खोजें...','كتب سؤالك...':'अपना सवाल लिखें...','كتب هنا...':'यहाँ लिखें...'},
-  de:{'سيدني':'Sydney','طوكيو':'Tokio','لندن':'London','نيويورك':'New York','توقيت المغرب':'Marokko Zeit','الحساب:':'Konto:','الرصيد:':'Saldo:','الربح:':'Gewinn:','الصفقة:':'Position:','شاشة كاملة':'Vollbild','التاريخ:':'Datum:','المغرب':'Marokko','الجزائر':'Algerien','تونس':'Tunesien','مصر':'Ägypten','السعودية':'Saudi-Arabien','الإمارات':'VAE','بريطانيا':'UK','المذكرة':'Tagebuch','السوق مفتوح':'Markt offen','السوق مغلق':'Markt geschlossen','جاري جلب السعر الحقيقي...':'Preis wird geladen...','قلب على مؤشر...':'Indikator suchen...','بحث...':'Suchen...','كتب سؤالك...':'Schreib deine Frage...','كتب هنا...':'Hier schreiben...'}
-};
 
-// نحفظو النص الأصلي بالعربية، باش ملي نبدلو من إسبانية لهندية يترجم من العربية، ماشي من الإسبانية
-function translateAll(l){
-  let T=LANG_DICT[l]||{};
-  // 1. النصوص
-  let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let nodes=[];
-  while(walker.nextNode()) nodes.push(walker.currentNode);
-  nodes.forEach(n=>{
-    if(!n.nodeValue.trim()) return;
-    if(!n._orig) n._orig=n.nodeValue; // أول مرة نحفظو الأصلي
-    let txt=n._orig;
-    if(l==='ar'){ n.nodeValue=txt; return; }
-    for(let k in T){ if(txt.includes(k)) txt=txt.split(k).join(T[k]); }
-    n.nodeValue=txt;
-  });
-  // 2. Placeholder ديال البحث و السؤال
-  document.querySelectorAll('input[placeholder]').forEach(el=>{
-    if(!el._origPh) el._origPh=el.getAttribute('placeholder')||'';
-    let p=el._origPh;
-    if(l==='ar'){ el.setAttribute('placeholder',p); return; }
-    for(let k in T){ if(p.includes(k)) p=p.split(k).join(T[k]); }
-    el.setAttribute('placeholder',p);
-  });
-  // 3. الدول فـ option
-  document.querySelectorAll('option').forEach(op=>{
-    if(!op._orig) op._orig=op.textContent;
-    let t=op._orig;
-    if(l==='ar'){ op.textContent=t; return; }
-    for(let k in T){ if(t.includes(k)) t=t.split(k).join(T[k]); }
-    op.textContent=t;
-  });
-  document.documentElement.dir = l==='ar' ? 'rtl' : 'ltr';
-}
-
+// ===== اللغة - قاموس كامل =====
 function applyLang(l){
-  try{ localStorage.setItem('fx_lang',l); }catch(e){}
-  window.currentLang=l;
-  translateAll(l);
-  // إلا كانت صفحة اللغة محلولة، بين ليه شنو مختار
-  let sel=document.getElementById('setLangAll'); if(sel) sel.value=l;
-  // ما كنديروش reload، و ما كنديروش setInterval - هادو اللي كانو كيخسرو كلشي
+  localStorage.setItem('fx_lang',l);
+  let D={
+    es:{'الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:'},
+    en:{'الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:'},
+    fr:{'الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:'}
+  };
+  let T=D[l]||{};
+  // بدل الكلمات فالشارت كامل بلا reload
+  let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
+  while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; for(let k in T){ if(t.includes(k)) t=t.split(k).join(T[k]); } if(t!==n.nodeValue) n.nodeValue=t; }
+  document.documentElement.dir=l==='ar'?'rtl':'ltr';
+  alert('اللغة تبدلات لـ '+l);
 }
+</script>
+<script>
+// ===== FIX اللغة + Help - فالشارت =====
 
-// فاش يدخل الكليان، وخا من بعد سيمانة، رجع ليه اللغة ديالو
-(function(){ let s='ar'; try{ s=localStorage.getItem('fx_lang')||'ar'; }catch(e){} if(s && s!=='ar') setTimeout(()=>translateAll(s),800); })();
+// 1. حبس الترجمة القديمة اللي كترجع كلشي كيفما كان
+// قلب على هاد السطر فالكود و حيدو ولا خليه كومونطير:
+// setInterval(doTranslate, 1000);
 
-// ===== Help - واتساب، واحد بوحدو =====
+// 2. getAnswer ديال Help - نفس ديال الواجهة، ولكن فالشارت
 function getAnswer(q){
   let l=(q||'').toLowerCase();
-  if(l.includes('price')||l.includes('ثمن')||l.includes('شحال')||l.includes('precio')||l.includes('prix')) return '💰 Prices: Standard $8.7 / Pro $12.4 / Premium $19.85';
-  if(l.includes('charge')||l.includes('قطع')||l.includes('فلوس')||l.includes('cobro')) return '💳 Charge: Standard & Pro بعد 7 أيام، Premium بعد 24 ساعة. حبس قبل = 0$';
+  if(l.includes('price')||l.includes('prix')||l.includes('ثمن')||l.includes('شحال')||l.includes('precio')) return '💰 Prices:\nStandard: $8.7 / Pro: $12.4 / Premium: $19.85';
+  if(l.includes('charge')||l.includes('قطع')||l.includes('فلوس')||l.includes('card')||l.includes('cobro')) return '💳 Charge: Standard & Pro بعد 7 أيام، Premium بعد 24 ساعة. إلا حبستي قبل، كتخلص 0$';
   if(l.includes('offer')||l.includes('عرض')||l.includes('oferta')) return '🎁 Offers: Basic FREE 7 Days - Pro FREE 24h';
-  if(l.includes('free')||l.includes('مجاني')||l.includes('gratis')) return '🆓 Free: دخل الإيميل و بدا';
-  if(l.includes('cancel')||l.includes('الغاء')||l.includes('cancelar')) return '❌ Cancel: WhatsApp +212 788721080';
+  if(l.includes('free')||l.includes('مجاني')||l.includes('gratis')) return '🆓 Free: دخل الإيميل ديالك و بدا';
+  if(l.includes('cancel')||l.includes('الغاء')||l.includes('cancelar')) return '❌ Cancel: سيفط لينا فـ WhatsApp +212 788721080';
+  return 'I can help you: Prices / When charge / Offers / Free / Cancel - WhatsApp +212 788721080';
+}
+function sendSettingsHelp(){
+  let inp=document.getElementById('helpQ'); if(!inp) return;
+  let q=inp.value.trim(); if(!q) return;
+  document.getElementById('helpA').innerText=getAnswer(q);
+  inp.value='';
+}
+
+// 3. اللغة - قاموس كامل، و كيتبدل نيشان بلا reload
+function applyLang(l){
+  localStorage.setItem('fx_lang',l);
+  window.currentLang=l;
+  let D={
+    es:{'سيدني':'Sídney','طوكيو':'Tokio','لندن':'Londres','نيويورك':'Nueva York','توقيت المغرب':'Hora Marruecos','الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:','المغرب':'Marruecos','الجزائر':'Argelia','تونس':'Túnez','مصر':'Egipto','السعودية':'Arabia Saudita','الإمارات':'EAU','بريطانيا':'Reino Unido','جاري جلب السعر الحقيقي...':'Cargando precio...','المذكرة':'Diario'},
+    en:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','توقيت المغرب':'Morocco Time','الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:','المغرب':'Morocco','الجزائر':'Algeria','تونس':'Tunisia','مصر':'Egypt','السعودية':'Saudi Arabia','الإمارات':'UAE','بريطانيا':'UK','المذكرة':'Journal'},
+    fr:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londres','نيويورك':'New York','توقيت المغرب':'Heure Maroc','الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:','المغرب':'Maroc','الجزائر':'Algérie','تونس':'Tunisie','مصر':'Égypte','السعودية':'Arabie Saoudite','الإمارات':'Émirats','بريطانيا':'UK','المذكرة':'Journal'},
+    hi:{'سيدني':'सिडनी','طوكيو':'टोक्यो','لندن':'लंदन','نيويورك':'न्यूयॉर्क','الحساب:':'खाता:','الرصيد:':'बैलेंस:','الربح:':'लाभ:','الصفقة:':'पोजीशन:','شاشة كاملة':'फुलस्क्रीन','التاريخ:':'तारीख:'}
+  };
+  let T=D[l]||{};
+  // إلا اختار العربية، رجع الصفحة
+  if(l==='ar'){ location.reload(); return; }
+  function doOne(){
+    let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
+    while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; let nt=t; for(let k in T){ if(nt.includes(k)) nt=nt.split(k).join(T[k]); } if(nt!==t) n.nodeValue=nt; }
+    document.querySelectorAll('input[placeholder]').forEach(el=>{ if(el.placeholder.includes('بحث')) el.placeholder=l==='es'?'Buscar...':l==='en'?'Search...':'Rechercher...'; });
+  }
+  doOne();
+  // عاود كل ثانية باش الكلمات الجداد حتى هما يترجمو، و ما يرجعوش للعربية
+  if(window._langTimer) clearInterval(window._langTimer);
+  window._langTimer=setInterval(doOne,1000);
+  document.documentElement.dir='ltr';
+}
+</script>
+<script>
+// ===== اللغة الجديدة - كتبقى محفوظة و ما كترجعش عربية =====
+let LANG_DICT={
+  es:{'سيدني':'Sídney','طوكيو':'Tokio','لندن':'Londres','نيويورك':'Nueva York','توقيت المغرب':'Hora Marruecos','الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:','المغرب':'Marruecos','الجزائر':'Argelia','تونس':'Túnez','مصر':'Egipto','السعودية':'Arabia Saudita','الإمارات':'EAU','بريطانيا':'Reino Unido','المذكرة':'Diario','البحث':'Buscar'},
+  en:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','توقيت المغرب':'Morocco Time','الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:','المغرب':'Morocco','الجزائر':'Algeria','تونس':'Tunisia','مصر':'Egypt','السعودية':'Saudi Arabia','الإمارات':'UAE','بريطانيا':'UK','المذكرة':'Journal'},
+  fr:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londres','نيويورك':'New York','توقيت المغرب':'Heure Maroc','الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:','المغرب':'Maroc','الجزائر':'Algérie','تونس':'Tunisie','مصر':'Égypte','السعودية':'Arabie Saoudite','الإمارات':'Émirats','بريطانيا':'UK','المذكرة':'Journal'},
+  hi:{'سيدني':'सिडनी','طوكيو':'टोक्यो','لندن':'लंदन','نيويورك':'न्यूयॉर्क','الحساب:':'खाता:','الرصيد:':'बैलेंस:','الربح:':'लाभ:','الصفقة:':'पोजीशन:','شاشة كاملة':'फुलस्क्रीन','التاريخ:':'तारीख:'}
+};
+function applyLang(l){
+  localStorage.setItem('fx_lang',l);
+  window.currentLang=l;
+  if(l==='ar'){ location.reload(); return; }
+  let T=LANG_DICT[l]||{};
+  function doOne(){
+    let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
+    while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; let nt=t; for(let k in T){ if(nt.includes(k)) nt=nt.split(k).join(T[k]); } if(nt!==t) n.nodeValue=nt; }
+  }
+  doOne();
+  if(window._langTimer) clearInterval(window._langTimer);
+  window._langTimer=setInterval(doOne,1000);
+  document.documentElement.dir='ltr';
+  // باش فاش ترجع للغة، تلقاها باقا إسبانية، ماشي رجعات عربية
+  let sel=document.getElementById('setLangAll'); if(sel) sel.value=l;
+}
+// فاش يدخل الشارت، طبق اللغة اللي كان مختارها قبل
+(function(){ let s='ar'; try{ s=localStorage.getItem('fx_lang')||'ar'; }catch(e){} if(s!=='ar') setTimeout(()=>applyLang(s),800); })();
+
+// ===== Help - محادثة بحال واتساب، الميساج ما كيختافيش =====
+function getAnswer(q){
+  let l=(q||'').toLowerCase();
+  if(l.includes('price')||l.includes('ثمن')||l.includes('شحال')||l.includes('precio')) return '💰 Prices: Standard $8.7 / Pro $12.4 / Premium $19.85';
+  if(l.includes('charge')||l.includes('قطع')||l.includes('فلوس')) return '💳 Charge: Standard & Pro بعد 7 أيام، Premium بعد 24 ساعة. حبس قبل = 0$';
+  if(l.includes('offer')||l.includes('عرض')) return '🎁 Offers: Basic FREE 7 Days - Pro FREE 24h';
+  if(l.includes('free')||l.includes('مجاني')) return '🆓 Free: دخل الإيميل و بدا';
+  if(l.includes('cancel')||l.includes('الغاء')) return '❌ Cancel: WhatsApp +212 788721080';
   return 'سولني على: Prices / Charge / Offers / Free / Cancel';
 }
 function sendSettingsHelp(){
   let inp=document.getElementById('helpQ'); if(!inp) return;
   let q=inp.value.trim(); if(!q) return;
-  let box=document.getElementById('helpChatBox');
-  // إلا كان Help القديم اللي فيه helpA، خدم بيه
-  let oldA=document.getElementById('helpA');
-  if(!box && oldA){ oldA.innerText=getAnswer(q); inp.value=''; return; }
-  if(!box) return;
+  let box=document.getElementById('helpChatBox'); if(!box) return;
+  // الميساج ديالك - ليمين، خضر
   box.innerHTML+='<div style="align-self:flex-end;background:#22c55e;color:#000;padding:8px 12px;border-radius:12px;max-width:85%;font-size:13px">'+q+'</div>';
   inp.value='';
+  // الجواب - ليسار، كحل
   setTimeout(()=>{ box.innerHTML+='<div style="align-self:flex-start;background:#1e293b;border:1px solid #334155;padding:8px 12px;border-radius:12px;max-width:90%;font-size:13px;white-space:pre-line">'+getAnswer(q)+'</div>'; box.scrollTop=box.scrollHeight; try{ localStorage.setItem('fx_help_chat',box.innerHTML); }catch(e){} },400);
   box.scrollTop=box.scrollHeight;
+  try{ localStorage.setItem('fx_help_chat',box.innerHTML); }catch(e){}
 }
+</script>
+<script>
+// ===== ربط اللغة الواجهة <-> الشارت - النسخة النهائية =====
+(function(){
+  // 1. حبس التايمرات القدام اللي كانو كيرجعو العربية
+  if(window._langTimer) clearInterval(window._langTimer);
+  if(window._langTimer2) clearInterval(window._langTimer2);
+
+  // 2. قاموس الشارت - من العربية -> للغة اللي ختار الكليان
+  // هادي نفس اللغات ديال الواجهة بالضبط
+  const CT = {
+    en:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','توقيت المغرب':'Morocco Time','الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:','المغرب':'Morocco','الجزائر':'Algeria','تونس':'Tunisia','مصر':'Egypt','السعودية':'Saudi Arabia','الإمارات':'UAE','بريطانيا':'UK','المذكرة':'Journal','القائمة':'Menu','الجلسات - SESSIONS':'Sessions','الحساب و الصفقة':'Account & Position','الإعدادات':'Settings','الملف الشخصي':'Profile','الوضع الليلي':'Dark / Light','الوقت / التاريخ':'Time / Date','الدولة':'Country','المساعدة':'Help','اللغة':'Language','حول':'About','التحديات':'Challenges','مفتوحة':'Open','مغلقة':'Closed','تسد بعد':'Closes in','تحل بعد':'Opens in','جاري جلب السعر الحقيقي...':'Loading real price...','رجع للـ Live':'Back to Live','مسح الكل':'Clear All','مفعّل':'Active','قلب على مؤشر...':'Search indicator...','بحث...':'Search...','كتب سؤالك...':'Write your question...','كتب هنا...':'Write here...','سيفط':'Send','مازال ما دخلتي حتى صفقة':'No trades yet','صفقة':'trade','الزوج:':'Pair:','النتيجة:':'Result:','سعر الدخول:':'Entry:','سعر الخروج:':'Exit:','الربح / الخسارة:':'Profit / Loss:','اللوت:':'Lot:'},
+    fr:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londres','نيويورك':'New York','توقيت المغرب':'Heure Maroc','الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:','المغرب':'Maroc','الجزائر':'Algérie','تونس':'Tunisie','مصر':'Égypte','السعودية':'Arabie Saoudite','الإمارات':'Émirats','بريطانيا':'Royaume-Uni','المذكرة':'Journal','القائمة':'Menu','الجلسات - SESSIONS':'Sessions','الحساب و الصفقة':'Compte & Position','الإعدادات':'Paramètres','الملف الشخصي':'Profil','الوضع الليلي':'Sombre / Clair','الوقت / التاريخ':'Heure / Date','الدولة':'Pays','المساعدة':'Aide','اللغة':'Langue','حول':'À propos','التحديات':'Défis','مفتوحة':'Ouverte','مغلقة':'Fermée','جاري جلب السعر الحقيقي...':'Chargement du prix...','رجع للـ Live':'Retour Live','مسح الكل':'Tout effacer','مفعّل':'Actif','قلب على مؤشر...':'Rechercher indicateur...','بحث...':'Rechercher...','كتب سؤالك...':'Écrire question...','كتب هنا...':'Écrire ici...','سيفط':'Envoyer'},
+    es:{'سيدني':'Sídney','طوكيو':'Tokio','لندن':'Londres','نيويورك':'Nueva York','توقيت المغرب':'Hora Marruecos','الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:','المغرب':'Marruecos','الجزائر':'Argelia','تونس':'Túnez','مصر':'Egipto','السعودية':'Arabia Saudita','الإمارات':'EAU','بريطانيا':'Reino Unido','المذكرة':'Diario','القائمة':'Menú','الجلسات - SESSIONS':'Sesiones','الحساب و الصفقة':'Cuenta & Posición','الإعدادات':'Ajustes','الملف الشخصي':'Perfil','الوضع الليلي':'Oscuro / Claro','الوقت / التاريخ':'Hora / Fecha','الدولة':'País','المساعدة':'Ayuda','اللغة':'Idioma','حول':'Acerca de','التحديات':'Desafíos','مفتوحة':'Abierta','مغلقة':'Cerrada','جاري جلب السعر الحقيقي...':'Cargando precio...','رجع للـ Live':'Volver a Live','مسح الكل':'Borrar todo','مفعّل':'Activo','قلب على مؤشر...':'Buscar indicador...','بحث...':'Buscar...','كتب سؤالك...':'Escribe tu pregunta...','كتب هنا...':'Escribe aquí...','سيفط':'Enviar'},
+    hi:{'سيدني':'सिडनी','طوكيو':'टोक्यो','لندن':'लंदन','نيويورك':'न्यूयॉर्क','توقيت المغرب':'मोरक्को समय','الحساب:':'खाता:','الرصيد:':'बैलेंस:','الربح:':'लाभ:','الصفقة:':'पोजीशन:','شاشة كاملة':'फुलस्क्रीन','التاريخ:':'तारीख:','المغرب':'मोरक्को','الجزائر':'अल्जीरिया','تونس':'ट्यूनीशिया','مصر':'मिस्र','السعودية':'सऊदी अरब','الإمارات':'यूएई','بريطانيا':'यूके','المذكرة':'जर्नल','القائمة':'मेनू','الإعدادات':'सेटिंग्स','اللغة':'भाषा','المساعدة':'मदद','الدولة':'देश','جاري جلب السعر الحقيقي...':'कीमत लोड हो रही है...','رجع للـ Live':'लाइव पर वापस','بحث...':'खोजें...','كتب هنا...':'यहाँ लिखें...','سيفط':'भेजें'},
+    de:{'سيدني':'Sydney','طوكيو':'Tokio','لندن':'London','نيويورك':'New York','توقيت المغرب':'Marokko Zeit','الحساب:':'Konto:','الرصيد:':'Saldo:','الربح:':'Gewinn:','الصفقة:':'Position:','شاشة كاملة':'Vollbild','التاريخ:':'Datum:','المغرب':'Marokko','الجزائر':'Algerien','تونس':'Tunesien','مصر':'Ägypten','السعودية':'Saudi-Arabien','الإمارات':'VAE','بريطانيا':'UK','المذكرة':'Journal','القائمة':'Menü','الإعدادات':'Einstellungen','اللغة':'Sprache','المساعدة':'Hilfe','الدولة':'Land','بحث...':'Suchen...','كتب هنا...':'Hier schreiben...','سيفط':'Senden'},
+    it:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londra','نيويورك':'New York','الحساب:':'Conto:','الرصيد:':'Saldo:','الربح:':'Profitto:','الصفقة:':'Posizione:','شاشة كاملة':'Schermo intero','التاريخ:':'Data:','المغرب':'Marocco','الإعدادات':'Impostazioni','اللغة':'Lingua','المساعدة':'Aiuto','بحث...':'Cerca...','سيفط':'Invia'},
+    pt:{'سيدني':'Sydney','طوكيو':'Tóquio','لندن':'Londres','نيويورك':'Nova York','الحساب:':'Conta:','الرصيد:':'Saldo:','الربح:':'Lucro:','الصفقة:':'Posição:','شاشة كاملة':'Tela cheia','التاريخ:':'Data:','المغرب':'Marrocos','الإعدادات':'Configurações','اللغة':'Idioma','المساعدة':'Ajuda','بحث...':'Pesquisar...','سيفط':'Enviar'},
+    tr:{'سيدني':'Sidney','طوكيو':'Tokyo','لندن':'Londra','نيويورك':'New York','الحساب:':'Hesap:','الرصيد:':'Bakiye:','الربح:':'Kâr:','الصفقة:':'Pozisyon:','شاشة كاملة':'Tam ekran','التاريخ:':'Tarih:','المغرب':'Fas','الإعدادات':'Ayarlar','اللغة':'Dil','المساعدة':'Yardım','بحث...':'Ara...','سيفط':'Gönder'},
+    ru:{'سيدني':'Сидней','طوكيو':'Токио','لندن':'Лондон','نيويورك':'Нью-Йорк','الحساب:':'Счёт:','الرصيد:':'Баланс:','الربح:':'Прибыль:','الصفقة:':'Позиция:','شاشة كاملة':'Полный экран','التاريخ:':'Дата:','المغرب':'Марокко','الإعدادات':'Настройки','اللغة':'Язык','المساعدة':'Помощь','بحث...':'Поиск...','سيفط':'Отправить'},
+    zh:{'سيدني':'悉尼','طوكيو':'东京','لندن':'伦敦','نيويورك':'纽约','الحساب:':'账户:','الرصيد:':'余额:','الربح:':'利润:','الصفقة:':'持仓:','شاشة كاملة':'全屏','التاريخ:':'日期:','المغرب':'摩洛哥','الإعدادات':'设置','اللغة':'语言','المساعدة':'帮助','بحث...':'搜索...','سيفط':'发送'},
+    ja:{'سيدني':'シドニー','طوكيو':'東京','لندن':'ロンドン','نيويورك':'ニューヨーク','الحساب:':'口座:','الرصيد:':'残高:','الربح:':'利益:','الصفقة:':'ポジション:','شاشة كاملة':'全画面','التاريخ:':'日付:','المغرب':'モロッコ','الإعدادات':'設定','اللغة':'言語','المساعدة':'ヘルプ','بحث...':'検索...','سيفط':'送信'},
+    ko:{'سيدني':'시드니','طوكيو':'도쿄','لندن':'런던','نيويورك':'뉴욕','الحساب:':'계좌:','الرصيد:':'잔액:','الربح:':'수익:','الصفقة:':'포지션:','شاشة كاملة':'전체 화면','التاريخ:':'날짜:','المغرب':'모로코','الإعدادات':'설정','اللغة':'언어','المساعدة':'도움말','بحث...':'검색...','سيفط':'보내기'},
+    nl:{'سيدني':'Sydney','طوكيو':'Tokio','لندن':'Londen','نيويورك':'New York','الحساب:':'Account:','الرصيد:':'Saldo:','الربح:':'Winst:','الصفقة:':'Positie:','شاشة كاملة':'Volledig scherm','التاريخ:':'Datum:','الإعدادات':'Instellingen','اللغة':'Taal','بحث...':'Zoeken...','سيفط':'Verzenden'},
+    pl:{'سيدني':'Sydney','طوكيو':'Tokio','لندن':'Londyn','نيويورك':'Nowy Jork','الحساب:':'Konto:','الرصيد:':'Saldo:','الربح:':'Zysk:','الصفقة:':'Pozycja:','شاشة كاملة':'Pełny ekran','التاريخ:':'Data:','الإعدادات':'Ustawienia','اللغة':'Język','بحث...':'Szukaj...','سيفط':'Wyślij'},
+    id:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','الحساب:':'Akun:','الرصيد:':'Saldo:','الربح:':'Profit:','الصفقة:':'Posisi:','شاشة كاملة':'Layar penuh','التاريخ:':'Tanggal:','الإعدادات':'Pengaturan','اللغة':'Bahasa','بحث...':'Cari...','سيفط':'Kirim'},
+    ms:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','الحساب:':'Akaun:','الرصيد:':'Baki:','الربح:':'Untung:','الصفقة:':'Posisi:','شاشة كاملة':'Skrin penuh','التاريخ:':'Tarikh:','الإعدادات':'Tetapan','اللغة':'Bahasa','بحث...':'Cari...','سيفط':'Hantar'},
+    th:{'سيدني':'ซิดนีย์','طوكيو':'โตเกียว','لندن':'ลอนดอน','نيويورك':'นิวยอร์ก','الحساب:':'บัญชี:','الرصيد:':'ยอดคงเหลือ:','الربح:':'กำไร:','الصفقة:':'ตำแหน่ง:','شاشة كاملة':'เต็มจอ','التاريخ:':'วันที่:','الإعدادات':'การตั้งค่า','اللغة':'ภาษา','بحث...':'ค้นหา...','سيفط':'ส่ง'},
+    vi:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','الحساب:':'Tài khoản:','الرصيد:':'Số dư:','الربح:':'Lợi nhuận:','الصفقة:':'Vị thế:','شاشة كاملة':'Toàn màn hình','التاريخ:':'Ngày:','الإعدادات':'Cài đặt','اللغة':'Ngôn ngữ','بحث...':'Tìm kiếm...','سيفط':'Gửi'},
+    bn:{'سيدني':'সিডনি','طوكيو':'টোকিও','لندن':'লন্ডন','نيويورك':'নিউ ইয়র্ক','الحساب:':'অ্যাকাউন্ট:','الرصيد:':'ব্যালেন্স:','الربح:':'লাভ:','الصفقة:':'পজিশন:','شاشة كاملة':'ফুলস্ক্রিন','التاريخ:':'তারিখ:','الإعدادات':'সেটিংস','اللغة':'ভাষা','بحث...':'খুঁজুন...','سيفط':'পাঠান'},
+    ur:{'سيدني':'سڈنی','طوكيو':'ٹوکیو','لندن':'لندن','نيويورك':'نیویارک','الحساب:':'اکاؤنٹ:','الرصيد:':'بیلنس:','الربح:':'منافع:','الصفقة:':'پوزیشن:','شاشة كاملة':'فل اسکرین','التاريخ:':'تاریخ:','الإعدادات':'سیٹنگز','اللغة':'زبان','بحث...':'تلاش...','سيفط':'بھیجیں'},
+    fa:{'سيدني':'سیدنی','طوكيو':'توکیو','لندن':'لندن','نيويورك':'نیویورک','الحساب:':'حساب:','الرصيد:':'موجودی:','الربح:':'سود:','الصفقة:':'پوزیشن:','شاشة كاملة':'تمام صفحه','التاريخ:':'تاریخ:','الإعدادات':'تنظیمات','اللغة':'زبان','بحث...':'جستجو...','سيفط':'ارسال'},
+    sw:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','الحساب:':'Akaunti:','الرصيد:':'Salio:','الربح:':'Faida:','الصفقة:':'Nafasi:','شاشة كاملة':'Skrini kamili','التاريخ:':'Tarehe:','الإعدادات':'Mipangilio','اللغة':'Lugha','بحث...':'Tafuta...','سيفط':'Tuma'},
+    uk:{'سيدني':'Сідней','طوكيو':'Токіо','لندن':'Лондон','نيويورك':'Нью-Йорк','الحساب:':'Рахунок:','الرصيد:':'Баланс:','الربح:':'Прибуток:','الصفقة:':'Позиція:','شاشة كاملة':'Повний екран','التاريخ:':'Дата:','الإعدادات':'Налаштування','اللغة':'Мова','بحث...':'Пошук...','سيفط':'Надіслати'},
+    ro:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londra','نيويورك':'New York','الحساب:':'Cont:','الرصيد:':'Sold:','الربح:':'Profit:','الصفقة:':'Poziție:','شاشة كاملة':'Ecran complet','التاريخ:':'Data:','الإعدادات':'Setări','اللغة':'Limbă','بحث...':'Caută...','سيفط':'Trimite'},
+    cs:{'سيدني':'Sydney','طوكيو':'Tokio','لندن':'Londýn','نيويورك':'New York','الحساب:':'Účet:','الرصيد:':'Zůstatek:','الربح:':'Zisk:','الصفقة:':'Pozice:','شاشة كاملة':'Celá obrazovka','التاريخ:':'Datum:','الإعدادات':'Nastavení','اللغة':'Jazyk','بحث...':'Hledat...','سيفط':'Odeslat'},
+    hu:{'سيدني':'Sydney','طوكيو':'Tokió','لندن':'London','نيويورك':'New York','الحساب:':'Számla:','الرصيد:':'Egyenleg:','الربح:':'Nyereség:','الصفقة:':'Pozíció:','شاشة كاملة':'Teljes képernyő','التاريخ:':'Dátum:','الإعدادات':'Beállítások','اللغة':'Nyelv','بحث...':'Keresés...','سيفط':'Küldés'},
+    el:{'سيدني':'Σίδνεϊ','طوكيو':'Τόκιο','لندن':'Λονδίνο','نيويورك':'Νέα Υόρκη','الحساب:':'Λογαριασμός:','الرصيد:':'Υπόλοιπο:','الربح:':'Κέρδος:','الصفقة:':'Θέση:','شاشة كاملة':'Πλήρης οθόνη','التاريخ:':'Ημερομηνία:','الإعدادات':'Ρυθμίσεις','اللغة':'Γλώσσα','بحث...':'Αναζήτηση...','سيفط':'Αποστολή'},
+    he:{'سيدني':'סידני','طوكيو':'טוקיו','لندن':'לונדון','نيويورك':'ניו יורק','الحساب:':'חשבון:','الرصيد:':'יתרה:','الربح:':'רווח:','الصفقة:':'עמדה:','شاشة كاملة':'מסך מלא','التاريخ:':'תאריך:','الإعدادات':'הגדרות','اللغة':'שפה','بحث...':'חיפוש...','سيفط':'שלח'}
+  };
+
+  // 3. حفظ النص الأصلي مرة وحدة باش ما يضيعش
+  function saveOriginal(){
+    let w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false);
+    let n;
+    while(n=w.nextNode()){
+      if(n.nodeValue && n.nodeValue.trim() && !n.parentElement.dataset.orig){
+        n.parentElement.dataset.orig = n.parentElement.textContent;
+      }
+    }
+  }
+
+  // 4. الدالة الجديدة - هي اللي غادي تحكم دابا
+  window.applyLang = function(l){
+    try{ localStorage.setItem('fx_lang',l); }catch(e){}
+    window.currentLang = l;
+    // العربية = رجع الأصل
+    if(l==='ar'){
+      document.documentElement.dir='rtl';
+      location.reload();
+      return;
+    }
+    let T = CT[l] || CT['en'];
+    // ترجم النصوص
+    let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false);
+    let n;
+    while(n=walker.nextNode()){
+      let t=n.nodeValue; if(!t || !t.trim()) continue;
+      // إلا كان النص أصلا مترجم، رجعو للأصل من القاموس العكسي
+      let nt=t;
+      for(let k in T){ if(nt.includes(k)) nt=nt.split(k).join(T[k]); }
+      if(nt!==t) n.nodeValue=nt;
+    }
+    // Placeholders
+    document.querySelectorAll('input[placeholder]').forEach(el=>{
+      let p=el.getAttribute('placeholder')||'';
+      for(let k in T){ if(p.includes(k)) p=p.split(k).join(T[k]); }
+      if(p!==el.getAttribute('placeholder')) el.setAttribute('placeholder',p);
+      if(p.includes('بحث')||p.includes('قلب على')) el.setAttribute('placeholder', T['بحث...']||'Search...');
+    });
+    // Options ديال الدول
+    document.querySelectorAll('option').forEach(op=>{
+      let t=op.textContent; for(let k in T){ if(t.includes(k)) t=t.split(k).join(T[k]); } op.textContent=t;
+    });
+    document.documentElement.dir='ltr';
+    // خلي select ديال اللغة يبين اللغة الحالية
+    let sel=document.getElementById('setLangAll'); if(sel) sel.value=l;
+    // عاود كل 1.5 ثانية باش النصوص الجداد حتى هما يترجمو
+    if(window._langTimer) clearInterval(window._langTimer);
+    window._langTimer=setInterval(function(){
+      let w2=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false); let nn;
+      while(nn=w2.nextNode()){ let tt=nn.nodeValue; if(!tt||!tt.trim()) continue; let ntt=tt; for(let k in T){ if(ntt.includes(k)) ntt=ntt.split(k).join(T[k]); } if(ntt!==tt) nn.nodeValue=ntt; }
+    },1500);
+  };
+
+  // 5. صفحة اللغة فالإعدادات - زيد كاع اللغات
+  let _oldOpen = window.openSettingsPage;
+  window.openSettingsPage = function(page){
+    let r = _oldOpen ? _oldOpen(page) : null;
+    if(page==='language'){
+      setTimeout(function(){
+        let sel=document.getElementById('setLangAll');
+        if(sel){
+          let cur='ar'; try{ cur=localStorage.getItem('fx_lang')||'ar'; }catch(e){}
+          sel.innerHTML='<option value="ar">العربية - Arabic</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="hi">हिन्दी - Hindi</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="zh">中文 - Chinese</option><option value="ja">日本語 - Japanese</option><option value="ko">한국어 - Korean</option><option value="nl">Nederlands</option><option value="pl">Polski</option><option value="id">Bahasa Indonesia</option><option value="ms">Bahasa Melayu</option><option value="th">ไทย - Thai</option><option value="vi">Tiếng Việt</option><option value="bn">বাংলা - Bengali</option><option value="ur">اردو - Urdu</option><option value="fa">فارسی - Persian</option><option value="sw">Kiswahili</option><option value="uk">Українська</option><option value="ro">Română</option><option value="cs">Čeština</option><option value="hu">Magyar</option><option value="el">Ελληνικά</option><option value="he">עברית - Hebrew</option>';
+          sel.value=cur;
+        }
+      },100);
+    }
+    return r;
+  };
+
+  // 6. فاش يدخل الشارت - طبق اللغة اللي ختارها فالواجهة
+  let saved='ar'; try{ saved=localStorage.getItem('fx_lang')||'ar'; }catch(e){}
+  if(saved && saved!=='ar'){ setTimeout(function(){ window.applyLang(saved); },900); }
+  // و إلا بدل اللغة فالشارت، الواجهة غادي تلقاها ملي يرجع - حيت نفس fx_lang
+  console.log('LANG LINK READY - Interface <-> Chart :', saved);
+})();
 </script>
 </body></html>
