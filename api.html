@@ -5136,7 +5136,7 @@ function openSettingsPage(page){
   // الباقي: theme / country / help / about / challenge - نفس الفكرة، كيطلعو فهاد الواجهة الكبيرة
   if(page==='theme'){ title.innerText='Dark / Light'; body.innerHTML='<button onclick="document.getElementById(\'btn-theme\')?.click(); closeSettingsPopup();" style="width:100%;padding:12px;background:#facc15;border-radius:10px;font-weight:800">🌙 Dark / ☀️ Light - بدل</button>'; }
   if(page==='country'){ title.innerText='Country'; body.innerHTML='<select id="setCountry" style="width:100%;padding:12px;background:#020617;color:#fff"><option value="Africa/Casablanca">🇲🇦 المغرب</option><option value="Europe/London">🇬🇧 بريطانيا</option><option value="America/New_York">🇺🇸 نيويورك</option></select><button onclick="setTZ(document.getElementById(\'setCountry\').value,\' \',null); closeSettingsPopup();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px">حفظ</button>'; }
-  if(page==='help'){ title.innerText='Help'; body.innerHTML='<div style="background:#07130b;border:1px solid #22ff88;padding:12px;border-radius:12px">FX Assistant - سولني على Prices / Offers / Cancel<br><input id="helpQ" placeholder="كتب سؤالك..." style="width:100%;padding:8px;margin-top:8px;background:#020617;color:#fff;border-radius:8px"><button onclick="document.getElementById(\'helpA\').innerText=getAnswer?getAnswer(document.getElementById(\'helpQ\').value):\'Prices: $8.7 / $12.4 / $19.85\'" style="padding:10px;background:#22ff88;border-radius:8px;margin-top:8px">Send</button><div id="helpA" style="margin-top:10px"></div></div>'; }
+  if(page==='help'){ title.innerText='Help'; body.innerHTML='<div style="background:#07130b;border:1px solid #22ff88;padding:12px;border-radius:12px">FX Assistant - سولني على Prices / Offers / Cancel<br><input id="helpQ" placeholder="كتب سؤالك..." style="width:100%;padding:8px;margin-top:8px;background:#020617;color:#fff;border-radius:8px"><button onclick="sendSettingsHelp()">Send</button><div id="helpA" style="margin-top:10px"></div></div>'; }
   if(page==='about'){ title.innerText='About'; body.innerHTML='<p>تاريخ التأسيس: <b>17/10/2026</b></p><div style="font-size:28px">☆ ☆ ☆ ☆ ☆</div><small>0 تقييم دابا</small>'; }
   if(page==='challenge'){ title.innerText='Challenges'; body.innerHTML='<button style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px">Challenge Individual</button><button style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px;margin-top:8px">Challenge With Team</button>'; }
 }
@@ -5155,6 +5155,55 @@ function applyLang(l){
   while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; for(let k in T){ if(t.includes(k)) t=t.split(k).join(T[k]); } if(t!==n.nodeValue) n.nodeValue=t; }
   document.documentElement.dir=l==='ar'?'rtl':'ltr';
   alert('اللغة تبدلات لـ '+l);
+}
+</script>
+<script>
+// ===== FIX اللغة + Help - فالشارت =====
+
+// 1. حبس الترجمة القديمة اللي كترجع كلشي كيفما كان
+// قلب على هاد السطر فالكود و حيدو ولا خليه كومونطير:
+// setInterval(doTranslate, 1000);
+
+// 2. getAnswer ديال Help - نفس ديال الواجهة، ولكن فالشارت
+function getAnswer(q){
+  let l=(q||'').toLowerCase();
+  if(l.includes('price')||l.includes('prix')||l.includes('ثمن')||l.includes('شحال')||l.includes('precio')) return '💰 Prices:\nStandard: $8.7 / Pro: $12.4 / Premium: $19.85';
+  if(l.includes('charge')||l.includes('قطع')||l.includes('فلوس')||l.includes('card')||l.includes('cobro')) return '💳 Charge: Standard & Pro بعد 7 أيام، Premium بعد 24 ساعة. إلا حبستي قبل، كتخلص 0$';
+  if(l.includes('offer')||l.includes('عرض')||l.includes('oferta')) return '🎁 Offers: Basic FREE 7 Days - Pro FREE 24h';
+  if(l.includes('free')||l.includes('مجاني')||l.includes('gratis')) return '🆓 Free: دخل الإيميل ديالك و بدا';
+  if(l.includes('cancel')||l.includes('الغاء')||l.includes('cancelar')) return '❌ Cancel: سيفط لينا فـ WhatsApp +212 788721080';
+  return 'I can help you: Prices / When charge / Offers / Free / Cancel - WhatsApp +212 788721080';
+}
+function sendSettingsHelp(){
+  let inp=document.getElementById('helpQ'); if(!inp) return;
+  let q=inp.value.trim(); if(!q) return;
+  document.getElementById('helpA').innerText=getAnswer(q);
+  inp.value='';
+}
+
+// 3. اللغة - قاموس كامل، و كيتبدل نيشان بلا reload
+function applyLang(l){
+  localStorage.setItem('fx_lang',l);
+  window.currentLang=l;
+  let D={
+    es:{'سيدني':'Sídney','طوكيو':'Tokio','لندن':'Londres','نيويورك':'Nueva York','توقيت المغرب':'Hora Marruecos','الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:','المغرب':'Marruecos','الجزائر':'Argelia','تونس':'Túnez','مصر':'Egipto','السعودية':'Arabia Saudita','الإمارات':'EAU','بريطانيا':'Reino Unido','جاري جلب السعر الحقيقي...':'Cargando precio...','المذكرة':'Diario'},
+    en:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','توقيت المغرب':'Morocco Time','الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:','المغرب':'Morocco','الجزائر':'Algeria','تونس':'Tunisia','مصر':'Egypt','السعودية':'Saudi Arabia','الإمارات':'UAE','بريطانيا':'UK','المذكرة':'Journal'},
+    fr:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londres','نيويورك':'New York','توقيت المغرب':'Heure Maroc','الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:','المغرب':'Maroc','الجزائر':'Algérie','تونس':'Tunisie','مصر':'Égypte','السعودية':'Arabie Saoudite','الإمارات':'Émirats','بريطانيا':'UK','المذكرة':'Journal'},
+    hi:{'سيدني':'सिडनी','طوكيو':'टोक्यो','لندن':'लंदन','نيويورك':'न्यूयॉर्क','الحساب:':'खाता:','الرصيد:':'बैलेंस:','الربح:':'लाभ:','الصفقة:':'पोजीशन:','شاشة كاملة':'फुलस्क्रीन','التاريخ:':'तारीख:'}
+  };
+  let T=D[l]||{};
+  // إلا اختار العربية، رجع الصفحة
+  if(l==='ar'){ location.reload(); return; }
+  function doOne(){
+    let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
+    while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; let nt=t; for(let k in T){ if(nt.includes(k)) nt=nt.split(k).join(T[k]); } if(nt!==t) n.nodeValue=nt; }
+    document.querySelectorAll('input[placeholder]').forEach(el=>{ if(el.placeholder.includes('بحث')) el.placeholder=l==='es'?'Buscar...':l==='en'?'Search...':'Rechercher...'; });
+  }
+  doOne();
+  // عاود كل ثانية باش الكلمات الجداد حتى هما يترجمو، و ما يرجعوش للعربية
+  if(window._langTimer) clearInterval(window._langTimer);
+  window._langTimer=setInterval(doOne,1000);
+  document.documentElement.dir='ltr';
 }
 </script>
 </body></html>
