@@ -5086,13 +5086,12 @@ function openSettingsPage(page){
     title.innerText='🕐 Time / Date';
     body.innerHTML='<label>الوقت</label><input type="time" id="setTimeInput" style="width:100%;padding:10px;border-radius:8px;background:#020617;color:#fff;margin:6px 0"><label>التاريخ</label><input type="date" id="setDateInput" style="width:100%;padding:10px;border-radius:8px;background:#020617;color:#fff"><div style="display:flex;gap:8px;margin-top:12px"><button onclick="let d=document.getElementById(\'setDateInput\').value; if(d) document.getElementById(\'dateIn\').value=d; closeSettingsPopup();" style="flex:1;padding:12px;background:#22c55e;border-radius:10px;font-weight:800">✅ حفظ</button><button onclick="closeSettingsPopup()" style="flex:1;padding:12px;background:#334155;color:#fff;border-radius:10px">✕ خروج</button></div><small>فاش تحقق و تكليكي على حفظ، غادي يتسد و يتبدل الوقت.</small>';
   }
-if(page==='language'){
-  title.innerText='🌐 Language';
-  let cur='ar'; try{ cur=localStorage.getItem('fx_lang')||'ar'; }catch(e){}
-  body.innerHTML='<select id="setLangAll" style="width:100%;padding:12px;border-radius:8px;background:#020617;color:#fff"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="hi">हिन्दी</option><option value="de">Deutsch</option></select><button onclick="applyLang(document.getElementById(\'setLangAll\').value); openSettingsPage(\'language\');" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">بدل اللغة</button><small>اللغة كتبقى محفوظة، وخا خرج و رجع من بعد سيمانة</small>';
-  let sel=document.getElementById('setLangAll'); if(sel) sel.value=cur;
-}
-  // الباقي: theme / country / help / about / challenge - نفس الفكرة، كيطلعو فهاد الواجهة الكبيرة
+  if(page==='language'){
+    title.innerText='🌐 Language';
+    let cur='ar'; try{ cur=localStorage.getItem('fx_lang')||'ar'; }catch(e){}
+    body.innerHTML='<select id="setLangAll" style="width:100%;padding:12px;border-radius:8px;background:#020617;color:#fff"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="hi">हिन्दी</option><option value="de">Deutsch</option></select><button onclick="applyLang(document.getElementById(\'setLangAll\').value); openSettingsPage(\'language\');" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">بدل اللغة</button><small>اللغة كتبقى محفوظة، وخا خرج و رجع من بعد سيمانة</small>';
+    let sel=document.getElementById('setLangAll'); if(sel) sel.value=cur;
+  }
   if(page==='theme'){ title.innerText='Dark / Light'; body.innerHTML='<button onclick="document.getElementById(\'btn-theme\')?.click(); closeSettingsPopup();" style="width:100%;padding:12px;background:#facc15;border-radius:10px;font-weight:800">🌙 Dark / ☀️ Light - بدل</button>'; }
   if(page==='country'){ title.innerText='Country'; body.innerHTML='<select id="setCountry" style="width:100%;padding:12px;background:#020617;color:#fff"><option value="Africa/Casablanca">🇲🇦 المغرب</option><option value="Europe/London">🇬🇧 بريطانيا</option><option value="America/New_York">🇺🇸 نيويورك</option></select><button onclick="setTZ(document.getElementById(\'setCountry\').value,\' \',null); closeSettingsPopup();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px">حفظ</button>'; }
   if(page==='help'){
