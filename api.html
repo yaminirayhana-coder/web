@@ -439,12 +439,21 @@
   <button onclick="openSettingsPage('language')" style="text-align:left;background:#1e293b;color:#fff;padding:12px;border-radius:10px">🌐 Language</button>
   <button onclick="openSettingsPage('about')" style="text-align:left;background:#1e293b;color:#fff;padding:12px;border-radius:10px">ℹ️ About</button>
   <button onclick="openSettingsPage('challenge')" style="text-align:left;background:#1e293b;color:#fff;padding:12px;border-radius:10px">🏆 Challenges</button>
-
-  <div id="settingsPageBox" style="margin-top:10px"></div>
 </div>
 <div id="settingsOverlay" onclick="closeSettingsMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99998"></div></div></div>
 <div id="settingsMenu" ...>...</div>
 <div id="settingsOverlay" ...></div>
+<!-- واجهة كبيرة فوق الشارت - قابلة للجر و التصغير و التكبير -->
+<div id="settingsPopup" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(520px,92vw);height:min(560px,88vh);background:#0f172a;border:1px solid #facc15;border-radius:16px;z-index:100000;flex-direction:column;overflow:hidden;resize:both">
+  <div id="settingsPopupHead" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1e293b;cursor:move;touch-action:none">
+    <b id="settingsPopupTitle">Profile</b>
+    <div style="display:flex;gap:6px">
+      <button onclick="document.getElementById('settingsPopup').style.display='none'" style="background:#334155;color:#fff;width:30px;height:30px;border-radius:50%">—</button>
+      <button onclick="closeSettingsPopup()" style="background:#ef4444;color:#fff;width:30px;height:30px;border-radius:50%">✕</button>
+    </div>
+  </div>
+  <div id="settingsPopupBody" style="flex:1;overflow-y:auto;padding:14px"></div>
+</div>
 <div id="chartWrap"><canvas id="c"></canvas><button id="goLiveFloat" onclick="goLive()">➡️ رجع للـ Live</button><div id="loading">جاري جلب السعر الحقيقي... ⏳</div><button class="posTrashBtn" id="posTrashBtn" onclick="deletePosFromTrash(event)"><svg viewBox="0 0 24 24"><path d="M4 7 H20 M9 7 V5 h6 v2 M6 7 L7 20 h10 L18 7"/><path d="M10 11 V16 M14 11 V16"/></svg></button><div class="tradeTop"><button class="sellTop" onclick="sell()">SELL ⬇️</button><div class="lotBox"><button class="lotBtn big" onclick="adjustLot(-1)">−1</button><button class="lotBtn" onclick="adjustLot(-0.01)">−0.01</button><input class="lotVal" id="lotVal" value="1" readonly><button class="lotBtn" onclick="adjustLot(0.01)">+0.01</button><button class="lotBtn big" onclick="adjustLot(1)">+1</button></div><button class="buyTop" onclick="buy()">BUY ⬆️</button><button class="closeTop" id="closeTopBtn" onclick="closePos(true)">✕ Close</button></div><input type="hidden" id="lotIn" value="1"><div class="drawPopup" id="drawPopup"><div class="popRow"><button class="popBtn colorBtn" id="popColorBtn" onclick="togglePopColors(event)">🎨</button><button class="popBtn textBtn" id="popTextBtn" onclick="toggleTextInput(event)">T</button><button class="popBtn lockBtn" id="popLockBtn" onclick="toggleSelectedLock(event)">🔒</button><button class="popBtn del" onclick="deleteSelected(event)">🗑️</button><button class="popBtn" onclick="deselectDrawing(event)">✕</button></div><div class="popColors" id="popColors"><div class="colorDot" style="background:#22c55e" onclick="setSelectedColor('#22c55e',this)"></div><div class="colorDot" style="background:#38bdf8" onclick="setSelectedColor('#38bdf8',this)"></div><div class="colorDot" style="background:#facc15" onclick="setSelectedColor('#facc15',this)"></div><div class="colorDot" style="background:#f59e0b" onclick="setSelectedColor('#f59e0b',this)"></div><div class="colorDot" style="background:#ef4444" onclick="setSelectedColor('#ef4444',this)"></div><div class="colorDot" style="background:#a78bfa" onclick="setSelectedColor('#a78bfa',this)"></div><div class="colorDot" style="background:#f472b6" onclick="setSelectedColor('#f472b6',this)"></div><div class="colorDot" style="background:#ffffff" onclick="setSelectedColor('#ffffff',this)"></div></div><div class="popTextRow" id="popTextRow"><input class="popTextInput" id="popTextInput" placeholder="كتب هنا..." onkeydown="if(event.key==='Enter') saveDrawingText(event)"><button class="popTextOk" onclick="saveDrawingText(event)">✔</button></div></div><!-- ===== drawToolbar - Exness Style - كوبي كولي بلاصة القديم ===== -->
 <div id="drawToolbar">
   <button class="drawBtn" id="btn-collapse" onclick="toggleToolbarCollapse(event)">›</button>
@@ -5095,57 +5104,57 @@ body.light-mode canvas{ background:#ffffff !important; }
 })();
 </script>
 <script>
-// ===== ⚙️ SETTINGS =====
-function toggleSettingsMenu(e){ if(e) e.stopPropagation(); let m=document.getElementById('settingsMenu'); let o=document.getElementById('settingsOverlay'); let open=m.style.display!=='flex'; m.style.display=open?'flex':'none'; o.style.display=open?'block':'none'; if(open) openSettingsPage('profile'); }
+function toggleSettingsMenu(e){ if(e) e.stopPropagation(); let m=document.getElementById('settingsMenu'); let o=document.getElementById('settingsOverlay'); let open=m.style.display!=='flex'; m.style.display=open?'flex':'none'; o.style.display=open?'block':'none'; }
 function closeSettingsMenu(){ document.getElementById('settingsMenu').style.display='none'; document.getElementById('settingsOverlay').style.display='none'; }
+function closeSettingsPopup(){ document.getElementById('settingsPopup').style.display='none'; }
 
 function openSettingsPage(page){
-  let box=document.getElementById('settingsPageBox');
-  let email=''; try{ email=localStorage.getItem('fx_email')||'Trader'; }catch(e){}
-  let acc=''; try{ acc=document.getElementById('acc')?document.getElementById('acc').value:'10000'; }catch(e){}
-  let totalJ=0,winsJ=0,lossesJ=0; try{ totalJ=journalTrades.length; winsJ=journalTrades.filter(t=>t.result==='win').length; lossesJ=journalTrades.filter(t=>t.result==='loss').length; }catch(e){}
-  let rate=totalJ?Math.round(winsJ/totalJ*100):0;
+  closeSettingsMenu();
+  let pop=document.getElementById('settingsPopup');
+  let title=document.getElementById('settingsPopupTitle');
+  let body=document.getElementById('settingsPopupBody');
+  pop.style.display='flex';
+  // جر الواجهة بالمواس
+  let head=document.getElementById('settingsPopupHead');
+  head.onpointerdown=function(e){ let sx=e.clientX, sy=e.clientY, ox=pop.offsetLeft, oy=pop.offsetTop; pop.style.transform='none'; pop.style.left=ox+'px'; pop.style.top=oy+'px'; function mv(ev){ pop.style.left=ox+(ev.clientX-sx)+'px'; pop.style.top=oy+(ev.clientY-sy)+'px'; } function up(){ window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',up); } window.addEventListener('pointermove',mv); window.addEventListener('pointerup',up); };
 
   if(page==='profile'){
-    // كارتات الصفقات من Journal
-    let cards=''; try{
-      [...journalTrades].reverse().slice(0,20).forEach(t=>{
-        let col=t.result==='win'?'background:rgba(34,197,94,.22);border-color:#22c55e':t.result==='loss'?'background:rgba(239,68,68,.22);border-color:#ef4444':'background:#0f172a;border-color:#64748b';
-        let txt=t.result==='win'?'Win':t.result==='loss'?'Lost':'Quite';
-        cards+='<div style="width:31%;height:70px;border:1px solid;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;'+col+'"><b>'+t.pair+'</b><span>'+txt+'</span><small>'+(t.pnl>=0?'+':'')+t.pnl.toFixed(1)+'$</small></div>';
-      });
-    }catch(e){}
-    // صفقة مفعلة دابا
-    if(typeof dir!=='undefined' && dir!==0){
-      let isWin=false; try{ let cur=currentPrice(); isWin=(cur-entry)*dir>0; }catch(e){}
-      cards='<div style="width:31%;height:70px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:'+(isWin?'rgba(34,197,94,.22)':'rgba(239,68,68,.22)')+'"><b>LIVE</b><span>Loading / En cours</span></div>'+cards;
-    }
-    box.innerHTML='<div style="text-align:center"><div style="height:90px;background:#1e293b;border-radius:12px;display:flex;align-items:center;justify-content:center">🖼️ Cover - <button onclick="alert(\'بدل الخلفية\')">بدل</button></div><div style="width:70px;height:70px;border-radius:50%;background:#facc15;color:#000;display:flex;align-items:center;justify-content:center;font-size:28px;margin:-30px auto 8px">👤</div><b>'+email+'</b><div style="margin:10px 0;background:#1e293b;padding:10px;border-radius:10px">الحساب: <b>'+acc+'</b> | صفقات: '+totalJ+'<br>Win: <span style="color:#22c55e">'+winsJ+'</span> | Losses: <span style="color:#ef4444">'+lossesJ+'</span><br>Winning rate '+rate+'%</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+(cards||'مازال ما دخلتي حتى صفقة')+'</div><div style="display:flex;gap:6px;margin-top:12px"><button onclick="openSettingsPage(\'help\')" style="flex:1;background:#1e293b;color:#fff;padding:10px;border-radius:10px">Help ⚙️</button><button onclick="alert(\'Psychology - غادي نكملوها مع Journal\')" style="flex:1;background:#1e293b;color:#fff;padding:10px;border-radius:10px">Psychology 🧠</button></div></div>';
-  }
-  if(page==='theme'){
-    box.innerHTML='<h3>Dark / Light</h3><button onclick="document.getElementById(\'btn-theme\')?.click();alert(\'تبدل!\')" style="width:100%;padding:12px;background:#facc15;border-radius:10px;font-weight:800">🌙 Dark</button><button onclick="document.getElementById(\'btn-theme\')?.click()" style="width:100%;padding:12px;background:#fff;border-radius:10px;font-weight:800;margin-top:8px">☀️ Light</button><small>نفس الزر اللي حدا المقص ✂️</small>';
+    title.innerText='👤 Profile';
+    let totalJ=0,winsJ=0,lossesJ=0; try{ totalJ=journalTrades.length; winsJ=journalTrades.filter(t=>t.result==='win').length; lossesJ=journalTrades.filter(t=>t.result==='loss').length; }catch(e){}
+    let rate=totalJ?Math.round(winsJ/totalJ*100):0;
+    let cards=''; try{ [...journalTrades].reverse().slice(0,20).forEach(t=>{ let col=t.result==='win'?'background:rgba(34,197,94,.22);border-color:#22c55e':t.result==='loss'?'background:rgba(239,68,68,.22);border-color:#ef4444':'background:#0f172a;border-color:#64748b'; let txt=t.result==='win'?'Win':t.result==='loss'?'Lost':'Quite'; cards+='<div style="width:31%;height:70px;border:1px solid;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;'+col+'"><b>'+t.pair+'</b><span>'+txt+'</span><small>'+(t.pnl>=0?'+':'')+t.pnl.toFixed(1)+'$</small></div>'; }); }catch(e){}
+    body.innerHTML='<div style="text-align:center"><div style="height:90px;background:#1e293b;border-radius:12px;display:flex;align-items:center;justify-content:center">🖼️ Cover</div><div style="width:70px;height:70px;border-radius:50%;background:#facc15;color:#000;display:flex;align-items:center;justify-content:center;font-size:28px;margin:-30px auto 8px">👤</div><b>Trader</b><div style="margin:10px 0;background:#1e293b;padding:10px;border-radius:10px">الحساب: 10K | صفقات: '+totalJ+'<br>Win: <span style="color:#22c55e">'+winsJ+'</span> | Losses: <span style="color:#ef4444">'+lossesJ+'</span><br>Winning rate '+rate+'%</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+(cards||'مازال ما دخلتي حتى صفقة')+'</div></div>';
   }
   if(page==='timedate'){
-    box.innerHTML='<h3>Time / Date</h3><label>الوقت</label><input type="time" id="setTimeInput" style="width:100%;padding:10px;border-radius:8px;background:#020617;color:#fff"><label>التاريخ</label><input type="date" id="setDateInput" style="width:100%;padding:10px;border-radius:8px;background:#020617;color:#fff"><button onclick="let d=document.getElementById(\'setDateInput\').value; if(d) document.getElementById(\'dateIn\').value=d; alert(\'تبدل الوقت / التاريخ\')" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">حفظ</button>';
-  }
-  if(page==='country'){
-    box.innerHTML='<h3>Country - الدولة</h3><select id="setCountry" style="width:100%;padding:10px;border-radius:8px;background:#020617;color:#fff"><option value="Africa/Casablanca">🇲🇦 المغرب</option><option value="Africa/Algiers">🇩🇿 الجزائر</option><option value="Africa/Tunis">🇹🇳 تونس</option><option value="Africa/Cairo">🇪🇬 مصر</option><option value="Asia/Riyadh">🇸🇦 السعودية</option><option value="Asia/Dubai">🇦🇪 الإمارات</option><option value="Europe/London">🇬🇧 بريطانيا</option><option value="America/New_York">🇺🇸 نيويورك</option><option value="Asia/Tokyo">🇯🇵 طوكيو</option></select><button onclick="let tz=document.getElementById(\'setCountry\').value; setTZ(tz,tz,document.querySelector(\'#tzMenu button\')); alert(\'تبدل التوقيت أوتوماتيك لدولة اللي اختاريتي\')" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">اختار</button><small>فاش تختار دولة، التوقيت كيتبدل أوتوماتيك. إلا بغيتي تبدل يدوي، سير لـ Time / Date</small>';
-  }
-  if(page==='help'){
-    // نفس Help ديال الواجهة
-    box.innerHTML='<h3>🎧 Help</h3><div style="background:#07130b;border:1px solid #22ff88;border-radius:12px;padding:12px"><b>FX Assistant</b><br><small>سولني على Prices / Offers / Cancel / Free</small><div style="display:flex;gap:6px;margin-top:10px"><input id="helpQ" placeholder="كتب سؤالك..." style="flex:1;background:#020617;color:#fff;padding:8px;border-radius:8px"><button onclick="let q=document.getElementById(\'helpQ\').value; document.getElementById(\'helpA\').innerText=q?getAnswer(q):\'كتب سؤال\';" style="background:#22ff88;padding:8px 12px;border-radius:8px;font-weight:800">Send</button></div><div id="helpA" style="margin-top:10px;font-size:13px;white-space:pre-line">Hi 👋 Ask me anything...</div></div><button onclick="window.open(\'https://wa.me/212788721080\')" style="width:100%;padding:12px;background:#25D366;border-radius:10px;margin-top:10px;font-weight:800">WhatsApp - +212 788721080</button>';
-    // getAnswer كاينة فالواجهة، إلا ما كانتش فالشارت، نعطيو جواب بسيط
-    if(typeof getAnswer==='undefined'){ window.getAnswer=function(q){ return "Prices: Standard $8.7 / Pro $12.4 / Premium $19.85\nFree: Basic 7 Days / Premium 24h\nCancel: WhatsApp +212 788721080"; }; }
+    title.innerText='🕐 Time / Date';
+    body.innerHTML='<label>الوقت</label><input type="time" id="setTimeInput" style="width:100%;padding:10px;border-radius:8px;background:#020617;color:#fff;margin:6px 0"><label>التاريخ</label><input type="date" id="setDateInput" style="width:100%;padding:10px;border-radius:8px;background:#020617;color:#fff"><div style="display:flex;gap:8px;margin-top:12px"><button onclick="let d=document.getElementById(\'setDateInput\').value; if(d) document.getElementById(\'dateIn\').value=d; closeSettingsPopup();" style="flex:1;padding:12px;background:#22c55e;border-radius:10px;font-weight:800">✅ حفظ</button><button onclick="closeSettingsPopup()" style="flex:1;padding:12px;background:#334155;color:#fff;border-radius:10px">✕ خروج</button></div><small>فاش تحقق و تكليكي على حفظ، غادي يتسد و يتبدل الوقت.</small>';
   }
   if(page==='language'){
-    box.innerHTML='<h3>🌐 Language - جميع لغات العالم</h3><select id="setLangAll" style="width:100%;padding:10px;border-radius:8px;background:#020617;color:#fff"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option><option value="tr">Türkçe</option><option value="hi">हिन्दी - Hindi</option><option value="ur">اردو</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ru">Русский</option></select><button onclick="let l=document.getElementById(\'setLangAll\').value; localStorage.setItem(\'fx_lang\',l); location.reload();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">بدل اللغة</button><small>أي كلمة فالشارت غادي تتحول للغة اللي اختاريتي، من غير الأزواج بحال XAUUSD</small>';
+    title.innerText='🌐 Language';
+    body.innerHTML='<select id="setLangAll" style="width:100%;padding:12px;border-radius:8px;background:#020617;color:#fff"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español - إسبانية</option><option value="hi">हिन्दी - الهندية</option><option value="de">Deutsch</option></select><button onclick="applyLang(document.getElementById(\'setLangAll\').value); closeSettingsPopup();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">بدل اللغة</button><small>دابا غادي تتبدل نيشان، بلا ما يبقى مخلط.</small>';
   }
-  if(page==='about'){
-    box.innerHTML='<h3>About</h3><p>تاريخ التأسيس: <b>17/10/2026</b></p><p>تقييم السيت:</p><div style="font-size:28px">☆ ☆ ☆ ☆ ☆</div><small>دابا عندنا 0 تقييم، فاش يقيمنا شي حد غادي تعمر النجمات بالصفر</small><br><button onclick="let s=prompt(\'قيمنا من 1 حتى 5\'); if(s) alert(\'شكرا على تقييمك: \'+s+\' ⭐\')" style="padding:10px;background:#facc15;border-radius:10px;margin-top:8px;font-weight:800">قيمنا ⭐</button>';
-  }
-  if(page==='challenge'){
-    box.innerHTML='<h3>🏆 Challenges</h3><button onclick="alert(\'Challenge Individual - غادي نكملوها من بعد\')" style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px">Challenge Individual</button><button onclick="alert(\'Challenge With Team - غادي نكملوها من بعد\')" style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px;margin-top:8px">Challenge With Team</button><small>هادي مازال غادي تفكر ليها شنو فيها</small>';
-  }
+  // الباقي: theme / country / help / about / challenge - نفس الفكرة، كيطلعو فهاد الواجهة الكبيرة
+  if(page==='theme'){ title.innerText='Dark / Light'; body.innerHTML='<button onclick="document.getElementById(\'btn-theme\')?.click(); closeSettingsPopup();" style="width:100%;padding:12px;background:#facc15;border-radius:10px;font-weight:800">🌙 Dark / ☀️ Light - بدل</button>'; }
+  if(page==='country'){ title.innerText='Country'; body.innerHTML='<select id="setCountry" style="width:100%;padding:12px;background:#020617;color:#fff"><option value="Africa/Casablanca">🇲🇦 المغرب</option><option value="Europe/London">🇬🇧 بريطانيا</option><option value="America/New_York">🇺🇸 نيويورك</option></select><button onclick="setTZ(document.getElementById(\'setCountry\').value,\' \',null); closeSettingsPopup();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px">حفظ</button>'; }
+  if(page==='help'){ title.innerText='Help'; body.innerHTML='<div style="background:#07130b;border:1px solid #22ff88;padding:12px;border-radius:12px">FX Assistant - سولني على Prices / Offers / Cancel<br><input id="helpQ" placeholder="كتب سؤالك..." style="width:100%;padding:8px;margin-top:8px;background:#020617;color:#fff;border-radius:8px"><button onclick="document.getElementById(\'helpA\').innerText=getAnswer?getAnswer(document.getElementById(\'helpQ\').value):\'Prices: $8.7 / $12.4 / $19.85\'" style="padding:10px;background:#22ff88;border-radius:8px;margin-top:8px">Send</button><div id="helpA" style="margin-top:10px"></div></div>'; }
+  if(page==='about'){ title.innerText='About'; body.innerHTML='<p>تاريخ التأسيس: <b>17/10/2026</b></p><div style="font-size:28px">☆ ☆ ☆ ☆ ☆</div><small>0 تقييم دابا</small>'; }
+  if(page==='challenge'){ title.innerText='Challenges'; body.innerHTML='<button style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px">Challenge Individual</button><button style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px;margin-top:8px">Challenge With Team</button>'; }
+}
+
+// ===== اللغة - قاموس كامل =====
+function applyLang(l){
+  localStorage.setItem('fx_lang',l);
+  let D={
+    es:{'الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:'},
+    en:{'الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:'},
+    fr:{'الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:'}
+  };
+  let T=D[l]||{};
+  // بدل الكلمات فالشارت كامل بلا reload
+  let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
+  while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; for(let k in T){ if(t.includes(k)) t=t.split(k).join(T[k]); } if(t!==n.nodeValue) n.nodeValue=t; }
+  document.documentElement.dir=l==='ar'?'rtl':'ltr';
+  alert('اللغة تبدلات لـ '+l);
 }
 </script>
 </body></html>
