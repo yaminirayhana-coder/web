@@ -3104,10 +3104,10 @@ window.clearAllInd=function(e){ if(e) e.stopPropagation(); Object.keys(window.in
             }
             if(!isFinite(dynMn)) { dynMn = 0; dynMx = 100; }
             if(dynMx === dynMn) dynMx = dynMn + 1;
-            var _pad = (dynMx - dynMn) * 0.12; // 12% هواء فوق و تحت
+            var _pad = (dynMx - dynMn) * 0.03; // 3% غير باش ما يتقطعش
             dynMn -= _pad; dynMx += _pad;
             // 10px بعيد على الخط الفوق و على التحت - ما كيوصلش للخط أصلا
-            var _topPad = 10, _botPad = 10;
+            var _topPad = 3, _botPad = 3;
             y = oscTop + _topPad + (1 - (v - dynMn) / (dynMx - dynMn)) * (oscH - _topPad - _botPad);
           } else {            y = priceToY(v);
           }
@@ -3589,10 +3589,10 @@ function oscY(v, def, dyn){
     mn=dyn.mn; mx=dyn.mx;
     if(mn===mx) mx=mn+1;
     // 10% هواء، بلا قص
-    var pad=(mx-mn)*0.10; mn-=pad; mx+=pad;
+    var pad=(mx-mn)*0.03; mn-=pad; mx+=pad;
   } else { mn=def.min; mx=def.max; }
   // 10px بعيد على الخط الفوق و التحت
-  var t=10, b=10;
+  var t=3, b=3;
   return g.top + t + (1-(v-mn)/(mx-mn))*(g.h-t-b);
 }
 function getDyn(def, start, end){
