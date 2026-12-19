@@ -5341,4 +5341,83 @@ function sendSettingsHelp(){
   console.log('LANG LINK READY - Interface <-> Chart :', saved);
 })();
 </script>
+<script>
+// ===== ترجمة الجلسات - مفتوحة / مغلقة - كتبقى خدامة =====
+(function(){
+  const SESS_T = {
+    en:{open:'Open', closed:'Closed', closes:'Closes in', opens:'Opens in'},
+    fr:{open:'Ouverte', closed:'Fermée', closes:'Ferme dans', opens:'Ouvre dans'},
+    es:{open:'Abierta', closed:'Cerrada', closes:'Cierra en', opens:'Abre en'},
+    hi:{open:'खुला', closed:'बंद', closes:'बंद होगा', opens:'खुलेगा'},
+    de:{open:'Geöffnet', closed:'Geschlossen', closes:'Schließt in', opens:'Öffnet in'},
+    it:{open:'Aperta', closed:'Chiusa', closes:'Chiude tra', opens:'Apre tra'},
+    pt:{open:'Aberta', closed:'Fechada', closes:'Fecha em', opens:'Abre em'},
+    tr:{open:'Açık', closed:'Kapalı', closes:'Kapanıyor', opens:'Açılıyor'},
+    ru:{open:'Открыта', closed:'Закрыта', closes:'Закроется через', opens:'Откроется через'},
+    zh:{open:'开盘', closed:'收盘', closes:'收盘还有', opens:'开盘还有'},
+    ja:{open:'オープン', closed:'クローズ', closes:'クローズまで', opens:'オープンまで'},
+    ko:{open:'열림', closed:'닫힘', closes:'닫힘까지', opens:'열림까지'},
+    nl:{open:'Open', closed:'Gesloten', closes:'Sluit over', opens:'Opent over'},
+    pl:{open:'Otwarta', closed:'Zamknięta', closes:'Zamyka się za', opens:'Otwiera się za'},
+    id:{open:'Buka', closed:'Tutup', closes:'Tutup dalam', opens:'Buka dalam'},
+    ms:{open:'Buka', closed:'Tutup', closes:'Tutup dalam', opens:'Buka dalam'},
+    th:{open:'เปิด', closed:'ปิด', closes:'ปิดใน', opens:'เปิดใน'},
+    vi:{open:'Mở', closed:'Đóng', closes:'Đóng sau', opens:'Mở sau'},
+    bn:{open:'খোলা', closed:'বন্ধ', closes:'বন্ধ হবে', opens:'খুলবে'},
+    ur:{open:'کھلا', closed:'بند', closes:'بند ہوگا', opens:'کھلے گا'},
+    fa:{open:'باز', closed:'بسته', closes:'بسته می‌شود', opens:'باز می‌شود'},
+    sw:{open:'Wazi', closed:'Imefungwa', closes:'Inafunga baada ya', opens:'Inafungua baada ya'},
+    uk:{open:'Відкрита', closed:'Закрита', closes:'Закриється через', opens:'Відкриється через'},
+    ro:{open:'Deschisă', closed:'Închisă', closes:'Se închide în', opens:'Se deschide în'},
+    cs:{open:'Otevřeno', closed:'Zavřeno', closes:'Zavírá za', opens:'Otevírá za'},
+    hu:{open:'Nyitva', closed:'Zárva', closes:'Zárul', opens:'Nyílik'},
+    el:{open:'Ανοιχτή', closed:'Κλειστή', closes:'Κλείνει σε', opens:'Ανοίγει σε'},
+    he:{open:'פתוח', closed:'סגור', closes:'נסגר בעוד', opens:'נפתח בעוד'}
+  };
+
+  function fixSessions(){
+    let l='ar'; try{ l=localStorage.getItem('fx_lang')||window.currentLang||'ar'; }catch(e){}
+    if(l==='ar') return;
+    let T = SESS_T[l] || SESS_T['en'];
+    // 1. اسماء الجلسات
+    let names = { 'سيدني': T.city1, 'طوكيو': T.city2 };
+    // 2. الحالة ديال كل جلسة
+    ['sydney','tokyo','london','newyork'].forEach(function(id){
+      let el=document.getElementById('status-'+id);
+      if(!el) return;
+      let txt=el.innerText||'';
+      // إلا كان أصلا مترجم، ما تعاودش
+      // رجعو للأصل بالعربية باش نترجموه من الجديد - حيت الكود كيعاود يكتبو بالعربية كل دقيقة
+      let nt=txt;
+      // هادو هما الكلمات اللي كيكتبهم الكود بالعربية
+      if(nt.includes('مفتوحة')) nt=nt.replace('مفتوحة', T.open);
+      if(nt.includes('مغلقة')) nt=nt.replace('مغلقة', T.closed);
+      if(nt.includes('تسد بعد')) nt=nt.replace('تسد بعد', T.closes);
+      if(nt.includes('تحل بعد')) nt=nt.replace('تحل بعد', T.opens);
+      // إلا كان باقي فيه كلمة عربية من الترجمة القديمة، بدلها
+      if(nt!==txt) el.innerText=nt;
+      // 3. اسم المدينة فالكارطة
+      let nameEl=document.querySelector('#sess-'+id+' .sessName');
+      if(nameEl){
+        let ntxt=nameEl.innerText||'';
+        let cityMap={
+          'sydney':{'ar':'سيدني','en':'Sydney','fr':'Sydney','es':'Sídney','hi':'सिडनी','de':'Sydney','it':'Sydney','pt':'Sydney','tr':'Sidney','ru':'Сидней','zh':'悉尼','ja':'シドニー','ko':'시드니','nl':'Sydney','pl':'Sydney','id':'Sydney','ms':'Sydney','th':'ซิดนีย์','vi':'Sydney','bn':'সিডনি','ur':'سڈنی','fa':'سیدنی','sw':'Sydney','uk':'Сідней','ro':'Sydney','cs':'Sydney','hu':'Sydney','el':'Σίδνεϊ','he':'סידני'},
+          'tokyo':{'ar':'طوكيو','en':'Tokyo','fr':'Tokyo','es':'Tokio','hi':'टोक्यो','de':'Tokio','it':'Tokyo','pt':'Tóquio','tr':'Tokyo','ru':'Токио','zh':'东京','ja':'東京','ko':'도쿄','nl':'Tokio','pl':'Tokio','id':'Tokyo','ms':'Tokyo','th':'โตเกียว','vi':'Tokyo','bn':'টোকিও','ur':'ٹوکیو','fa':'توکیو','sw':'Tokyo','uk':'Токіо','ro':'Tokyo','cs':'Tokio','hu':'Tokió','el':'Τόκιο','he':'טוקיו'},
+          'london':{'ar':'لندن','en':'London','fr':'Londres','es':'Londres','hi':'लंदन','de':'London','it':'Londra','pt':'Londres','tr':'Londra','ru':'Лондон','zh':'伦敦','ja':'ロンドン','ko':'런던','nl':'Londen','pl':'Londyn','id':'London','ms':'London','th':'ลอนดอน','vi':'London','bn':'লন্ডন','ur':'لندن','fa':'لندن','sw':'London','uk':'Лондон','ro':'Londra','cs':'Londýn','hu':'London','el':'Λονδίνο','he':'לונדון'},
+          'newyork':{'ar':'نيويورك','en':'New York','fr':'New York','es':'Nueva York','hi':'न्यूयॉर्क','de':'New York','it':'New York','pt':'Nova York','tr':'New York','ru':'Нью-Йорк','zh':'纽约','ja':'ニューヨーク','ko':'뉴욕','nl':'New York','pl':'Nowy Jork','id':'New York','ms':'New York','th':'นิวยอร์ก','vi':'New York','bn':'নিউ ইয়র্ক','ur':'نیویارک','fa':'نیویورک','sw':'New York','uk':'Нью-Йорк','ro':'New York','cs':'New York','hu':'New York','el':'Νέα Υόρκη','he':'ניו יורק'}
+        };
+        let target = cityMap[id] ? (cityMap[id][l]||cityMap[id]['en']) : '';
+        let arab = cityMap[id] ? cityMap[id]['ar'] : '';
+        if(target && ntxt.includes(arab)) nameEl.innerHTML = nameEl.innerHTML.replace(arab, target);
+        // إلا كان الاسم أصلا مترجم للغة أخرى، خليه - ما تقيسوش
+      }
+    });
+  }
+
+  // عاود كل 800ms باش وخا الكود يعاود يكتب العربية، حنا نعاودو نترجموها
+  setInterval(fixSessions, 800);
+  setTimeout(fixSessions, 1000);
+  console.log('SESSIONS LANG FIX READY');
+})();
+</script>
 </body></html>
