@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>FX ∞ INFINITE REPLAY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FX ∞ INFINITE REPLAY</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Inter,Arial,sans-serif}
 body{background:#000;color:#fff;min-height:100vh}
@@ -88,7 +88,8 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid #1e3325;backgr
 <button onclick="openHelp()" title="Help" style="background:#22ff88"><span style="font-size:22px">🎧</span><span class="tip">Need Help? Click here</span></button>
 </div>
 <button class="cta" onclick="openPaid()">Get Start</button>
-<div class="langs"><button onclick="setLang('fr',this)">Fr</button><button onclick="setLang('en',this)" class="active">Eng</button><button onclick="setLang('ar',this)">Ar</button></div>
+<div class="langs"><button onclick="setLang('fr',this)">Fr</button><button onclick="setLang('en',this)" class="active">Eng</button><button onclick="setLang('ar',this)">Ar</button><button onclick="openLangModal()" style="background:#22ff88;color:#000;font-weight:900">≡ 🌍</button></div>
+<div id="langModal" class="modal"><div class="box"><span class="close" onclick="closeLangModal()">×</span><h2>🌍 Choose Language</h2><div id="langGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px"></div></div></div>
 </div>
 <div class="modal" id="freeModal"><div class="box"><span class="close" onclick="closeAll()">×</span><h2>Start Free - No Card, Email Only</h2><small>Basic 15 days / Pro 24h - 85%</small><input id="emailFree" placeholder="Your email"><div class="plans" style="grid-template-columns:1fr 1fr"><div class="plan"><h3>Basic Account</h3><div class="price">FREE - 7 Days</div><ul><li>✔ Classic Chart</li><li>✔ Limited Indicators</li><li>✘ No News</li><li>✔ Email Only</li></ul><button onclick="goChart('basic')">Start Basic →</button></div><div class="plan hot"><h3>Premium Account</h3><div class="price">FREE - 24 Hours</div><ul><li>✔ All Indicators</li><li>✔ Full News + AI</li><li>✔ VIP Support</li><li>✔ Email Only</li></ul><button onclick="goChart('premium-free')">Start Premium 24h →</button></div></div></div></div>
 <div class="modal" id="paidModal"><div class="box"><span class="close" onclick="closeAll()">×</span><h2>Get Start - 7 Days Free Trial</h2><small>Card required via PayPal. Auto-charge after trial. One trial only.</small><div id="myAccountBox" class="my-account"></div><div class="plans"><div class="plan"><h3>Standard</h3><div class="price">$8.7 / month</div><ul><li>✔ Normal Chart</li><li>✔ Basic Indicators</li><li>✘ No News</li></ul><button onclick="openPayForm('standard')">Start →</button></div><div class="plan"><h3>Pro</h3><div class="price">$12.4 / month</div><ul><li>✔ More Indicators</li><li>✔ News Mode</li></ul><button onclick="openPayForm('pro')">Start →</button></div><div class="plan hot"><h3>Premium ⭐</h3><div class="price">$19.85 / month</div><ul><li>✔ All Indicators</li><li>✔ Full News + AI</li><li>✔ VIP Support</li></ul><button onclick="openPayForm('premium')">Start →</button></div></div>
@@ -122,21 +123,66 @@ let ownerClicks=0, ownerTimer;
 document.getElementById('logoOwner').addEventListener('click',()=>{ ownerClicks++; clearTimeout(ownerTimer); ownerTimer=setTimeout(()=>ownerClicks=0,2000); if(ownerClicks>=5){ ownerClicks=0; let code=prompt('Enter Owner Code:'); if(code==='Zohra7mohamed$'){ localStorage.setItem('fx_plan','premium'); localStorage.setItem('fx_owner','1'); let lang2 = localStorage.getItem('fx_lang') || 'en'; window.location.href='api.html?plan=premium&owner=1&lang='+lang2; } else { alert('Wrong Code'); } }});const T={
 en:{title:'Test Your Strategy. Replay Infinity.',sub:'Backtest, review, and improve your trading strategy with unlimited historical replay.',free:'Start Free',cta:'Get Start',cards:['Infinite Replay','Trading Journal','AI Analysis'],cardPs:['Replay any timeframe, pause, scrub, and test endlessly with historical data.','Log trades, capture notes, and review performance over time.','Get AI-powered insights to refine strategy and spot patterns.']},
 fr:{title:'Testez Votre Stratégie. Rejouez à l’Infini.',sub:'Backtestez, révisez et améliorez votre stratégie avec un replay historique illimité.',free:'Commencer Gratuit',cta:'Commencer',cards:['Replay Infini','Journal de Trading','Analyse IA'],cardPs:['Rejouez n’importe quel timeframe, pause, et testez sans fin avec les données historiques.','Enregistrez vos trades, notes, et suivez vos performances.','Obtenez des analyses IA pour affiner votre stratégie et repérer les patterns.']},
-ar:{title:'اختبر استراتيجيتك. أعد التشغيل إلى ما لا نهاية.',sub:'اختبر وراجع وحسّن استراتيجيتك مع إعادة تشغيل غير محدودة للبيانات التاريخية.',free:'ابدأ مجاناً',cta:'ابدأ',cards:['إعادة لا نهائية','مذكرة التداول','تحليل بالذكاء الاصطناعي'],cardPs:['أعد أي فريم، وقف، واختبر بلا حدود بالبيانات التاريخية.','سجل صفقاتك وملاحظاتك وراجع أداءك مع الوقت.','احصل على تحليل بالذكاء الاصطناعي لتحسين استراتيجيتك واكتشاف الأنماط.']}
+ar:{title:'اختبر استراتيجيتك. أعد التشغيل إلى ما لا نهاية.',sub:'اختبر وراجع وحسّن استراتيجيتك مع إعادة تشغيل غير محدودة للبيانات التاريخية.',free:'ابدأ مجاناً',cta:'ابدأ',cards:['إعادة لا نهائية','مذكرة التداول','تحليل بالذكاء الاصطناعي'],cardPs:['أعد أي فريم، وقف، واختبر بلا حدود بالبيانات التاريخية.','سجل صفقاتك وملاحظاتك وراجع أداءك مع الوقت.','احصل على تحليل بالذكاء الاصطناعي لتحسين استراتيجيتك واكتشاف الأنماط.']},
+es:{title:'Prueba Tu Estrategia. Repite Hasta el Infinito.',sub:'Prueba, revisa y mejora tu estrategia con repetición histórica ilimitada.',free:'Empezar Gratis',cta:'Empezar',cards:['Repetición Infinita','Diario de Trading','Análisis IA'],cardPs:['Repite cualquier timeframe, pausa y prueba sin fin con datos históricos.','Registra tus operaciones, notas y revisa tu rendimiento.','Obtén análisis con IA para mejorar tu estrategia.']},
+hi:{title:'अपनी रणनीति का परीक्षण करें। अनंत तक रीप्ले करें।',sub:'असीमित ऐतिहासिक रीप्ले के साथ अपनी रणनीति को बैकटेस्ट, समीक्षा और सुधारें।',free:'मुफ्त शुरू करें',cta:'शुरू करें',cards:['अनंत रीप्ले','ट्रेडिंग जर्नल','AI विश्लेषण'],cardPs:['किसी भी टाइमफ्रेम को रीप्ले करें, रोकें और अंतहीन परीक्षण करें।','अपने ट्रेड, नोट्स लॉग करें और प्रदर्शन देखें।','रणनीति सुधारने के लिए AI विश्लेषण प्राप्त करें।']},
+de:{title:'Teste Deine Strategie. Unendlich Wiederholen.',sub:'Backteste, überprüfe und verbessere deine Strategie mit unbegrenztem historischem Replay.',free:'Kostenlos Starten',cta:'Starten',cards:['Unendliches Replay','Trading-Journal','KI-Analyse'],cardPs:['Wiederhole jeden Timeframe, pausiere und teste endlos.','Protokolliere Trades, Notizen und verfolge deine Leistung.','Erhalte KI-Einblicke zur Verbesserung deiner Strategie.']},
+it:{title:'Prova La Tua Strategia. Ripeti All’Infinito.',sub:'Backtest, rivedi e migliora la tua strategia con replay storico illimitato.',free:'Inizia Gratis',cta:'Inizia',cards:['Replay Infinito','Diario di Trading','Analisi AI'],cardPs:['Ripeti qualsiasi timeframe, pausa e testa senza fine.','Registra trade, note e rivedi le performance.','Ottieni analisi AI per migliorare la strategia.']},
+pt:{title:'Teste Sua Estratégia. Repita Infinitamente.',sub:'Teste, revise e melhore sua estratégia com replay histórico ilimitado.',free:'Começar Grátis',cta:'Começar',cards:['Replay Infinito','Diário de Trading','Análise IA'],cardPs:['Repita qualquer timeframe, pause e teste sem fim.','Registre trades, notas e revise seu desempenho.','Obtenha insights de IA para melhorar sua estratégia.']},
+tr:{title:'Stratejini Test Et. Sonsuza Kadar Tekrar Oynat.',sub:'Sınırsız geçmiş tekrar ile stratejini test et, gözden geçir ve geliştir.',free:'Ücretsiz Başla',cta:'Başla',cards:['Sonsuz Tekrar','Trading Günlüğü','Yapay Zeka Analizi'],cardPs:['Herhangi bir zaman dilimini tekrar oynat, duraklat ve sonsuz test et.','İşlemlerini, notlarını kaydet ve performansını gözden geçir.','Stratejini geliştirmek için yapay zeka analizi al.']},
+ru:{title:'Проверь Свою Стратегию. Повторяй Бесконечно.',sub:'Тестируй, анализируй и улучшай свою стратегию с безлимитным историческим реплеем.',free:'Начать Бесплатно',cta:'Начать',cards:['Бесконечный Реплей','Торговый Журнал','ИИ-Анализ'],cardPs:['Повторяй любой таймфрейм, ставь на паузу и тестируй бесконечно.','Записывай сделки, заметки и анализируй результат.','Получай ИИ-анализ для улучшения стратегии.']},
+zh:{title:'测试你的策略。无限回放。',sub:'通过无限历史回放，回测、复盘并改进你的交易策略。',free:'免费开始',cta:'开始',cards:['无限回放','交易日志','AI分析'],cardPs:['回放任何时间周期，暂停并无限测试。','记录交易、笔记并查看表现。','获得AI分析以优化策略。']},
+ja:{title:'戦略をテスト。無限にリプレイ。',sub:'無制限の過去データでバックテストし、戦略を改善しよう。',free:'無料で始める',cta:'始める',cards:['無限リプレイ','トレード日誌','AI分析'],cardPs:['あらゆる時間足をリプレイし、無限にテスト。','トレードとメモを記録し、成績を確認。','AI分析で戦略を改善。']},
+ko:{title:'전략을 테스트하세요. 무한히 리플레이하세요.',sub:'무제한 과거 데이터로 백테스트하고 전략을 개선하세요.',free:'무료로 시작',cta:'시작',cards:['무한 리플레이','트레이딩 저널','AI 분석'],cardPs:['모든 타임프레임을 리플레이하고 무한 테스트하세요.','거래와 메모를 기록하고 성과를 확인하세요.','AI 분석으로 전략을 개선하세요.']},
+nl:{title:'Test Je Strategie. Speel Oneindig Opnieuw Af.',sub:'Backtest, bekijk en verbeter je strategie met onbeperkte historische replay.',free:'Gratis Starten',cta:'Starten',cards:['Oneindige Replay','Trading Dagboek','AI Analyse'],cardPs:['Speel elk timeframe opnieuw af, pauzeer en test eindeloos.','Log trades, notities en bekijk je prestaties.','Krijg AI-inzichten om je strategie te verbeteren.']},
+pl:{title:'Przetestuj Swoją Strategię. Odtwarzaj W Nieskończoność.',sub:'Testuj, analizuj i ulepszaj swoją strategię z nielimitowanym replayem historycznym.',free:'Zacznij Za Darmo',cta:'Zacznij',cards:['Nieskończony Replay','Dziennik Tradingu','Analiza AI'],cardPs:['Odtwarzaj każdy timeframe, pauzuj i testuj bez końca.','Zapisuj transakcje, notatki i analizuj wyniki.','Otrzymuj analizy AI, aby poprawić strategię.']},
+id:{title:'Uji Strategimu. Putar Ulang Tanpa Batas.',sub:'Backtest, tinjau, dan tingkatkan strategimu dengan replay historis tanpa batas.',free:'Mulai Gratis',cta:'Mulai',cards:['Replay Tanpa Batas','Jurnal Trading','Analisis AI'],cardPs:['Putar ulang timeframe apa pun, jeda, dan uji tanpa henti.','Catat trading, catatan, dan tinjau performamu.','Dapatkan analisis AI untuk meningkatkan strategi.']},
+ms:{title:'Uji Strategi Anda. Main Semula Tanpa Had.',sub:'Uji, semak dan tingkatkan strategi anda dengan ulangan sejarah tanpa had.',free:'Mula Percuma',cta:'Mula',cards:['Ulangan Tanpa Had','Jurnal Dagangan','Analisis AI'],cardPs:['Main semula sebarang timeframe, jeda dan uji tanpa henti.','Log dagangan, nota dan semak prestasi anda.','Dapatkan analisis AI untuk baiki strategi.']},
+th:{title:'ทดสอบกลยุทธ์ของคุณ เล่นซ้ำได้ไม่จำกัด',sub:'แบ็คเทสต์ ทบทวน และพัฒนากลยุทธ์ของคุณด้วยการเล่นซ้ำประวัติไม่จำกัด',free:'เริ่มฟรี',cta:'เริ่ม',cards:['เล่นซ้ำไม่จำกัด','บันทึกการเทรด','วิเคราะห์ AI'],cardPs:['เล่นซ้ำทุกไทม์เฟรม หยุด และทดสอบได้ไม่รู้จบ','บันทึกเทรด โน้ต และดูผลงาน','รับวิเคราะห์ AI เพื่อพัฒนากลยุทธ์']},
+vi:{title:'Kiểm Tra Chiến Lược Của Bạn. Phát Lại Vô Hạn.',sub:'Backtest, xem lại và cải thiện chiến lược của bạn với dữ liệu lịch sử không giới hạn.',free:'Bắt Đầu Miễn Phí',cta:'Bắt Đầu',cards:['Phát Lại Vô Hạn','Nhật Ký Giao Dịch','Phân Tích AI'],cardPs:['Phát lại mọi khung thời gian, tạm dừng và kiểm tra không giới hạn.','Ghi lại giao dịch, ghi chú và xem hiệu suất.','Nhận phân tích AI để cải thiện chiến lược.']},
+bn:{title:'আপনার কৌশল পরীক্ষা করুন। অসীম রিপ্লে করুন।',sub:'সীমাহীন ঐতিহাসিক রিপ্লে দিয়ে আপনার ট্রেডিং কৌশল ব্যাকটেস্ট, পর্যালোচনা এবং উন্নত করুন।',free:'বিনামূল্যে শুরু করুন',cta:'শুরু করুন',cards:['অসীম রিপ্লে','ট্রেডিং জার্নাল','AI বিশ্লেষণ'],cardPs:['যেকোনো টাইমফ্রেম রিপ্লে করুন, থামান এবং অন্তহীন পরীক্ষা করুন।','ট্রেড, নোট লগ করুন এবং পারফরম্যান্স দেখুন।','কৌশল উন্নত করতে AI বিশ্লেষণ পান।']},
+ur:{title:'اپنی حکمت عملی آزمائیں۔ لامحدود ری پلے کریں۔',sub:'لامحدود تاریخی ری پلے کے ساتھ اپنی ٹریڈنگ حکمت عملی کا بیک ٹیسٹ، جائزہ اور بہتری کریں۔',free:'مفت شروع کریں',cta:'شروع کریں',cards:['لامحدود ری پلے','ٹریڈنگ جرنل','AI تجزیہ'],cardPs:['کسی بھی ٹائم فریم کو ری پلے کریں، روکیں اور لامتناہی ٹیسٹ کریں۔','اپنی ٹریڈز، نوٹس لاگ کریں اور کارکردگی دیکھیں۔','حکمت عملی بہتر کرنے کے لیے AI تجزیہ حاصل کریں۔']},
+fa:{title:'استراتژی خود را تست کنید. بی‌نهایت بازپخش کنید.',sub:'با بازپخش تاریخی نامحدود، استراتژی معاملاتی خود را بک‌تست، بررسی و بهبود دهید.',free:'شروع رایگان',cta:'شروع',cards:['بازپخش بی‌نهایت','ژورنال معاملاتی','تحلیل هوش مصنوعی'],cardPs:['هر تایم‌فریمی را بازپخش کنید، مکث کنید و بی‌نهایت تست کنید.','معاملات، یادداشت‌ها را ثبت و عملکرد را بررسی کنید.','تحلیل هوش مصنوعی برای بهبود استراتژی بگیرید.']},
+sw:{title:'Jaribu Mkakati Wako. Rudia Bila Kikomo.',sub:'Backtest, kagua na uboreshe mkakati wako wa biashara kwa kurudia historia bila kikomo.',free:'Anza Bure',cta:'Anza',cards:['Kurudia Bila Kikomo','Jarida la Biashara','Uchambuzi wa AI'],cardPs:['Rudia muda wowote, sitisha na jaribu bila mwisho.','Andika biashara, maelezo na angalia utendaji.','Pata uchambuzi wa AI kuboresha mkakati.']},
+am:{title:'ስትራቴጂዎን ይሞክሩ። ማለቂያ የሌለው እንደገና ይጫወቱ።',sub:'ያልተገደበ ታሪካዊ ድግግሞሽ በመጠቀም የንግድ ስትራቴጂዎን ይሞክሩ፣ ይገምግሙ እና ያሻሽሉ።',free:'በነጻ ይጀምሩ',cta:'ጀምር',cards:['ያልተገደበ ድግግሞሽ','የንግድ መዝገብ','AI ትንታኔ'],cardPs:['ማንኛውንም የጊዜ ክፈፍ እንደገና ይጫወቱ፣ ያቁሙ እና ማለቂያ የሌለው ይሞክሩ።','ንግዶችዎን፣ ማስታወሻዎችን ይመዝግቡ እና አፈጻጸምዎን ይመልከቱ።','ስትራቴጂዎን ለማሻሻል AI ትንታኔ ያግኙ።']},
+uk:{title:'Перевір Свою Стратегію. Повторюй Безкінечно.',sub:'Тестуй, аналізуй та покращуй свою стратегію з безлімітним історичним реплеєм.',free:'Почати Безкоштовно',cta:'Почати',cards:['Безкінечний Реплей','Торговий Журнал','ШІ-Аналіз'],cardPs:['Повторюй будь-який таймфрейм, став на паузу та тестуй без кінця.','Записуй угоди, нотатки та аналізуй результат.','Отримуй ШІ-аналіз для покращення стратегії.']},
+ro:{title:'Testează-ţi Strategia. Rejoacă La Infinit.',sub:'Testează, revizuieşte şi îmbunătăţeşte-ţi strategia cu replay istoric nelimitat.',free:'Începe Gratuit',cta:'Începe',cards:['Replay Infinit','Jurnal de Tranzacţionare','Analiză AI'],cardPs:['Rejoacă orice timeframe, pauză şi testează la nesfârşit.','Notează tranzacţii, notiţe şi verifică performanţa.','Obţine analiză AI pentru a îmbunătăţi strategia.']},
+cs:{title:'Otestuj Svou Strategii. Přehrávej Donekonečna.',sub:'Backtestuj, kontroluj a vylepšuj svou obchodní strategii s neomezeným historickým replayem.',free:'Začít Zdarma',cta:'Začít',cards:['Nekonečný Replay','Obchodní Deník','AI Analýza'],cardPs:['Přehrávej jakýkoli timeframe, pozastav a testuj donekonečna.','Zaznamenávej obchody, poznámky a kontroluj výkon.','Získej AI analýzu pro zlepšení strategie.']},
+hu:{title:'Teszteld A Stratégiád. Játszd Vissza Végtelenül.',sub:'Teszteld, nézd át és fejleszd a stratégiád korlátlan történelmi visszajátszással.',free:'Ingyenes Indítás',cta:'Indítás',cards:['Végtelen Visszajátszás','Kereskedési Napló','AI Elemzés'],cardPs:['Játszd vissza bármely idősíkot, szüneteltesd és teszteld vég nélkül.','Naplózd a kereskedéseket, jegyzeteket és nézd az eredményt.','Kapj AI elemzést a stratégia javításához.']},
+el:{title:'Δοκίμασε Τη Στρατηγική Σου. Επανάλαβε Άπειρα.',sub:'Κάνε backtest, εξέτασε και βελτίωσε τη στρατηγική σου με απεριόριστο ιστορικό replay.',free:'Ξεκίνα Δωρεάν',cta:'Ξεκίνα',cards:['Άπειρο Replay','Ημερολόγιο Trading','Ανάλυση AI'],cardPs:['Επανάλαβε οποιοδήποτε timeframe, κάνε παύση και δοκίμασε ατελείωτα.','Κατέγραψε συναλλαγές, σημειώσεις και δες την απόδοση.','Λάβε ανάλυση AI για να βελτιώσεις τη στρατηγική.']},
+he:{title:'בדוק את האסטרטגיה שלך. נגן שוב ללא הגבלה.',sub:'בצע בק-טסט, סקור ושפר את אסטרטגיית המסחר שלך עם נתונים היסטוריים ללא הגבלה.',free:'התחל בחינם',cta:'התחל',cards:['ניגון אינסופי','יומן מסחר','ניתוח AI'],cardPs:['נגן שוב כל טווח זמן, השהה ובדוק ללא סוף.','תעד עסקאות, הערות ובדוק ביצועים.','קבל ניתוח AI לשיפור האסטרטגיה.']}
 };
+
+// لو اللغة ما كايناش فـ T، رجع للإنجليزية
+function getT(l){ return T[l] || T['en']; }const LANGS_ALL=[['ar','العربية','🇲🇦'],['en','English','🇬🇧'],['fr','Français','🇫🇷'],['es','Español','🇪🇸'],['hi','हिन्दी','🇮🇳'],['de','Deutsch','🇩🇪'],['it','Italiano','🇮🇹'],['pt','Português','🇵🇹'],['tr','Türkçe','🇹🇷'],['ru','Русский','🇷🇺'],['zh','中文','🇨🇳'],['ja','日本語','🇯🇵'],['ko','한국어','🇰🇷'],['nl','Nederlands','🇳🇱'],['pl','Polski','🇵🇱'],['id','Bahasa Indonesia','🇮🇩'],['ms','Bahasa Melayu','🇲🇾'],['th','ไทย','🇹🇭'],['vi','Tiếng Việt','🇻🇳'],['bn','বাংলা','🇧🇩'],['ur','اردو','🇵🇰'],['fa','فارسی','🇮🇷'],['sw','Kiswahili','🇹🇿'],['am','አማርኛ','🇪🇹'],['ha','Hausa','🇳🇬'],['yo','Yorùbá','🇳🇬'],['ig','Igbo','🇳🇬'],['so','Somali','🇸🇴'],['af','Afrikaans','🇿🇦'],['uk','Українська','🇺🇦'],['ro','Română','🇷🇴'],['cs','Čeština','🇨🇿'],['hu','Magyar','🇭🇺'],['el','Ελληνικά','🇬🇷'],['he','עברית','🇮🇱'],['ta','தமிழ்','🇮🇳'],['te','తెలుగు','🇮🇳'],['mr','मराठी','🇮🇳'],['pa','ਪੰਜਾਬੀ','🇮🇳'],['ne','नेपाली','🇳🇵'],['si','සිංහල','🇱🇰'],['my','မြန်မာ','🇲🇲'],['km','ខ្មែរ','🇰🇭'],['lo','ລາວ','🇱🇦'],['ka','ქართული','🇬🇪'],['hy','Հայերեն','🇦🇲'],['az','Azərbaycan','🇦🇿'],['kk','Қазақша','🇰🇿'],['uz','O‘zbek','🇺🇿'],['mn','Монгол','🇲🇳'],['fil','Filipino','🇵🇭']];
+function openLangModal(){
+  let g=document.getElementById('langGrid'); if(!g) return;
+  let cur='en'; try{ cur=localStorage.getItem('fx_lang')||'en'; }catch(e){}
+  g.innerHTML=LANGS_ALL.map(l=>'<button onclick="setLang(\''+l[0]+'\',null);closeLangModal()" style="padding:10px;border-radius:10px;background:'+(cur===l[0]?'#22ff88':'#0a1f11')+';color:'+(cur===l[0]?'#000':'#fff')+';border:1px solid #1e3325;cursor:pointer;font-weight:700">'+l[2]+' '+l[1]+'</button>').join('');
+  document.getElementById('langModal').classList.add('open');
+}
+function closeLangModal(){ document.getElementById('langModal').classList.remove('open'); }
 function setLang(l,btn){
   document.querySelectorAll('.langs button').forEach(b=>b.classList.remove('active'));
   if(btn) btn.classList.add('active');
-  document.getElementById('t-title').innerText=T[l].title;
-  document.getElementById('t-sub').innerText=T[l].sub;
-  document.getElementById('btnTop').innerText=T[l].free;
-  var cta=document.querySelector('.cta'); if(cta) cta.innerText=T[l].cta;
+  // إلا كانت اللغة من القائمة الكبيرة، ما كايناش ترجمة كاملة، نترجمو العناوين المهمة، و الباقي يبقى إنجليزي
+  let base = getT(l);
+  document.getElementById('t-title').innerText=base.title;
+  document.getElementById('t-sub').innerText=base.sub;
+  document.getElementById('btnTop').innerText=base.free;
+  var cta=document.querySelector('.cta'); if(cta) cta.innerText=base.cta;
   document.querySelectorAll('.card').forEach(function(card,i){
-    var h=card.querySelector('h3'); if(h) h.childNodes[h.childNodes.length-1].textContent=' '+T[l].cards[i];
-    var p=card.querySelector('p'); if(p) p.innerText=T[l].cardPs[i];
+    var h=card.querySelector('h3'); if(h) h.childNodes[h.childNodes.length-1].textContent=' '+base.cards[i];
+    var p=card.querySelector('p'); if(p) p.innerText=base.cardPs[i];
   });
   localStorage.setItem('fx_lang',l);
   document.documentElement.dir=l==='ar'?'rtl':'ltr';
+  // إلا كانت عربية / فرنسية / إنجليزية، بينها فالواجهة
+  document.querySelectorAll('.langs button').forEach(function(b){
+    let t=b.textContent.trim().toLowerCase();
+    b.classList.remove('active');
+    if((l==='ar'&&t==='ar')||(l==='en'&&t==='eng')||(l==='fr'&&t==='fr')) b.classList.add('active');
+  });
 }
 function openHelp(){document.getElementById('helpChat').classList.add('open')}
 function closeHelp(){document.getElementById('helpChat').classList.remove('open')}
@@ -164,8 +210,8 @@ document.getElementById('chatInput').addEventListener('keypress',function(e){if(
     var t = b.textContent.trim().toLowerCase();
     if((saved==='ar' && t==='ar') || (saved==='en' && t==='eng') || (saved==='fr' && t==='fr')) b.classList.add('active');
   });
-  if(T[saved]){
-    document.getElementById('t-title').innerText = T[saved].title;
+    if(getT(saved)){
+    document.getElementById('t-title').innerText = getT(saved).title;
     document.getElementById('t-sub').innerText = T[saved].sub;
     document.getElementById('btnTop').innerText = T[saved].free;
     document.documentElement.dir = saved==='ar' ? 'rtl' : 'ltr';
@@ -314,68 +360,5 @@ paypal.Buttons({
 })();
 </script>
 <!-- ===== LANDSCAPE PHONE - END ===== -->
-  <script>
-// === PINCH TILeFON - جوج صبعان = زوم ===
-(function(){
-  var cv=document.getElementById('c');
-  if(!cv) return;
-  var pinchD=0, pinchShown=35, pinchY=1, pinchOn=false;
-  function dist(e){ return Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY); }
-  cv.addEventListener('touchstart',function(e){
-    if(e.touches.length===2){
-      if(window.selectedDrawing) return;
-      pinchOn=true;
-      pinchD=dist(e);
-      pinchShown=window.shown||35;
-      pinchY=window.yZoom||1;
-      e.stopPropagation();
-    }
-  },true);
-  cv.addEventListener('touchmove',function(e){
-    if(e.touches.length===2 && pinchOn && pinchD>0){
-      e.preventDefault();
-      e.stopPropagation();
-      var nd=dist(e);
-      var ratio=nd/pinchD;
-      var ns=Math.max(10,Math.min(2000,pinchShown/ratio));
-      window.shown=ns; window.zoomLevel=ns;
-      window.yZoom=Math.max(0.15,Math.min(6,pinchY/ratio));
-      if(window.startIdx>window.endIdx()) window.startIdx=window.endIdx();
-      if(window.requestDraw) window.requestDraw();
-    }
-  },{passive:false,capture:true});
-  cv.addEventListener('touchend',function(e){
-    if(e.touches.length<2){ pinchOn=false; pinchD=0; }
-  },true);
-  cv.addEventListener('touchcancel',function(){ pinchOn=false; pinchD=0; },true);
-})();
-</script>
-  <script>
-// === PINCH V2 - من الفوق، كيحبس القديم ===
-(function(){
-  var wrap=document.getElementById('chartWrap');
-  if(!wrap) return;
-  var pinchD=0, lastRatio=1, pinchOn=false;
-  function dist(e){ return Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY); }
-  wrap.addEventListener('touchstart',function(e){
-    if(e.touches.length===2){
-      pinchOn=true; pinchD=dist(e); lastRatio=1;
-      e.stopPropagation(); e.preventDefault();
-    }
-  },{passive:false,capture:true});
-  wrap.addEventListener('touchmove',function(e){
-    if(e.touches.length===2 && pinchOn && pinchD>0){
-      e.stopPropagation(); e.preventDefault();
-      var ratio=dist(e)/pinchD;
-      // تبعد = يكبر، تقارب = يصغر
-      if(ratio>lastRatio+0.08){ if(window.zoomIn) window.zoomIn(); lastRatio=ratio; }
-      else if(ratio<lastRatio-0.08){ if(window.zoomOut) window.zoomOut(); lastRatio=ratio; }
-    }
-  },{passive:false,capture:true});
-  wrap.addEventListener('touchend',function(e){
-    if(e.touches.length<2){ pinchOn=false; pinchD=0; }
-  },{capture:true});
-})();
-</script>
 </body>
 </html>
