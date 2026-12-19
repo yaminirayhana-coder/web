@@ -5086,10 +5086,12 @@ function openSettingsPage(page){
     title.innerText='🕐 Time / Date';
     body.innerHTML='<label>الوقت</label><input type="time" id="setTimeInput" style="width:100%;padding:10px;border-radius:8px;background:#020617;color:#fff;margin:6px 0"><label>التاريخ</label><input type="date" id="setDateInput" style="width:100%;padding:10px;border-radius:8px;background:#020617;color:#fff"><div style="display:flex;gap:8px;margin-top:12px"><button onclick="let d=document.getElementById(\'setDateInput\').value; if(d) document.getElementById(\'dateIn\').value=d; closeSettingsPopup();" style="flex:1;padding:12px;background:#22c55e;border-radius:10px;font-weight:800">✅ حفظ</button><button onclick="closeSettingsPopup()" style="flex:1;padding:12px;background:#334155;color:#fff;border-radius:10px">✕ خروج</button></div><small>فاش تحقق و تكليكي على حفظ، غادي يتسد و يتبدل الوقت.</small>';
   }
-  if(page==='language'){
-    title.innerText='🌐 Language';
-    body.innerHTML='<select id="setLangAll" style="width:100%;padding:12px;border-radius:8px;background:#020617;color:#fff"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español - إسبانية</option><option value="hi">हिन्दी - الهندية</option><option value="de">Deutsch</option></select><button onclick="applyLang(document.getElementById(\'setLangAll\').value); closeSettingsPopup();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">بدل اللغة</button><small>دابا غادي تتبدل نيشان، بلا ما يبقى مخلط.</small>';
-  }
+if(page==='language'){
+  title.innerText='🌐 Language';
+  let cur='ar'; try{ cur=localStorage.getItem('fx_lang')||'ar'; }catch(e){}
+  body.innerHTML='<select id="setLangAll" style="width:100%;padding:12px;border-radius:8px;background:#020617;color:#fff"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="hi">हिन्दी</option><option value="de">Deutsch</option></select><button onclick="applyLang(document.getElementById(\'setLangAll\').value); openSettingsPage(\'language\');" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">بدل اللغة</button><small>اللغة كتبقى محفوظة، وخا خرج و رجع من بعد سيمانة</small>';
+  let sel=document.getElementById('setLangAll'); if(sel) sel.value=cur;
+}
   // الباقي: theme / country / help / about / challenge - نفس الفكرة، كيطلعو فهاد الواجهة الكبيرة
   if(page==='theme'){ title.innerText='Dark / Light'; body.innerHTML='<button onclick="document.getElementById(\'btn-theme\')?.click(); closeSettingsPopup();" style="width:100%;padding:12px;background:#facc15;border-radius:10px;font-weight:800">🌙 Dark / ☀️ Light - بدل</button>'; }
   if(page==='country'){ title.innerText='Country'; body.innerHTML='<select id="setCountry" style="width:100%;padding:12px;background:#020617;color:#fff"><option value="Africa/Casablanca">🇲🇦 المغرب</option><option value="Europe/London">🇬🇧 بريطانيا</option><option value="America/New_York">🇺🇸 نيويورك</option></select><button onclick="setTZ(document.getElementById(\'setCountry\').value,\' \',null); closeSettingsPopup();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px">حفظ</button>'; }
@@ -5107,120 +5109,84 @@ function openSettingsPage(page){
   if(page==='about'){ title.innerText='About'; body.innerHTML='<p>تاريخ التأسيس: <b>17/10/2026</b></p><div style="font-size:28px">☆ ☆ ☆ ☆ ☆</div><small>0 تقييم دابا</small>'; }
   if(page==='challenge'){ title.innerText='Challenges'; body.innerHTML='<button style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px">Challenge Individual</button><button style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px;margin-top:8px">Challenge With Team</button>'; }
 }
-
-// ===== اللغة - قاموس كامل =====
-function applyLang(l){
-  localStorage.setItem('fx_lang',l);
-  let D={
-    es:{'الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:'},
-    en:{'الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:'},
-    fr:{'الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:'}
-  };
-  let T=D[l]||{};
-  // بدل الكلمات فالشارت كامل بلا reload
-  let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
-  while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; for(let k in T){ if(t.includes(k)) t=t.split(k).join(T[k]); } if(t!==n.nodeValue) n.nodeValue=t; }
-  document.documentElement.dir=l==='ar'?'rtl':'ltr';
-  alert('اللغة تبدلات لـ '+l);
-}
-</script>
 <script>
-// ===== FIX اللغة + Help - فالشارت =====
-
-// 1. حبس الترجمة القديمة اللي كترجع كلشي كيفما كان
-// قلب على هاد السطر فالكود و حيدو ولا خليه كومونطير:
-// setInterval(doTranslate, 1000);
-
-// 2. getAnswer ديال Help - نفس ديال الواجهة، ولكن فالشارت
-function getAnswer(q){
-  let l=(q||'').toLowerCase();
-  if(l.includes('price')||l.includes('prix')||l.includes('ثمن')||l.includes('شحال')||l.includes('precio')) return '💰 Prices:\nStandard: $8.7 / Pro: $12.4 / Premium: $19.85';
-  if(l.includes('charge')||l.includes('قطع')||l.includes('فلوس')||l.includes('card')||l.includes('cobro')) return '💳 Charge: Standard & Pro بعد 7 أيام، Premium بعد 24 ساعة. إلا حبستي قبل، كتخلص 0$';
-  if(l.includes('offer')||l.includes('عرض')||l.includes('oferta')) return '🎁 Offers: Basic FREE 7 Days - Pro FREE 24h';
-  if(l.includes('free')||l.includes('مجاني')||l.includes('gratis')) return '🆓 Free: دخل الإيميل ديالك و بدا';
-  if(l.includes('cancel')||l.includes('الغاء')||l.includes('cancelar')) return '❌ Cancel: سيفط لينا فـ WhatsApp +212 788721080';
-  return 'I can help you: Prices / When charge / Offers / Free / Cancel - WhatsApp +212 788721080';
-}
-function sendSettingsHelp(){
-  let inp=document.getElementById('helpQ'); if(!inp) return;
-  let q=inp.value.trim(); if(!q) return;
-  document.getElementById('helpA').innerText=getAnswer(q);
-  inp.value='';
-}
-
-// 3. اللغة - قاموس كامل، و كيتبدل نيشان بلا reload
-function applyLang(l){
-  localStorage.setItem('fx_lang',l);
-  window.currentLang=l;
-  let D={
-    es:{'سيدني':'Sídney','طوكيو':'Tokio','لندن':'Londres','نيويورك':'Nueva York','توقيت المغرب':'Hora Marruecos','الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:','المغرب':'Marruecos','الجزائر':'Argelia','تونس':'Túnez','مصر':'Egipto','السعودية':'Arabia Saudita','الإمارات':'EAU','بريطانيا':'Reino Unido','جاري جلب السعر الحقيقي...':'Cargando precio...','المذكرة':'Diario'},
-    en:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','توقيت المغرب':'Morocco Time','الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:','المغرب':'Morocco','الجزائر':'Algeria','تونس':'Tunisia','مصر':'Egypt','السعودية':'Saudi Arabia','الإمارات':'UAE','بريطانيا':'UK','المذكرة':'Journal'},
-    fr:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londres','نيويورك':'New York','توقيت المغرب':'Heure Maroc','الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:','المغرب':'Maroc','الجزائر':'Algérie','تونس':'Tunisie','مصر':'Égypte','السعودية':'Arabie Saoudite','الإمارات':'Émirats','بريطانيا':'UK','المذكرة':'Journal'},
-    hi:{'سيدني':'सिडनी','طوكيو':'टोक्यो','لندن':'लंदन','نيويورك':'न्यूयॉर्क','الحساب:':'खाता:','الرصيد:':'बैलेंस:','الربح:':'लाभ:','الصفقة:':'पोजीशन:','شاشة كاملة':'फुलस्क्रीन','التاريخ:':'तारीख:'}
-  };
-  let T=D[l]||{};
-  // إلا اختار العربية، رجع الصفحة
-  if(l==='ar'){ location.reload(); return; }
-  function doOne(){
-    let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
-    while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; let nt=t; for(let k in T){ if(nt.includes(k)) nt=nt.split(k).join(T[k]); } if(nt!==t) n.nodeValue=nt; }
-    document.querySelectorAll('input[placeholder]').forEach(el=>{ if(el.placeholder.includes('بحث')) el.placeholder=l==='es'?'Buscar...':l==='en'?'Search...':'Rechercher...'; });
-  }
-  doOne();
-  // عاود كل ثانية باش الكلمات الجداد حتى هما يترجمو، و ما يرجعوش للعربية
-  if(window._langTimer) clearInterval(window._langTimer);
-  window._langTimer=setInterval(doOne,1000);
-  document.documentElement.dir='ltr';
-}
-</script>
-<script>
-// ===== اللغة الجديدة - كتبقى محفوظة و ما كترجعش عربية =====
-let LANG_DICT={
-  es:{'سيدني':'Sídney','طوكيو':'Tokio','لندن':'Londres','نيويورك':'Nueva York','توقيت المغرب':'Hora Marruecos','الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:','المغرب':'Marruecos','الجزائر':'Argelia','تونس':'Túnez','مصر':'Egipto','السعودية':'Arabia Saudita','الإمارات':'EAU','بريطانيا':'Reino Unido','المذكرة':'Diario','البحث':'Buscar'},
-  en:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','توقيت المغرب':'Morocco Time','الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:','المغرب':'Morocco','الجزائر':'Algeria','تونس':'Tunisia','مصر':'Egypt','السعودية':'Saudi Arabia','الإمارات':'UAE','بريطانيا':'UK','المذكرة':'Journal'},
-  fr:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londres','نيويورك':'New York','توقيت المغرب':'Heure Maroc','الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:','المغرب':'Maroc','الجزائر':'Algérie','تونس':'Tunisie','مصر':'Égypte','السعودية':'Arabie Saoudite','الإمارات':'Émirats','بريطانيا':'UK','المذكرة':'Journal'},
-  hi:{'سيدني':'सिडनी','طوكيو':'टोक्यो','لندن':'लंदन','نيويورك':'न्यूयॉर्क','الحساب:':'खाता:','الرصيد:':'बैलेंस:','الربح:':'लाभ:','الصفقة:':'पोजीशन:','شاشة كاملة':'फुलस्क्रीन','التاريخ:':'तारीख:'}
+// ===== اللغة - واحد بوحدو، هو اللي خدام =====
+const LANG_DICT={
+  ar:{},
+  en:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','توقيت المغرب':'Morocco Time','الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:','المغرب':'Morocco','الجزائر':'Algeria','تونس':'Tunisia','مصر':'Egypt','السعودية':'Saudi Arabia','الإمارات':'UAE','بريطانيا':'UK','المذكرة':'Journal','السوق مفتوح':'Market Open','السوق مغلق':'Market Closed','جاري جلب السعر الحقيقي...':'Loading real price...','قلب على مؤشر...':'Search indicator...','بحث...':'Search...','كتب سؤالك...':'Write your question...','كتب هنا...':'Write here...'},
+  es:{'سيدني':'Sídney','طوكيو':'Tokio','لندن':'Londres','نيويورك':'Nueva York','توقيت المغرب':'Hora Marruecos','الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:','المغرب':'Marruecos','الجزائر':'Argelia','تونس':'Túnez','مصر':'Egipto','السعودية':'Arabia Saudita','الإمارات':'EAU','بريطانيا':'Reino Unido','المذكرة':'Diario','السوق مفتوح':'Mercado abierto','السوق مغلق':'Mercado cerrado','جاري جلب السعر الحقيقي...':'Cargando precio...','قلب على مؤشر...':'Buscar indicador...','بحث...':'Buscar...','كتب سؤالك...':'Escribe tu pregunta...','كتب هنا...':'Escribe aquí...'},
+  fr:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londres','نيويورك':'New York','توقيت المغرب':'Heure Maroc','الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:','المغرب':'Maroc','الجزائر':'Algérie','تونس':'Tunisie','مصر':'Égypte','السعودية':'Arabie Saoudite','الإمارات':'Émirats','بريطانيا':'UK','المذكرة':'Journal','السوق مفتوح':'Marché ouvert','السوق مغلق':'Marché fermé','جاري جلب السعر الحقيقي...':'Chargement...','قلب على مؤشر...':'Rechercher indicateur...','بحث...':'Rechercher...','كتب سؤالك...':'Écris ta question...','كتب هنا...':'Écris ici...'},
+  hi:{'سيدني':'सिडनी','طوكيو':'टोक्यो','لندن':'लंदन','نيويورك':'न्यूयॉर्क','توقيت المغرب':'मोरक्को समय','الحساب:':'खाता:','الرصيد:':'बैलेंस:','الربح:':'लाभ:','الصفقة:':'पोजीशन:','شاشة كاملة':'फुलस्क्रीन','التاريخ:':'तारीख:','المغرب':'मोरक्को','الجزائر':'अल्जीरिया','تونس':'ट्यूनीशिया','مصر':'मिस्र','السعودية':'सऊदी अरब','الإمارات':'यूएई','بريطانيا':'यूके','المذكرة':'डायरी','السوق مفتوح':'बाज़ार खुला','السوق مغلق':'बाज़ार बंद','جاري جلب السعر الحقيقي...':'कीमत लोड हो रही है...','قلب على مؤشر...':'इंडिकेटर खोजें...','بحث...':'खोजें...','كتب سؤالك...':'अपना सवाल लिखें...','كتب هنا...':'यहाँ लिखें...'},
+  de:{'سيدني':'Sydney','طوكيو':'Tokio','لندن':'London','نيويورك':'New York','توقيت المغرب':'Marokko Zeit','الحساب:':'Konto:','الرصيد:':'Saldo:','الربح:':'Gewinn:','الصفقة:':'Position:','شاشة كاملة':'Vollbild','التاريخ:':'Datum:','المغرب':'Marokko','الجزائر':'Algerien','تونس':'Tunesien','مصر':'Ägypten','السعودية':'Saudi-Arabien','الإمارات':'VAE','بريطانيا':'UK','المذكرة':'Tagebuch','السوق مفتوح':'Markt offen','السوق مغلق':'Markt geschlossen','جاري جلب السعر الحقيقي...':'Preis wird geladen...','قلب على مؤشر...':'Indikator suchen...','بحث...':'Suchen...','كتب سؤالك...':'Schreib deine Frage...','كتب هنا...':'Hier schreiben...'}
 };
-function applyLang(l){
-  localStorage.setItem('fx_lang',l);
-  window.currentLang=l;
-  if(l==='ar'){ location.reload(); return; }
-  let T=LANG_DICT[l]||{};
-  function doOne(){
-    let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
-    while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; let nt=t; for(let k in T){ if(nt.includes(k)) nt=nt.split(k).join(T[k]); } if(nt!==t) n.nodeValue=nt; }
-  }
-  doOne();
-  if(window._langTimer) clearInterval(window._langTimer);
-  window._langTimer=setInterval(doOne,1000);
-  document.documentElement.dir='ltr';
-  // باش فاش ترجع للغة، تلقاها باقا إسبانية، ماشي رجعات عربية
-  let sel=document.getElementById('setLangAll'); if(sel) sel.value=l;
-}
-// فاش يدخل الشارت، طبق اللغة اللي كان مختارها قبل
-(function(){ let s='ar'; try{ s=localStorage.getItem('fx_lang')||'ar'; }catch(e){} if(s!=='ar') setTimeout(()=>applyLang(s),800); })();
 
-// ===== Help - محادثة بحال واتساب، الميساج ما كيختافيش =====
+// نحفظو النص الأصلي بالعربية، باش ملي نبدلو من إسبانية لهندية يترجم من العربية، ماشي من الإسبانية
+function translateAll(l){
+  let T=LANG_DICT[l]||{};
+  // 1. النصوص
+  let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let nodes=[];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n=>{
+    if(!n.nodeValue.trim()) return;
+    if(!n._orig) n._orig=n.nodeValue; // أول مرة نحفظو الأصلي
+    let txt=n._orig;
+    if(l==='ar'){ n.nodeValue=txt; return; }
+    for(let k in T){ if(txt.includes(k)) txt=txt.split(k).join(T[k]); }
+    n.nodeValue=txt;
+  });
+  // 2. Placeholder ديال البحث و السؤال
+  document.querySelectorAll('input[placeholder]').forEach(el=>{
+    if(!el._origPh) el._origPh=el.getAttribute('placeholder')||'';
+    let p=el._origPh;
+    if(l==='ar'){ el.setAttribute('placeholder',p); return; }
+    for(let k in T){ if(p.includes(k)) p=p.split(k).join(T[k]); }
+    el.setAttribute('placeholder',p);
+  });
+  // 3. الدول فـ option
+  document.querySelectorAll('option').forEach(op=>{
+    if(!op._orig) op._orig=op.textContent;
+    let t=op._orig;
+    if(l==='ar'){ op.textContent=t; return; }
+    for(let k in T){ if(t.includes(k)) t=t.split(k).join(T[k]); }
+    op.textContent=t;
+  });
+  document.documentElement.dir = l==='ar' ? 'rtl' : 'ltr';
+}
+
+function applyLang(l){
+  try{ localStorage.setItem('fx_lang',l); }catch(e){}
+  window.currentLang=l;
+  translateAll(l);
+  // إلا كانت صفحة اللغة محلولة، بين ليه شنو مختار
+  let sel=document.getElementById('setLangAll'); if(sel) sel.value=l;
+  // ما كنديروش reload، و ما كنديروش setInterval - هادو اللي كانو كيخسرو كلشي
+}
+
+// فاش يدخل الكليان، وخا من بعد سيمانة، رجع ليه اللغة ديالو
+(function(){ let s='ar'; try{ s=localStorage.getItem('fx_lang')||'ar'; }catch(e){} if(s && s!=='ar') setTimeout(()=>translateAll(s),800); })();
+
+// ===== Help - واتساب، واحد بوحدو =====
 function getAnswer(q){
   let l=(q||'').toLowerCase();
-  if(l.includes('price')||l.includes('ثمن')||l.includes('شحال')||l.includes('precio')) return '💰 Prices: Standard $8.7 / Pro $12.4 / Premium $19.85';
-  if(l.includes('charge')||l.includes('قطع')||l.includes('فلوس')) return '💳 Charge: Standard & Pro بعد 7 أيام، Premium بعد 24 ساعة. حبس قبل = 0$';
-  if(l.includes('offer')||l.includes('عرض')) return '🎁 Offers: Basic FREE 7 Days - Pro FREE 24h';
-  if(l.includes('free')||l.includes('مجاني')) return '🆓 Free: دخل الإيميل و بدا';
-  if(l.includes('cancel')||l.includes('الغاء')) return '❌ Cancel: WhatsApp +212 788721080';
+  if(l.includes('price')||l.includes('ثمن')||l.includes('شحال')||l.includes('precio')||l.includes('prix')) return '💰 Prices: Standard $8.7 / Pro $12.4 / Premium $19.85';
+  if(l.includes('charge')||l.includes('قطع')||l.includes('فلوس')||l.includes('cobro')) return '💳 Charge: Standard & Pro بعد 7 أيام، Premium بعد 24 ساعة. حبس قبل = 0$';
+  if(l.includes('offer')||l.includes('عرض')||l.includes('oferta')) return '🎁 Offers: Basic FREE 7 Days - Pro FREE 24h';
+  if(l.includes('free')||l.includes('مجاني')||l.includes('gratis')) return '🆓 Free: دخل الإيميل و بدا';
+  if(l.includes('cancel')||l.includes('الغاء')||l.includes('cancelar')) return '❌ Cancel: WhatsApp +212 788721080';
   return 'سولني على: Prices / Charge / Offers / Free / Cancel';
 }
 function sendSettingsHelp(){
   let inp=document.getElementById('helpQ'); if(!inp) return;
   let q=inp.value.trim(); if(!q) return;
-  let box=document.getElementById('helpChatBox'); if(!box) return;
-  // الميساج ديالك - ليمين، خضر
+  let box=document.getElementById('helpChatBox');
+  // إلا كان Help القديم اللي فيه helpA، خدم بيه
+  let oldA=document.getElementById('helpA');
+  if(!box && oldA){ oldA.innerText=getAnswer(q); inp.value=''; return; }
+  if(!box) return;
   box.innerHTML+='<div style="align-self:flex-end;background:#22c55e;color:#000;padding:8px 12px;border-radius:12px;max-width:85%;font-size:13px">'+q+'</div>';
   inp.value='';
-  // الجواب - ليسار، كحل
   setTimeout(()=>{ box.innerHTML+='<div style="align-self:flex-start;background:#1e293b;border:1px solid #334155;padding:8px 12px;border-radius:12px;max-width:90%;font-size:13px;white-space:pre-line">'+getAnswer(q)+'</div>'; box.scrollTop=box.scrollHeight; try{ localStorage.setItem('fx_help_chat',box.innerHTML); }catch(e){} },400);
   box.scrollTop=box.scrollHeight;
-  try{ localStorage.setItem('fx_help_chat',box.innerHTML); }catch(e){}
 }
 </script>
 </body></html>
