@@ -441,8 +441,6 @@
   <button onclick="openSettingsPage('challenge')" style="text-align:left;background:#1e293b;color:#fff;padding:12px;border-radius:10px">🏆 Challenges</button>
 </div>
 <div id="settingsOverlay" onclick="closeSettingsMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99998"></div></div></div>
-<div id="settingsMenu" ...>...</div>
-<div id="settingsOverlay" ...></div>
 <!-- واجهة كبيرة فوق الشارت - قابلة للجر و التصغير و التكبير -->
 <div id="settingsPopup" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(520px,92vw);height:min(560px,88vh);background:#0f172a;border:1px solid #facc15;border-radius:16px;z-index:100000;flex-direction:column;overflow:hidden;resize:both">
   <div id="settingsPopupHead" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1e293b;cursor:move;touch-action:none">
@@ -5108,21 +5106,6 @@ function openSettingsPage(page){
   if(page==='challenge'){ title.innerText='Challenges'; body.innerHTML='<button style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px">Challenge Individual</button><button style="width:100%;padding:14px;background:#1e293b;color:#fff;border-radius:10px;margin-top:8px">Challenge With Team</button>'; }
 }
 
-// ===== اللغة - قاموس كامل =====
-function applyLang(l){
-  localStorage.setItem('fx_lang',l);
-  let D={
-    es:{'الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:'},
-    en:{'الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:'},
-    fr:{'الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:'}
-  };
-  let T=D[l]||{};
-  // بدل الكلمات فالشارت كامل بلا reload
-  let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
-  while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; for(let k in T){ if(t.includes(k)) t=t.split(k).join(T[k]); } if(t!==n.nodeValue) n.nodeValue=t; }
-  document.documentElement.dir=l==='ar'?'rtl':'ltr';
-  alert('اللغة تبدلات لـ '+l);
-}
 </script>
 <script>
 // ===== FIX اللغة + Help - فالشارت =====
@@ -5148,30 +5131,6 @@ function sendSettingsHelp(){
   inp.value='';
 }
 
-// 3. اللغة - قاموس كامل، و كيتبدل نيشان بلا reload
-function applyLang(l){
-  localStorage.setItem('fx_lang',l);
-  window.currentLang=l;
-  let D={
-    es:{'سيدني':'Sídney','طوكيو':'Tokio','لندن':'Londres','نيويورك':'Nueva York','توقيت المغرب':'Hora Marruecos','الحساب:':'Cuenta:','الرصيد:':'Saldo:','الربح:':'Beneficio:','الصفقة:':'Posición:','شاشة كاملة':'Pantalla completa','التاريخ:':'Fecha:','المغرب':'Marruecos','الجزائر':'Argelia','تونس':'Túnez','مصر':'Egipto','السعودية':'Arabia Saudita','الإمارات':'EAU','بريطانيا':'Reino Unido','جاري جلب السعر الحقيقي...':'Cargando precio...','المذكرة':'Diario'},
-    en:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'London','نيويورك':'New York','توقيت المغرب':'Morocco Time','الحساب:':'Account:','الرصيد:':'Balance:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Fullscreen','التاريخ:':'Date:','المغرب':'Morocco','الجزائر':'Algeria','تونس':'Tunisia','مصر':'Egypt','السعودية':'Saudi Arabia','الإمارات':'UAE','بريطانيا':'UK','المذكرة':'Journal'},
-    fr:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londres','نيويورك':'New York','توقيت المغرب':'Heure Maroc','الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:','المغرب':'Maroc','الجزائر':'Algérie','تونس':'Tunisie','مصر':'Égypte','السعودية':'Arabie Saoudite','الإمارات':'Émirats','بريطانيا':'UK','المذكرة':'Journal'},
-    hi:{'سيدني':'सिडनी','طوكيو':'टोक्यो','لندن':'लंदन','نيويورك':'न्यूयॉर्क','الحساب:':'खाता:','الرصيد:':'बैलेंस:','الربح:':'लाभ:','الصفقة:':'पोजीशन:','شاشة كاملة':'फुलस्क्रीन','التاريخ:':'तारीख:'}
-  };
-  let T=D[l]||{};
-  // إلا اختار العربية، رجع الصفحة
-  if(l==='ar'){ location.reload(); return; }
-  function doOne(){
-    let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
-    while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; let nt=t; for(let k in T){ if(nt.includes(k)) nt=nt.split(k).join(T[k]); } if(nt!==t) n.nodeValue=nt; }
-    document.querySelectorAll('input[placeholder]').forEach(el=>{ if(el.placeholder.includes('بحث')) el.placeholder=l==='es'?'Buscar...':l==='en'?'Search...':'Rechercher...'; });
-  }
-  doOne();
-  // عاود كل ثانية باش الكلمات الجداد حتى هما يترجمو، و ما يرجعوش للعربية
-  if(window._langTimer) clearInterval(window._langTimer);
-  window._langTimer=setInterval(doOne,1000);
-  document.documentElement.dir='ltr';
-}
 </script>
 <script>
 // ===== اللغة الجديدة - كتبقى محفوظة و ما كترجعش عربية =====
@@ -5181,22 +5140,6 @@ let LANG_DICT={
   fr:{'سيدني':'Sydney','طوكيو':'Tokyo','لندن':'Londres','نيويورك':'New York','توقيت المغرب':'Heure Maroc','الحساب:':'Compte:','الرصيد:':'Solde:','الربح:':'Profit:','الصفقة:':'Position:','شاشة كاملة':'Plein écran','التاريخ:':'Date:','المغرب':'Maroc','الجزائر':'Algérie','تونس':'Tunisie','مصر':'Égypte','السعودية':'Arabie Saoudite','الإمارات':'Émirats','بريطانيا':'UK','المذكرة':'Journal'},
   hi:{'سيدني':'सिडनी','طوكيو':'टोक्यो','لندن':'लंदन','نيويورك':'न्यूयॉर्क','الحساب:':'खाता:','الرصيد:':'बैलेंस:','الربح:':'लाभ:','الصفقة:':'पोजीशन:','شاشة كاملة':'फुलस्क्रीन','التاريخ:':'तारीख:'}
 };
-function applyLang(l){
-  localStorage.setItem('fx_lang',l);
-  window.currentLang=l;
-  if(l==='ar'){ location.reload(); return; }
-  let T=LANG_DICT[l]||{};
-  function doOne(){
-    let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
-    while(n=walker.nextNode()){ let t=n.nodeValue; if(!t.trim()) continue; let nt=t; for(let k in T){ if(nt.includes(k)) nt=nt.split(k).join(T[k]); } if(nt!==t) n.nodeValue=nt; }
-  }
-  doOne();
-  if(window._langTimer) clearInterval(window._langTimer);
-  window._langTimer=setInterval(doOne,1000);
-  document.documentElement.dir='ltr';
-  // باش فاش ترجع للغة، تلقاها باقا إسبانية، ماشي رجعات عربية
-  let sel=document.getElementById('setLangAll'); if(sel) sel.value=l;
-}
 // فاش يدخل الشارت، طبق اللغة اللي كان مختارها قبل
 (function(){ let s='ar'; try{ s=localStorage.getItem('fx_lang')||'ar'; }catch(e){} if(s!=='ar') setTimeout(()=>applyLang(s),800); })();
 
