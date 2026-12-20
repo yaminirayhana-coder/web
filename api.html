@@ -624,6 +624,36 @@ GOOGL:{yahoo:'GOOGL',dec:2,cat:'Stocks',name:'Google'},
 MSFT:{yahoo:'MSFT',dec:2,cat:'Stocks',name:'Microsoft'},
 AAPL:{yahoo:'AAPL',dec:2,cat:'Stocks',name:'Apple'}
 };
+// ===== DUKASCOPY - فوركس + ذهب + فضة + بترول =====
+let DUKA_MAP = {
+  XAUUSD: 'XAU/USD',
+  XAGUSD: 'XAG/USD',
+  XPTUSD: 'XPT/USD',
+  EURUSD: 'EUR/USD',
+  GBPUSD: 'GBP/USD',
+  USDJPY: 'USD/JPY',
+  USDCHF: 'USD/CHF',
+  AUDUSD: 'AUD/USD',
+  NZDUSD: 'NZD/USD',
+  USDCAD: 'USD/CAD',
+  EURGBP: 'EUR/GBP',
+  EURJPY: 'EUR/JPY',
+  GBPJPY: 'GBP/JPY',
+  USOIL: 'WTI/USD',
+  UKOIL: 'BRT/USD',
+  NGAS: 'GAS/USD'
+};
+function isDukaPair(p){ return !!DUKA_MAP[p]; }
+function dukaTF(tf){
+  if(tf==='1m') return '1';
+  if(tf==='5m') return '5';
+  if(tf==='15m') return '15';
+  if(tf==='30m') return '30';
+  if(tf==='1h') return '60';
+  if(tf==='4h') return '240';
+  if(tf==='1d') return '1440';
+  return '60';
+}
 function renderPairDrop(filter){
   let drop=document.getElementById('pairDrop'); if(!drop) return;
   let keys=Object.keys(PAIRS);
@@ -830,6 +860,36 @@ async function getYahooPrice(sym){
     return j.chart.result[0].meta.regularMarketPrice;
   }catch(e){ return null; }
 }
+// ===== جلب الشمعات من Dukascopy =====
+async function getDukaKlines(pair, tf, endTime){
+  try{
+    let inst = DUKA_MAP[pair];
+    let period = dukaTF(tf);
+    let url = 'https://freeserv.dukascopy.com/2.0/index.php?path=chart/feed&instrument='+encodeURIComponent(inst)+'&timeFrame='+period+'&endTime='+(endTime||Date.now());
+    let r = await fetch(url);
+    let j = await r.json();
+    if(!j.feed || !j.feed.length) return null;
+    return j.feed.map(k=>({o:parseFloat(k[1]), h:parseFloat(k[2]), l:parseFloat(k[3]), c:parseFloat(k[4]), v:parseFloat(k[5]||0), date:new Date(k[0])}));
+  }catch(e){ return null; }
+}
+async function getDukaPrice(pair){
+  try{
+    let inst = DUKA_MAP[pair];
+    let r = await fetch('https://freeserv.dukascopy.com/2.0/index.php?path=chart/feed&instrument='+encodeURIComponent(inst)+'&timeFrame=1&count=1');
+    let j = await r.json();
+    if(j.feed && j.feed.length) return parseFloat(j.feed[j.feed.length-1][4]);
+    return null;
+  }catch(e){ return null; }
+}
+function startDukaLive(){
+  if(liveTimer) clearInterval(liveTimer);
+  liveTimer = setInterval(async()=>{
+    let t0 = Date.now();
+    let p = await getDukaPrice(curPair);
+    if(p) applyLivePrice(p, Date.now()-t0);
+    if(Date.now()-lastLiveAt>5000) setLiveUI(false);
+  }, 2000);
+}
 function startYahooLive(){
   if(liveTimer)clearInterval(liveTimer);
   liveTimer=setInterval(async()=>{
@@ -838,7 +898,12 @@ function startYahooLive(){
     if(p) applyLivePrice(p, Date.now()-t0);
     if(Date.now()-lastLiveAt>5000) setLiveUI(false);
   },2000);
-}function startLive(){if(ws)try{ws.close()}catch(e){}if(liveTimer)clearInterval(liveTimer);let sym=PAIRS[curPair].binance;if(PAIRS[curPair].yahoo){ startYahooLive(); return; }try{ws=new WebSocket(`wss://stream.binance.com:9443/ws/${sym.toLowerCase()}@trade`);ws.onmessage=(ev)=>{try{let j=JSON.parse(ev.data);applyLivePrice(parseFloat(j.p),lastPing||80)}catch(e){}};ws.onclose=()=>{setTimeout(()=>{if(isLiveMode())startLive()},2000)}}catch(e){}liveTimer=setInterval(async()=>{let t0=Date.now();try{let r=await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${sym}`);let ping=Date.now()-t0,j=await r.json();if(j.price)applyLivePrice(parseFloat(j.price),ping)}catch(e){try{let t1=Date.now(),r2=await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${sym}`);let ping2=Date.now()-t1,j2=await r2.json();if(j2.price)applyLivePrice(parseFloat(j2.price),ping2)}catch(e2){updateConnIcon(9999)}}if(Date.now()-lastLiveAt>5000)setLiveUI(false)},2000)}async function genSynthetic(){
+}
+function startLive(){if(ws)try{ws.close()}catch(e){}if(liveTimer)clearInterval(liveTimer);
+if(isDukaPair(curPair)){ startDukaLive(); return; }
+if(PAIRS[curPair].yahoo){ startYahooLive(); return; }
+let sym=PAIRS[curPair].binance;
+try{ws=new WebSocket(`wss://stream.binance.com:9443/ws/${sym.toLowerCase()}@trade`);ws.onmessage=(ev)=>{try{let j=JSON.parse(ev.data);applyLivePrice(parseFloat(j.p),lastPing||80)}catch(e){}};ws.onclose=()=>{setTimeout(()=>{if(isLiveMode())startLive()},2000)}}catch(e){}liveTimer=setInterval(async()=>{let t0=Date.now();try{let r=await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${sym}`);let ping=Date.now()-t0,j=await r.json();if(j.price)applyLivePrice(parseFloat(j.price),ping)}catch(e){try{let t1=Date.now(),r2=await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${sym}`);let ping2=Date.now()-t1,j2=await r2.json();if(j2.price)applyLivePrice(parseFloat(j2.price),ping2)}catch(e2){updateConnIcon(9999)}}if(Date.now()-lastLiveAt>5000)setLiveUI(false)},2000)}async function genSynthetic(){
   let cfg=PAIRS[curPair];
   let base = curPair==='XAUUSD'?2650 : curPair.includes('JPY')?150 : curPair.includes('MAD')?10 : curPair.includes('BTC')?97000 : curPair.includes('ETH')?3400 : 1.08;
   let price=base, arr=[];
@@ -850,7 +915,16 @@ function startYahooLive(){
   }
   candles=arr; shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
   document.getElementById('loading').style.display='none'; requestDraw(); return;
-}async function gen(isLive){document.getElementById('loading').style.display='block';if(PAIRS[curPair].synthetic){ return genSynthetic(); }let cfg=PAIRS[curPair],tf=document.getElementById('tf').value,dv=document.getElementById('dateIn').value,endTime=new Date(dv).getTime()+86400000;if(isLive||isLiveMode())endTime=Date.now();let all=[];try{for(let b=0;b<2;b++){let t0=Date.now(),url=`https://data-api.binance.vision/api/v3/klines?symbol=${cfg.binance}&interval=${tf}&endTime=${endTime}&limit=1000`,res=await fetch(url),data=await res.json();updateConnIcon(Date.now()-t0);if(!data||!data.length||data.code){let r2=await fetch(`https://api.binance.com/api/v3/klines?symbol=${cfg.binance}&interval=${tf}&endTime=${endTime}&limit=1000`);data=await r2.json()}if(!data||!data.length)break;all=data.concat(all);endTime=data[0][0]-1;if(data.length<1000)break}if(!all.length)throw new Error('empty');candles=all.map(k=>({o:parseFloat(k[1]),h:parseFloat(k[2]),l:parseFloat(k[3]),c:parseFloat(k[4]),v:parseFloat(k[5]),date:new Date(k[0])}));setLiveUI(true,lastPing)}catch(e){setLiveUI(false);document.getElementById('loading').style.display='none';return}shown=35;zoomLevel=35;startIdx=endIdx();yPan=0;document.getElementById('loading').style.display='none';requestDraw();startLive();updateGoLiveBtn()}function setPair(p){
+}async function gen(isLive){document.getElementById('loading').style.display='block';if(PAIRS[curPair].synthetic){ return genSynthetic(); }let cfg=PAIRS[curPair],tf=document.getElementById('tf').value,dv=document.getElementById('dateIn').value,endTime=new Date(dv).getTime()+86400000;if(isLive||isLiveMode())endTime=Date.now();let all=[];try{if(isDukaPair(curPair)){
+  let dukaCandles = await getDukaKlines(curPair, tf, endTime);
+  if(dukaCandles && dukaCandles.length){
+    candles = dukaCandles;
+    shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
+    document.getElementById('loading').style.display='none';
+    requestDraw(); startLive(); updateGoLiveBtn();
+    return;
+  }
+}for(let b=0;b<2;b++){let t0=Date.now(),url=`https://data-api.binance.vision/api/v3/klines?symbol=${cfg.binance}&interval=${tf}&endTime=${endTime}&limit=1000`,res=await fetch(url),data=await res.json();updateConnIcon(Date.now()-t0);if(!data||!data.length||data.code){let r2=await fetch(`https://api.binance.com/api/v3/klines?symbol=${cfg.binance}&interval=${tf}&endTime=${endTime}&limit=1000`);data=await r2.json()}if(!data||!data.length)break;all=data.concat(all);endTime=data[0][0]-1;if(data.length<1000)break}if(!all.length)throw new Error('empty');candles=all.map(k=>({o:parseFloat(k[1]),h:parseFloat(k[2]),l:parseFloat(k[3]),c:parseFloat(k[4]),v:parseFloat(k[5]),date:new Date(k[0])}));setLiveUI(true,lastPing)}catch(e){setLiveUI(false);document.getElementById('loading').style.display='none';return}shown=35;zoomLevel=35;startIdx=endIdx();yPan=0;document.getElementById('loading').style.display='none';requestDraw();startLive();updateGoLiveBtn()}function setPair(p){
   curPair=p;
     try{ localStorage.setItem('fx_pair',p); }catch(e){}
   document.querySelectorAll('.quickPair').forEach(b=>b.classList.remove('active'));
