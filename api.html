@@ -5086,7 +5086,7 @@ function openSettingsPage(page){
   }
   if(page==='language'){
     title.innerText='🌐 Language';
-    body.innerHTML='<select id="setLangAll" style="width:100%;padding:12px;border-radius:8px;background:#020617;color:#fff"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español - إسبانية</option><option value="hi">हिन्दी - الهندية</option><option value="de">Deutsch</option></select><button onclick="applyLang(document.getElementById(\'setLangAll\').value); closeSettingsPopup();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">بدل اللغة</button><small>please confirme your choose.</small>';
+    body.innerHTML='<select id="setLangAll" style="width:100%;padding:12px;border-radius:8px;background:#020617;color:#fff"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="es">Español - إسبانية</option><option value="hi">हिन्दी - الهندية</option><option value="de">Deutsch</option></select><button onclick="applyLang(document.getElementById(\'setLangAll\').value); closeSettingsPopup();" style="width:100%;padding:12px;background:#22c55e;border-radius:10px;margin-top:10px;font-weight:800">ok</button><small>please confirme your option.</small>';
   }
   // الباقي: theme / country / help / about / challenge - نفس الفكرة، كيطلعو فهاد الواجهة الكبيرة
   if(page==='theme'){ title.innerText='Dark / Light'; body.innerHTML='<button onclick="document.getElementById(\'btn-theme\')?.click(); closeSettingsPopup();" style="width:100%;padding:12px;background:#facc15;border-radius:10px;font-weight:800">🌙 Dark / ☀️ Light - بدل</button>'; }
