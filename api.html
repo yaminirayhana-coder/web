@@ -5583,4 +5583,174 @@ function sendSettingsHelp(){
   console.log('USDCHF + REFRESH FIX READY');
 })();
 </script>
+<!-- ===== التاريخ الكامل - 2008 لتحت D1/1M فقط، 2008 لفوق كاع TF ===== -->
+<div id="historyBar" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:6px;background:#0f172a;border:1px solid #334155;border-radius:8px">
+  <span style="font-size:12px;font-weight:800">📅 رجع لأي تاريخ:</span>
+  <input type="date" id="historyDate" value="2008-01-01" style="padding:6px;border-radius:6px;background:#020617;color:#fff;border:1px solid #334155">
+  <button id="goHistoryBtn" style="padding:6px 12px;background:#facc15;border-radius:6px;font-weight:800;cursor:pointer">مشي للتاريخ</button>
+  <button id="backLiveBtn" style="padding:6px 12px;background:#222;color:#fff;border:1px solid #333;border-radius:6px;cursor:pointer">رجع Live</button>
+  <span id="historyMsg" style="font-size:11px;color:#94a3b8"></span>
+</div>
+
+<script>
+(function(){
+  let historyMode = false;
+  let historyDateStr = '';
+
+  function msg(t){ let m=document.getElementById('historyMsg'); if(m) m.innerText=t; }
+
+  // 1. إلا التاريخ < 2008، حبس TF الصغار، خلي غير D1 و 1M
+  function applyTFRule(dateStr){
+    let tfSel = document.getElementById('tf');
+    if(!tfSel) return;
+    let isOld = new Date(dateStr) < new Date('2008-01-01');
+    // إلا ما كانش 1M فالليستا، زيدو
+    if(!tfSel.querySelector('option[value="1M"]')){
+      let o=document.createElement('option'); o.value='1M'; o.text='1M'; tfSel.appendChild(o);
+    }
+    Array.from(tfSel.options).forEach(opt=>{
+      if(isOld){
+        // قديم: غير D1 و 1M خدامين
+        if(opt.value==='1d' || opt.value==='1M'){ opt.disabled=false; }
+        else { opt.disabled=true; }
+      } else {
+        opt.disabled=false;
+      }
+    });
+    if(isOld && tfSel.value!=='1d' && tfSel.value!=='1M'){
+      tfSel.value='1d';
+      msg('من 2008 لتحت: غير يومي / شهري');
+    } else if(!isOld){
+      msg('من 2008 لفوق: كاع التايم فريم خدامين');
+    }
+  }
+
+  // 2. الذهب - من FRED، من 1968
+  async function getGoldHistory(targetTime, isMonthly){
+    let r = await fetch('https://fred.stlouisfed.org/graph/fredgraph.csv?id=GOLDAMGBD228NLBM');
+    let txt = await r.text();
+    let rows = txt.split('\n').slice(1).map(l=>l.split(',')).filter(x=>x[0] && x[1] && x[1]!='.');
+    let all = rows.map(x=>({date:new Date(x[0]), c:parseFloat(x[1])}));
+    let idx = all.findIndex(x=>x.date.getTime()>=targetTime);
+    if(idx===-1) idx=all.length-1;
+    let slice = all.slice(Math.max(0,idx-120), idx+120);
+    if(!isMonthly){
+      // يومي
+      return slice.map((d,i)=>({o:i?slice[i-1].c:d.c, h:d.c, l:d.c, c:d.c, v:0, date:d.date}));
+    } else {
+      // شهري: جمع كل شهر فشمعة وحدة
+      let byMonth={};
+      slice.forEach(d=>{
+        let k=d.date.getFullYear()+'-'+d.date.getMonth();
+        if(!byMonth[k]) byMonth[k]={o:d.c,h:d.c,l:d.c,c:d.c,date:new Date(d.date.getFullYear(),d.date.getMonth(),1)};
+        byMonth[k].h=Math.max(byMonth[k].h,d.c); byMonth[k].l=Math.min(byMonth[k].l,d.c); byMonth[k].c=d.c;
+      });
+      return Object.values(byMonth);
+    }
+  }
+
+  // 3. العملات - من Frankfurter، من 1999
+  async function getForexHistory(pair, targetTime, isMonthly){
+    let from=pair.slice(0,3), to=pair.slice(3,6);
+    let start=new Date(targetTime-150*86400000).toISOString().slice(0,10);
+    let end=new Date(targetTime+150*86400000).toISOString().slice(0,10);
+    let r=await fetch(`https://api.frankfurter.app/${start}..${end}?from=${from}&to=${to}`);
+    let j=await r.json();
+    let dates=Object.keys(j.rates).sort();
+    let daily=dates.map((d,i)=>{let p=j.rates[d][to]; return {o:i?j.rates[dates[i-1]][to]:p, h:p, l:p, c:p, v:0, date:new Date(d)};});
+    if(!isMonthly) return daily;
+    let byMonth={};
+    daily.forEach(d=>{
+      let k=d.date.getFullYear()+'-'+d.date.getMonth();
+      if(!byMonth[k]) byMonth[k]={o:d.c,h:d.c,l:d.c,c:d.c,date:new Date(d.date.getFullYear(),d.date.getMonth(),1)};
+      byMonth[k].h=Math.max(byMonth[k].h,d.c); byMonth[k].l=Math.min(byMonth[k].l,d.c); byMonth[k].c=d.c;
+    });
+    return Object.values(byMonth);
+  }
+
+  // 4. الزرار الرئيسي
+  document.getElementById('goHistoryBtn').addEventListener('click', async function(){
+    let dateStr=document.getElementById('historyDate').value;
+    if(!dateStr) return alert('ختار تاريخ');
+    historyDateStr=dateStr;
+    let target=new Date(dateStr).getTime();
+    let isOld = new Date(dateStr) < new Date('2008-01-01');
+    let tf=document.getElementById('tf').value;
+    let isMonthly = (tf==='1M');
+
+    applyTFRule(dateStr);
+    // إلا قديم و TF صغير، رجعو D1
+    if(isOld && tf!=='1d' && tf!=='1M'){
+      document.getElementById('tf').value='1d'; tf='1d'; isMonthly=false;
+      alert('من 2008 لتحت، غير يومي / شهري خدامين');
+    }
+
+    document.getElementById('loading').style.display='block';
+    try{
+      // وقف Live باش ما يرجعش لدابا
+      try{ if(liveTimer) clearInterval(liveTimer); if(ws) ws.close(); }catch(e){}
+      document.getElementById('liveBtn').classList.remove('on');
+
+      if(isOld){
+        // --- 2008 لتحت: D1 / 1M فقط ---
+        if(curPair==='XAUUSD' || curPair==='GOLD'){
+          candles = await getGoldHistory(target, isMonthly);
+        } else if(['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','NZDUSD','USDCAD','EURGBP','EURJPY','GBPJPY','EURCHF','AUDJPY'].includes(curPair)){
+          candles = await getForexHistory(curPair, target, isMonthly);
+        } else {
+          // كريبتو قديم ما كانش كاين
+          alert('هاد العملة ما كانتش كاينة قبل 2008');
+          document.getElementById('loading').style.display='none'; return;
+        }
+        document.getElementById('dateIn').value=dateStr;
+        shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
+        document.getElementById('loading').style.display='none';
+        requestDraw(); updateGoLiveBtn();
+        historyMode=true;
+        msg('تاريخ قديم: '+dateStr+' - '+(isMonthly?'شهري 1M':'يومي D1'));
+      } else {
+        // --- 2008 لفوق: كاع TF - خلي الكود الأصلي ديالك يخدم ---
+        historyMode=true;
+        document.getElementById('dateIn').value=dateStr;
+        // gen() ديالك الأصلي هو اللي كيجيب الداتا، ما بدلناهش
+        await gen(false);
+        document.getElementById('loading').style.display='none';
+        // إلا Binance ما عطاش والو (حيت PAXG بدا 2019)، جيب من FRED / Frankfurter يومي
+        if(!candles || !candles.length){
+          if(curPair==='XAUUSD') candles=await getGoldHistory(target,false);
+          else if(['EURUSD','GBPUSD','USDJPY','USDCHF'].includes(curPair)) candles=await getForexHistory(curPair,target,false);
+          shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0; requestDraw();
+          msg('TF الصغير ما كاينش لهاد التاريخ، عرضنا ليك اليومي');
+        } else {
+          msg('تاريخ: '+dateStr+' - TF: '+tf+' - كاع TF خدامين');
+        }
+      }
+    }catch(e){
+      document.getElementById('loading').style.display='none';
+      alert('ما قدرناش نجيبو هاد التاريخ، جرب تاريخ آخر');
+    }
+  });
+
+  // 5. إلا بدل TF و هو فتاريخ قديم، حبسو
+  document.getElementById('tf').addEventListener('change', function(){
+    if(historyMode && new Date(historyDateStr) < new Date('2008-01-01')){
+      if(this.value!=='1d' && this.value!=='1M'){
+        alert('من 2008 لتحت، غير يومي / شهري');
+        this.value='1d';
+      }
+    }
+  });
+
+  // 6. رجع Live
+  document.getElementById('backLiveBtn').addEventListener('click', function(){
+    historyMode=false; historyDateStr='';
+    let tfSel=document.getElementById('tf');
+    Array.from(tfSel.options).forEach(o=>o.disabled=false);
+    msg('');
+    goLive();
+  });
+
+  console.log('HISTORY READY - 2008 لتحت D1/1M، 2008 لفوق كاع TF');
+})();
+</script>
 </body></html>
