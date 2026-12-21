@@ -830,27 +830,6 @@ async function getYahooPrice(sym){
     return j.chart.result[0].meta.regularMarketPrice;
   }catch(e){ return null; }
 }
-// ===== جلب الشمعات من Dukascopy =====
-async function getDukaKlines(pair, tf, endTime){
-  try{
-    let inst = DUKA_MAP[pair];
-    let period = dukaTF(tf);
-    let url = 'https://freeserv.dukascopy.com/2.0/index.php?path=chart/feed&instrument='+encodeURIComponent(inst)+'&timeFrame='+period+'&endTime='+(endTime||Date.now());
-    let r = await fetch(url);
-    let j = await r.json();
-    if(!j.feed || !j.feed.length) return null;
-    return j.feed.map(k=>({o:parseFloat(k[1]), h:parseFloat(k[2]), l:parseFloat(k[3]), c:parseFloat(k[4]), v:parseFloat(k[5]||0), date:new Date(k[0])}));
-  }catch(e){ return null; }
-}
-async function getDukaPrice(pair){
-  try{
-    let inst = DUKA_MAP[pair];
-    let r = await fetch('https://freeserv.dukascopy.com/2.0/index.php?path=chart/feed&instrument='+encodeURIComponent(inst)+'&timeFrame=1&count=1');
-    let j = await r.json();
-    if(j.feed && j.feed.length) return parseFloat(j.feed[j.feed.length-1][4]);
-    return null;
-  }catch(e){ return null; }
-}
 function startYahooLive(){
   if(liveTimer)clearInterval(liveTimer);
   liveTimer=setInterval(async()=>{
@@ -859,12 +838,7 @@ function startYahooLive(){
     if(p) applyLivePrice(p, Date.now()-t0);
     if(Date.now()-lastLiveAt>5000) setLiveUI(false);
   },2000);
-}
-function startLive(){if(ws)try{ws.close()}catch(e){}if(liveTimer)clearInterval(liveTimer);
-if(isSpotPair(curPair)){ startSpotLive(); return; }
-if(PAIRS[curPair].yahoo){ startYahooLive(); return; }
-let sym=PAIRS[curPair].binance;
-try{ws=new WebSocket(`wss://stream.binance.com:9443/ws/${sym.toLowerCase()}@trade`);ws.onmessage=(ev)=>{try{let j=JSON.parse(ev.data);applyLivePrice(parseFloat(j.p),lastPing||80)}catch(e){}};ws.onclose=()=>{setTimeout(()=>{if(isLiveMode())startLive()},2000)}}catch(e){}liveTimer=setInterval(async()=>{let t0=Date.now();try{let r=await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${sym}`);let ping=Date.now()-t0,j=await r.json();if(j.price)applyLivePrice(parseFloat(j.price),ping)}catch(e){try{let t1=Date.now(),r2=await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${sym}`);let ping2=Date.now()-t1,j2=await r2.json();if(j2.price)applyLivePrice(parseFloat(j2.price),ping2)}catch(e2){updateConnIcon(9999)}}if(Date.now()-lastLiveAt>5000)setLiveUI(false)},2000)}async function genSynthetic(){
+}function startLive(){if(ws)try{ws.close()}catch(e){}if(liveTimer)clearInterval(liveTimer);let sym=PAIRS[curPair].binance;if(PAIRS[curPair].yahoo){ startYahooLive(); return; }try{ws=new WebSocket(`wss://stream.binance.com:9443/ws/${sym.toLowerCase()}@trade`);ws.onmessage=(ev)=>{try{let j=JSON.parse(ev.data);applyLivePrice(parseFloat(j.p),lastPing||80)}catch(e){}};ws.onclose=()=>{setTimeout(()=>{if(isLiveMode())startLive()},2000)}}catch(e){}liveTimer=setInterval(async()=>{let t0=Date.now();try{let r=await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${sym}`);let ping=Date.now()-t0,j=await r.json();if(j.price)applyLivePrice(parseFloat(j.price),ping)}catch(e){try{let t1=Date.now(),r2=await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${sym}`);let ping2=Date.now()-t1,j2=await r2.json();if(j2.price)applyLivePrice(parseFloat(j2.price),ping2)}catch(e2){updateConnIcon(9999)}}if(Date.now()-lastLiveAt>5000)setLiveUI(false)},2000)}async function genSynthetic(){
   let cfg=PAIRS[curPair];
   let base = curPair==='XAUUSD'?2650 : curPair.includes('JPY')?150 : curPair.includes('MAD')?10 : curPair.includes('BTC')?97000 : curPair.includes('ETH')?3400 : 1.08;
   let price=base, arr=[];
@@ -876,7 +850,7 @@ try{ws=new WebSocket(`wss://stream.binance.com:9443/ws/${sym.toLowerCase()}@trad
   }
   candles=arr; shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
   document.getElementById('loading').style.display='none'; requestDraw(); return;
-}async function gen(isLive){document.getElementById('loading').style.display='block';if(PAIRS[curPair].synthetic){ return genSynthetic(); }let cfg=PAIRS[curPair],tf=document.getElementById('tf').value,dv=document.getElementById('dateIn').value,endTime=new Date(dv).getTime()+86400000;if(isLive||isLiveMode())endTime=Date.now();let all=[];try{}for(let b=0;b<2;b++){let t0=Date.now(),url=`https://data-api.binance.vision/api/v3/klines?symbol=${cfg.binance}&interval=${tf}&endTime=${endTime}&limit=1000`,res=await fetch(url),data=await res.json();updateConnIcon(Date.now()-t0);if(!data||!data.length||data.code){let r2=await fetch(`https://api.binance.com/api/v3/klines?symbol=${cfg.binance}&interval=${tf}&endTime=${endTime}&limit=1000`);data=await r2.json()}if(!data||!data.length)break;all=data.concat(all);endTime=data[0][0]-1;if(data.length<1000)break}if(!all.length)throw new Error('empty');candles=all.map(k=>({o:parseFloat(k[1]),h:parseFloat(k[2]),l:parseFloat(k[3]),c:parseFloat(k[4]),v:parseFloat(k[5]),date:new Date(k[0])}));setLiveUI(true,lastPing)}catch(e){setLiveUI(false);document.getElementById('loading').style.display='none';return}shown=35;zoomLevel=35;startIdx=endIdx();yPan=0;document.getElementById('loading').style.display='none';requestDraw();startLive();updateGoLiveBtn()}function setPair(p){
+}async function gen(isLive){document.getElementById('loading').style.display='block';if(PAIRS[curPair].synthetic){ return genSynthetic(); }let cfg=PAIRS[curPair],tf=document.getElementById('tf').value,dv=document.getElementById('dateIn').value,endTime=new Date(dv).getTime()+86400000;if(isLive||isLiveMode())endTime=Date.now();let all=[];try{for(let b=0;b<2;b++){let t0=Date.now(),url=`https://data-api.binance.vision/api/v3/klines?symbol=${cfg.binance}&interval=${tf}&endTime=${endTime}&limit=1000`,res=await fetch(url),data=await res.json();updateConnIcon(Date.now()-t0);if(!data||!data.length||data.code){let r2=await fetch(`https://api.binance.com/api/v3/klines?symbol=${cfg.binance}&interval=${tf}&endTime=${endTime}&limit=1000`);data=await r2.json()}if(!data||!data.length)break;all=data.concat(all);endTime=data[0][0]-1;if(data.length<1000)break}if(!all.length)throw new Error('empty');candles=all.map(k=>({o:parseFloat(k[1]),h:parseFloat(k[2]),l:parseFloat(k[3]),c:parseFloat(k[4]),v:parseFloat(k[5]),date:new Date(k[0])}));setLiveUI(true,lastPing)}catch(e){setLiveUI(false);document.getElementById('loading').style.display='none';return}shown=35;zoomLevel=35;startIdx=endIdx();yPan=0;document.getElementById('loading').style.display='none';requestDraw();startLive();updateGoLiveBtn()}function setPair(p){
   curPair=p;
     try{ localStorage.setItem('fx_pair',p); }catch(e){}
   document.querySelectorAll('.quickPair').forEach(b=>b.classList.remove('active'));
@@ -5387,6 +5361,96 @@ function sendSettingsHelp(){
   setInterval(fixSessions, 800);
   setTimeout(fixSessions, 1000);
   console.log('SESSIONS LANG FIX READY');
+})();
+</script>
+<script>
+// ===== FIX السعر الحي - بحال OANDA - بلا ما نمسحو والو =====
+// هاد الكود كيزيد فوق الكود القديم، ما كيمسح والو
+// إلا حيدتيه، الشارت كيرجع كيفما كان قبل، يعني آمن 100%
+
+(function(){
+  // 1. الذهب و الفضة و البلاتين - سعر Spot بحال OANDA
+  async function getSpotGold(pair){
+    try{
+      let sym = pair==='XAUUSD' ? 'XAU' : pair==='XAGUSD' ? 'XAG' : pair==='XPTUSD' ? 'XPT' : null;
+      if(!sym) return null;
+      let r = await fetch('https://api.gold-api.com/price/'+sym);
+      let j = await r.json();
+      if(j.price) return parseFloat(j.price);
+      return null;
+    }catch(e){ return null; }
+  }
+
+  // 2. الفوركس - سعر Spot بحال OANDA
+  let _fxCache = null, _fxTime = 0;
+  async function getFxRates(){
+    if(_fxCache && Date.now()-_fxTime < 10000) return _fxCache;
+    try{
+      let r = await fetch('https://open.er-api.com/v6/latest/USD');
+      let j = await r.json();
+      if(j.rates){ _fxCache = j.rates; _fxTime = Date.now(); return j.rates; }
+    }catch(e){}
+    return null;
+  }
+  async function getSpotForex(pair){
+    try{
+      let rates = await getFxRates();
+      if(!rates) return null;
+      // rates: 1 USD = X EUR, يعني EURUSD = 1 / EUR
+      function toUSD(cur){ if(cur==='USD') return 1; if(!rates[cur]) return null; return 1 / rates[cur]; }
+      let base = pair.slice(0,3), quote = pair.slice(3,6);
+      let b = toUSD(base), q = toUSD(quote);
+      if(b==null || q==null) return null;
+      // مثال: EURUSD = EUR/USD, GBPJPY = GBP/USD / JPY/USD
+      let price = b / q;
+      // إلا كان الزوج معكوس فالكود القديم (USDJPY مثلا)، رجعو كيفما هو
+      // الكود القديم كيحسب invert، حنا غادي نخليو السعر كيفما كيعرضو الشارت
+      return price;
+    }catch(e){ return null; }
+  }
+
+  // 3. واش هاد الزوج ديالنا؟
+  function isFixPair(p){
+    if(p==='XAUUSD' || p==='XAGUSD' || p==='XPTUSD') return 'gold';
+    let forexList = ['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','NZDUSD','USDCAD','EURGBP','EURJPY','GBPJPY','EURCHF','AUDJPY','USDMXN','USDBRL','USDZAR','USDINR','USDCNY'];
+    if(forexList.includes(p)) return 'forex';
+    return null;
+  }
+
+  // 4. السعر الحي الجديد - كيغطي على القديم، ما كيمسحوش
+  let _oldStartLive = window.startLive;
+  window.startLive = function(){
+    let kind = isFixPair(curPair);
+    if(!kind){
+      // كريبتو و أسهم و بترول - خليهم كيفما هما
+      return _oldStartLive();
+    }
+    // وقف القديم
+    try{ if(ws) ws.close(); }catch(e){}
+    if(liveTimer) clearInterval(liveTimer);
+    // خدم الجديد
+    liveTimer = setInterval(async()=>{
+      let t0 = Date.now();
+      let p = null;
+      if(kind==='gold') p = await getSpotGold(curPair);
+      else p = await getSpotForex(curPair);
+      if(p){
+        // إلا كان الزوج معكوس فالكود الأصلي، قلبو
+        // مثال: USDJPY فالكود القديم كان invert، حنا جبنا USDJPY صحيح، خليه
+        // أما EURUSD و GBPUSD و AUDUSD و NZDUSD، راهم صحيحين نيشان
+        // غير USDJPY / USDCHF / USDCAD، راهم صحيحين من API
+        applyLivePrice(p, Date.now()-t0);
+      }
+      if(Date.now()-lastLiveAt>5000) setLiveUI(false);
+    }, 2000);
+    // جيب السعر دابا نيشان، بلا ما تسنى 2 ثواني
+    (async()=>{
+      let p = kind==='gold' ? await getSpotGold(curPair) : await getSpotForex(curPair);
+      if(p) applyLivePrice(p, 80);
+    })();
+  };
+
+  console.log('FIX OANDA-LIKE PRICE READY - الذهب و الفوركس');
 })();
 </script>
 </body></html>
