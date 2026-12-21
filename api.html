@@ -5583,4 +5583,53 @@ function sendSettingsHelp(){
   console.log('USDCHF + REFRESH FIX READY');
 })();
 </script>
+<script>
+// ===== حارس Refresh - إلا مشى الشارت كيعاودو بوحدو =====
+(function(){
+  // حيد الحارس القديم إلا كان
+  if(window.__refreshGuard) clearInterval(window.__refreshGuard);
+
+  function chartIsEmpty(){
+    return !candles || !candles.length || !candles[candles.length-1] || !candles[candles.length-1].c;
+  }
+
+  // 1. حارس كل 2 ثواني
+  window.__refreshGuard = setInterval(function(){
+    // إلا السيت باقي كيحمل، ما دير والو
+    let loading = document.getElementById('loading');
+    if(loading && loading.style.display === 'block') return;
+    if(chartIsEmpty()){
+      console.log('GUARD - الشارت خاوي، كنعاود نجيب', curPair);
+      try{ gen(true); }catch(e){}
+    }
+  }, 2000);
+
+  // 2. إلا درتي Refresh، عاود جيب بعد 1 ثانية و بعد 3 ثواني
+  window.addEventListener('load', function(){
+    setTimeout(function(){ if(chartIsEmpty()) gen(true); }, 1000);
+    setTimeout(function(){ if(chartIsEmpty()) gen(true); }, 3000);
+  });
+
+  // 3. خاص بـ USDCHF - إلا بقا خاوي، جيبو من Yahoo نيشان
+  window.__usdchfDirect = async function(){
+    if(curPair !== 'USDCHF') return;
+    try{
+      let r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/USDCHF=X?interval=5m&range=5d');
+      let j = await r.json();
+      let res = j.chart.result[0];
+      let q = res.indicators.quote[0];
+      let tmp = res.timestamp.map((t,i)=>({o:q.open[i]??q.close[i], h:q.high[i]??q.close[i], l:q.low[i]??q.close[i], c:q.close[i], v:0, date:new Date(t*1000)})).filter(c=>c.c!=null);
+      if(tmp.length){
+        candles = tmp; shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
+        requestDraw(); startLive();
+        console.log('USDCHF DIRECT OK', tmp[tmp.length-1].c);
+      }
+    }catch(e){}
+  };
+  // إلا بقا خاوي 4 ثواني، جيبو نيشان
+  setTimeout(function(){ if(chartIsEmpty() && curPair==='USDCHF') window.__usdchfDirect(); }, 4000);
+
+  console.log('REFRESH GUARD ON - ما غاديش يمشي عاود');
+})();
+</script>
 </body></html>
