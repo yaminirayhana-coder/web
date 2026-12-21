@@ -5582,51 +5582,46 @@ function sendSettingsHelp(){
 
   console.log('USDCHF + REFRESH FIX READY');
 })();
-</script>
-<!-- ===== TIMEFRAMES + FAVORITES ❤️ ===== -->
+<!-- ===== TIMEFRAMES + FAVORITES ❤️ - مصحح ===== -->
 <style>
 #tfWrap{position:relative;display:inline-block}
 #tfBtn{background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;font-size:12px}
-#tfMenu{position:absolute;top:110%;left:20px;background:#0f172a;border:1px solid #475569;border-radius:12px;min-width:225px;display:none;flex-direction:column;padding:6px 10px 6px 6px;z-index:99999;box-shadow:0 10px 30px rgba(0,0,0,.5);max-height:380px;overflow-y:auto}
+#tfMenu{position:absolute;top:110%;left:0;background:#0f172a;border:1px solid #475569;border-radius:12px;min-width:170px;display:none;flex-direction:column;padding:6px;z-index:99999;box-shadow:0 10px 30px rgba(0,0,0,.5);max-height:380px;overflow-y:auto}
 #tfMenu.open{display:flex}
 .tfRow{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:8px 8px;border-radius:8px;cursor:pointer}
-.tfHeart{margin-left:2px !important}
 .tfRow:hover{background:#1e293b}
 .tfRow.active{background:#1e293b}
 .tfRow.active b{color:#facc15}
 .tfRow b{font-size:12px}
-.tfRow small{color:#94a3b8;font-size:11px}
-.tfHeart{font-size:18px;background:none;border:none;cursor:pointer;padding:0 4px}
+.tfHeart{font-size:18px;background:none;border:none;cursor:pointer;padding:0 4px;margin-left:2px}
 .tfHeart.fav{filter:none}
 .tfSep{font-size:10px;font-weight:900;color:#facc15;padding:6px 8px 2px;letter-spacing:1px}
 </style>
 
 <script>
 (function(){
-  // 1. خبي select القديمة، و حط بلاصتها زر جديد
   let oldSel = document.getElementById('tf');
   if(!oldSel || document.getElementById('tfWrap')) return;
-  // زيد 30s و 1w و 1M و 1y إلا ما كانوش
   function ensureOpt(v,t){ if(!oldSel.querySelector('option[value="'+v+'"]')){ let o=document.createElement('option'); o.value=v; o.text=t; oldSel.appendChild(o); } }
   ensureOpt('30s','30s'); ensureOpt('1w','1W'); ensureOpt('1M','1M'); ensureOpt('1y','1Y');
   oldSel.style.display='none';
 
   let wrap=document.createElement('span'); wrap.id='tfWrap';
-  wrap.innerHTML='<button id="tfBtn" type="button">1H ▼</button><div id="tfMenu"></div>';
+  wrap.innerHTML='<button id="tfBtn" type="button">1h ▼</button><div id="tfMenu"></div>';
   oldSel.parentNode.insertBefore(wrap, oldSel.nextSibling);
 
   let TFS=[
-    {v:'30s', label:'30s', desc:'30 Seconds'},
-    {v:'1m', label:'1min', desc:'1 Minute'},
-    {v:'5m', label:'5 m', desc:'5 Minutes'},
-    {v:'15m', label:'15m', desc:'15 Minutes'},
-    {v:'30m', label:'30m', desc:'30 Minutes'},
-    {v:'1h', label:'1h', desc:'1 Hour'},
-    {v:'4h', label:'4 h', desc:'4 Hours'},
-    {v:'1d', label:'daily', desc:'Daily'},
-    {v:'1w', label:'weekly', desc:'Weekly'},
-    {v:'1M', label:'monthly', desc:'Monthly'},
-    {v:'1y', label:'year', desc:'Yearly'},
+    {v:'30s'},
+    {v:'1m'},
+    {v:'5m'},
+    {v:'15m'},
+    {v:'30m'},
+    {v:'1h'},
+    {v:'4h'},
+    {v:'1d'},
+    {v:'1w'},
+    {v:'1M'},
+    {v:'1y'},
   ];
 
   function getFav(){
@@ -5639,26 +5634,23 @@ function sendSettingsHelp(){
     let menu=document.getElementById('tfMenu');
     let cur=oldSel.value;
     let btn=document.getElementById('tfBtn');
-    let curObj=TFS.find(x=>x.v===cur) || {v:cur, label:cur};
-    btn.innerText=curObj.v+' ▼';
+    btn.innerText=cur+' ▼';
 
-    // المفضلين اللولين، و الباقي من بعد
     let favList=TFS.filter(x=>fav.includes(x.v));
     let restList=TFS.filter(x=>!fav.includes(x.v));
     let html='';
     if(favList.length){
-      html+='<div class="tfSep">❤️  - FAVORITES</div>';
+      html+='<div class="tfSep">❤️ - FAVORITES</div>';
       favList.forEach(t=>{
-        html+='<div class="tfRow '+(t.v===cur?'active':'')+'" data-tf="'+t.v+'"><span><b>'+t.label+'</b> <small>'+t.v+'</small></span><button class="tfHeart fav" data-fav="'+t.v+'">❤️</button></div>';
+        html+='<div class="tfRow '+(t.v===cur?'active':'')+'" data-tf="'+t.v+'"><span><b>'+t.v+'</b></span><button class="tfHeart fav" data-fav="'+t.v+'">❤️</button></div>';
       });
       html+='<div class="tfSep">الكل - ALL</div>';
     }
     restList.forEach(t=>{
-      html+='<div class="tfRow '+(t.v===cur?'active':'')+'" data-tf="'+t.v+'"><span><b>'+t.label+'</b> <small>'+t.v+'</small></span><button class="tfHeart" data-fav="'+t.v+'">🤍</button></div>';
+      html+='<div class="tfRow '+(t.v===cur?'active':'')+'" data-tf="'+t.v+'"><span><b>'+t.v+'</b></span><button class="tfHeart" data-fav="'+t.v+'">🤍</button></div>';
     });
     menu.innerHTML=html;
 
-    // برك على القلب = زيد / حيد من المفضلين، بلا ما يبدل TF
     menu.querySelectorAll('.tfHeart').forEach(b=>{
       b.onclick=function(e){
         e.stopPropagation();
@@ -5670,7 +5662,6 @@ function sendSettingsHelp(){
         render();
       };
     });
-    // برك على السطر = بدل TF
     menu.querySelectorAll('.tfRow').forEach(row=>{
       row.onclick=function(e){
         if(e.target.closest('.tfHeart')) return;
@@ -5678,7 +5669,6 @@ function sendSettingsHelp(){
         oldSel.value=v;
         menu.classList.remove('open');
         render();
-        // عيط لـ gen الأصلي ديالك
         try{ gen(); }catch(err){}
       };
     });
@@ -5692,16 +5682,13 @@ function sendSettingsHelp(){
     if(!e.target.closest('#tfWrap')) document.getElementById('tfMenu').classList.remove('open');
   });
 
-  // 2. 30s و 1y ما كاينينش فـ Binance، غادي نجيبوهوم من 1m و 1M
   let _realGen = window.gen;
   window.gen = async function(isLive){
     let tfVal = oldSel.value;
-    // 30s: جيب 1m و قسم كل شمعة على جوج
     if(tfVal==='30s'){
       oldSel.value='1m';
       await _realGen(isLive);
       oldSel.value='30s';
-      // قسم
       let out=[];
       candles.forEach(c=>{
         let mid=(c.o+c.c)/2;
@@ -5712,7 +5699,6 @@ function sendSettingsHelp(){
       document.getElementById('loading').style.display='none';
       return;
     }
-    // 1y: جيب 1M و جمع كل 12 شهر فشمعة
     if(tfVal==='1y'){
       oldSel.value='1M';
       await _realGen(isLive);
@@ -5731,7 +5717,7 @@ function sendSettingsHelp(){
   };
 
   render();
-  console.log('TF + FAVORITES READY');
+  console.log('TF + FAVORITES READY - مصحح');
 })();
 </script>
 </body></html>
