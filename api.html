@@ -5753,4 +5753,98 @@ function sendSettingsHelp(){
   console.log('HISTORY READY - 2008 لتحت D1/1M، 2008 لفوق كاع TF');
 })();
 </script>
+<script>
+// ===== FIX حبسة 2/7/2021 - dateIn القديمة تولي كتجيب من FRED / Frankfurter =====
+(function(){
+  if(window.__GEN_WRAPPED) return;
+  window.__GEN_WRAPPED = true;
+  let realGen = window.gen;
+
+  window.gen = async function(isLive){
+    let dateVal = document.getElementById('dateIn') ? document.getElementById('dateIn').value : '';
+    let dateTime = dateVal ? new Date(dateVal).getTime() : Date.now();
+    let isOld = dateVal && new Date(dateVal) < new Date('2008-01-01');
+    let tf = document.getElementById('tf') ? document.getElementById('tf').value : '1d';
+    let isMonthly = (tf==='1M');
+
+    // إلا التاريخ جديد ولا Live، خلي الكود الأصلي ديالك يخدم، ما تقيسو والو
+    if(!isOld || isLive || isLiveMode()){
+      return realGen(isLive);
+    }
+
+    // إلا التاريخ قديم < 2008، ما تمشيش لـ Binance، حيت غادي تحبس ف 2021
+    document.getElementById('loading').style.display='block';
+    try{
+      // وقف Live
+      try{ if(liveTimer) clearInterval(liveTimer); if(ws) ws.close(); }catch(e){}
+      document.getElementById('liveBtn').classList.remove('on');
+
+      if(curPair==='XAUUSD'){
+        // الذهب من FRED - من 1968
+        let r = await fetch('https://fred.stlouisfed.org/graph/fredgraph.csv?id=GOLDAMGBD228NLBM');
+        let txt = await r.text();
+        let rows = txt.split('\n').slice(1).map(l=>l.split(',')).filter(x=>x[0] && x[1] && x[1]!='.');
+        let all = rows.map(x=>({date:new Date(x[0]), c:parseFloat(x[1])}));
+        let idx = all.findIndex(x=>x.date.getTime()>=dateTime);
+        if(idx===-1) idx=all.length-1;
+        let slice = all.slice(Math.max(0,idx-120), idx+120);
+        if(!isMonthly){
+          candles = slice.map((d,i)=>({o:i?slice[i-1].c:d.c, h:d.c, l:d.c, c:d.c, v:0, date:d.date}));
+        } else {
+          let byMonth={};
+          slice.forEach(d=>{
+            let k=d.date.getFullYear()+'-'+d.date.getMonth();
+            if(!byMonth[k]) byMonth[k]={o:d.c,h:d.c,l:d.c,c:d.c,date:new Date(d.date.getFullYear(),d.date.getMonth(),1)};
+            byMonth[k].h=Math.max(byMonth[k].h,d.c); byMonth[k].l=Math.min(byMonth[k].l,d.c); byMonth[k].c=d.c;
+          });
+          candles = Object.values(byMonth);
+        }
+      }
+      else if(['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','NZDUSD','USDCAD'].includes(curPair)){
+        let from=curPair.slice(0,3), to=curPair.slice(3,6);
+        let start=new Date(dateTime-150*86400000).toISOString().slice(0,10);
+        let end=new Date(dateTime+150*86400000).toISOString().slice(0,10);
+        let r=await fetch(`https://api.frankfurter.app/${start}..${end}?from=${from}&to=${to}`);
+        let j=await r.json();
+        let dates=Object.keys(j.rates).sort();
+        let daily=dates.map((d,i)=>{let p=j.rates[d][to]; return {o:i?j.rates[dates[i-1]][to]:p, h:p, l:p, c:p, v:0, date:new Date(d)};});
+        if(!isMonthly) candles=daily;
+        else {
+          let byMonth={};
+          daily.forEach(d=>{
+            let k=d.date.getFullYear()+'-'+d.date.getMonth();
+            if(!byMonth[k]) byMonth[k]={o:d.c,h:d.c,l:d.c,c:d.c,date:new Date(d.date.getFullYear(),d.date.getMonth(),1)};
+            byMonth[k].h=Math.max(byMonth[k].h,d.c); byMonth[k].l=Math.min(byMonth[k].l,d.c); byMonth[k].c=d.c;
+          });
+          candles=Object.values(byMonth);
+        }
+      }
+      else {
+        // كريبتو ما كانش قبل 2008
+        alert('هاد العملة ما كانتش كاينة قبل 2008');
+        document.getElementById('loading').style.display='none'; return;
+      }
+
+      // حبس TF الصغار فالقديم
+      let tfSel=document.getElementById('tf');
+      if(tfSel){
+        Array.from(tfSel.options).forEach(opt=>{
+          if(opt.value==='1d' || opt.value==='1M') opt.disabled=false;
+          else opt.disabled=true;
+        });
+        if(tf!=='1d' && tf!=='1M') tfSel.value='1d';
+      }
+
+      shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
+      document.getElementById('loading').style.display='none';
+      requestDraw(); updateGoLiveBtn();
+      console.log('OLD DATE OK - مشينا من FRED/Frankfurter، ماشي Binance', dateVal);
+    }catch(e){
+      console.log('OLD DATE ERR', e);
+      document.getElementById('loading').style.display='none';
+    }
+  };
+  console.log('FIX 2021 STUCK READY');
+})();
+</script>
 </body></html>
