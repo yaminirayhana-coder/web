@@ -5453,4 +5453,37 @@ function sendSettingsHelp(){
   console.log('FIX OANDA-LIKE PRICE READY - الذهب و الفوركس');
 })();
 </script>
+<script>
+// ===== FIX الفضة - الشارت الخاوي =====
+(function(){
+  let _oldGen = window.gen;
+  window.gen = async function(isLive){
+    if(curPair !== 'XAGUSD') return _oldGen(isLive);
+    // الفضة فقط - جيب الشمعات من Yahoo SI=F
+    document.getElementById('loading').style.display='block';
+    try{
+      let tf = document.getElementById('tf').value;
+      let range = tf==='1m' ? '1d' : tf==='5m' ? '5d' : tf==='15m' ? '5d' : tf==='30m' ? '1mo' : tf==='1h' ? '3mo' : tf==='4h' ? '6mo' : '1y';
+      let interval = tf==='1m' ? '1m' : tf==='5m' ? '5m' : tf==='15m' ? '15m' : tf==='30m' ? '30m' : tf==='1h' ? '60m' : tf==='4h' ? '1d' : '1d';
+      let r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/SI=F?range='+range+'&interval='+interval);
+      let j = await r.json();
+      let res = j.chart.result[0];
+      let ts = res.timestamp, q = res.indicators.quote[0];
+      let arr = [];
+      for(let i=0;i<ts.length;i++){
+        if(q.close[i]==null) continue;
+        arr.push({o:q.open[i], h:q.high[i], l:q.low[i], c:q.close[i], v:q.volume[i]||0, date:new Date(ts[i]*1000)});
+      }
+      candles = arr;
+      shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
+      document.getElementById('loading').style.display='none';
+      requestDraw(); startLive(); updateGoLiveBtn();
+    }catch(e){
+      document.getElementById('loading').style.display='none';
+      console.log('SILVER ERR', e);
+    }
+  };
+  console.log('SILVER FIX READY - شمعات من Yahoo');
+})();
+</script>
 </body></html>
