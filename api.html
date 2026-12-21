@@ -5483,4 +5483,41 @@ function sendSettingsHelp(){
   console.log('SILVER FUTURES READY');
 })();
 </script>
+<script>
+// ===== FIX سعر الفضة الحي - ما يمشيش مع Refresh =====
+(function(){
+  let _oldStartLive2 = window.startLive;
+  window.startLive = function(){
+    if(curPair !== 'XAGUSD') return _oldStartLive2();
+    // وقف القديم
+    try{ if(ws) ws.close(); }catch(e){}
+    if(liveTimer) clearInterval(liveTimer);
+    async function getFuturesPrice(){
+      try{
+        // 1. جرب Futures نيشان
+        let r = await fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=XAGUSDT');
+        let j = await r.json();
+        if(j.price) return parseFloat(j.price);
+      }catch(e){}
+      try{
+        // 2. إلا ما خدمش، جيب من gold-api
+        let r2 = await fetch('https://api.gold-api.com/price/XAG');
+        let j2 = await r2.json();
+        if(j2.price) return parseFloat(j2.price);
+      }catch(e){}
+      return null;
+    }
+    // جيب السعر دابا نيشان
+    getFuturesPrice().then(p=>{ if(p) applyLivePrice(p, 80); });
+    // و عاودو كل 2 ثواني
+    liveTimer = setInterval(async()=>{
+      let t0 = Date.now();
+      let p = await getFuturesPrice();
+      if(p) applyLivePrice(p, Date.now()-t0);
+      if(Date.now()-lastLiveAt>5000) setLiveUI(false);
+    }, 2000);
+    console.log('SILVER LIVE FIX READY - ما غاديش يمشي مع Refresh');
+  };
+})();
+</script>
 </body></html>
