@@ -5454,39 +5454,133 @@ function sendSettingsHelp(){
 })();
 </script>
 <script>
-// ===== حارس فقط - ما كيبدل لا سعر لا gen - غير كيعاود الطلب إلا بقا خاوي =====
+// ===== الفضة FINAL - واحد فقط - كيصلح Refresh =====
 (function(){
-  if(window.__GUARD_ONLY) return;
-  window.__GUARD_ONLY = true;
-
-  function isEmpty(){
-    return !candles || !candles.length;
+  // 1. حفظ gen الأصلي الحقيقي مرة وحدة
+  if(!window.__origGenReal){
+    window.__origGenReal = window.gen;
   }
+  let origGen = window.__origGenReal;
 
-  function tryAgain(){
-    if(isEmpty()){
-      console.log('GUARD - خاوي، كنعاود نطلب', curPair);
-      try{ gen(true); }catch(e){}
+  // 2. gen الجديد ديال الفضة
+  window.gen = async function(isLive){
+    if(curPair !== 'XAGUSD') return origGen(isLive);
+    document.getElementById('loading').style.display='block';
+    try{
+      let tf = document.getElementById('tf').value;
+      let endTime = new Date(document.getElementById('dateIn').value).getTime()+86400000;
+      if(isLive || isLiveMode()) endTime = Date.now();
+      let url = 'https://fapi.binance.com/fapi/v1/klines?symbol=XAGUSDT&interval='+tf+'&endTime='+endTime+'&limit=1000';
+      let r = await fetch(url);
+      let data = await r.json();
+      if(!data || !data.length) throw new Error('empty');
+      candles = data.map(k=>({o:parseFloat(k[1]), h:parseFloat(k[2]), l:parseFloat(k[3]), c:parseFloat(k[4]), v:parseFloat(k[5]), date:new Date(k[0])}));
+      shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
+      document.getElementById('loading').style.display='none';
+      requestDraw(); startLive(); updateGoLiveBtn();
+    }catch(e){
+      console.log('SILVER GEN ERR', e);
+      document.getElementById('loading').style.display='none';
     }
-  }
+  };
 
-  // فاش كتحل الصفحة، تسنى شوية و شوف واش خاوي
+  // 3. السعر الحي ديال الفضة من Futures
+  if(!window.__origStartLiveReal){
+    window.__origStartLiveReal = window.startLive;
+  }
+  let origStartLive = window.__origStartLiveReal;
+  window.startLive = function(){
+    if(curPair !== 'XAGUSD') return origStartLive();
+    try{ if(ws) ws.close(); }catch(e){}
+    if(liveTimer) clearInterval(liveTimer);
+    async function getP(){
+      try{
+        let r = await fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=XAGUSDT');
+        let j = await r.json();
+        if(j.price) return parseFloat(j.price);
+      }catch(e){}
+      try{
+        let r2 = await fetch('https://api.gold-api.com/price/XAG');
+        let j2 = await r2.json();
+        if(j2.price) return parseFloat(j2.price);
+      }catch(e){}
+      return null;
+    }
+    getP().then(p=>{ if(p) applyLivePrice(p, 80); });
+    liveTimer = setInterval(async()=>{
+      let t0 = Date.now();
+      let p = await getP();
+      if(p) applyLivePrice(p, Date.now()-t0);
+      if(Date.now()-lastLiveAt>5000) setLiveUI(false);
+    }, 2000);
+  };
+
+  // 4. هادي هي المهمة - إلا دخلتي و الزوج هو الفضة، عاود جيب الشارت
+  // حيت gen اللول كيخدم قبل ما يوصل هاد البلوك
   window.addEventListener('load', function(){
-    setTimeout(tryAgain, 1200);
-    setTimeout(tryAgain, 3000);
-    setTimeout(tryAgain, 5000);
+    setTimeout(function(){
+      if(curPair === 'XAGUSD'){
+        console.log('SILVER REFRESH FIX - كنعاود نجيب الشارت');
+        gen(true);
+      }
+    }, 600);
   });
-
-  // و كل 3 ثواني، إلا كان خاوي و ما كيحملش، عاودو
-  setInterval(function(){
-    let loading = document.getElementById('loading');
-    let isLoading = loading && loading.style.display === 'block';
-    if(!isLoading && isEmpty()){
-      tryAgain();
+  // و حتى إلا كان السيت تحل قبل load، عاودو دابا
+  setTimeout(function(){
+    if(curPair === 'XAGUSD' && (!candles || !candles.length)){
+      console.log('SILVER EMPTY - كنعاود نجيب');
+      gen(true);
     }
-  }, 3000);
+  }, 800);
 
-  console.log('GUARD ONLY ON - ما كنبدل والو');
+  console.log('SILVER FINAL - Refresh FIXED');
+})();
+</script>
+<script>
+// ===== FIX USDCHF + أي شارت خاوي مع Refresh =====
+(function(){
+  if(!window.__origGenReal2) window.__origGenReal2 = window.gen;
+  let orig = window.__origGenReal2;
+
+  window.gen = async function(isLive){
+    // إلا ماشي USDCHF، خلي القديم يخدم
+    if(curPair !== 'USDCHF') return orig(isLive);
+    document.getElementById('loading').style.display='block';
+    try{
+      let tf = document.getElementById('tf').value;
+      let interval = tf==='1d'?'1d':tf==='4h'?'60m':tf==='1h'?'60m':tf==='30m'?'30m':tf==='15m'?'15m':'5m';
+      // Yahoo كيخدم لـ USDCHF مزيان
+      let url = 'https://query1.finance.yahoo.com/v8/finance/chart/USDCHF=X?interval='+interval+'&range=5d';
+      let r = await fetch(url);
+      let j = await r.json();
+      let res = j.chart.result[0];
+      let times = res.timestamp;
+      let q = res.indicators.quote[0];
+      candles = times.map((t,i)=>({o:q.open[i]??q.close[i], h:q.high[i]??q.close[i], l:q.low[i]??q.close[i], c:q.close[i], v:q.volume??.[i]||0, date:new Date(t*1000)}));
+      // حيد القيم الخاوية
+      candles = candles.filter(c=>c.c!=null);
+      shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
+      document.getElementById('loading').style.display='none';
+      requestDraw(); startLive(); updateGoLiveBtn();
+      console.log('USDCHF FIXED - السعر:', candles[candles.length-1].c);
+    }catch(e){
+      console.log('USDCHF ERR', e);
+      document.getElementById('loading').style.display='none';
+    }
+  };
+
+  // 2. إلا درتي Refresh و بقا الشارت خاوي، عاود جيبو بوحدو
+  function fixIfEmpty(){
+    if((!candles || !candles.length) && curPair){
+      console.log('CHART EMPTY - كنعاود نجيب', curPair);
+      gen(true);
+    }
+  }
+  window.addEventListener('load', ()=> setTimeout(fixIfEmpty, 700));
+  setTimeout(fixIfEmpty, 900);
+  setTimeout(fixIfEmpty, 2000);
+
+  console.log('USDCHF + REFRESH FIX READY');
 })();
 </script>
 </body></html>
