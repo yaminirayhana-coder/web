@@ -5536,4 +5536,51 @@ function sendSettingsHelp(){
   console.log('SILVER FINAL - Refresh FIXED');
 })();
 </script>
+<script>
+// ===== FIX USDCHF + أي شارت خاوي مع Refresh =====
+(function(){
+  if(!window.__origGenReal2) window.__origGenReal2 = window.gen;
+  let orig = window.__origGenReal2;
+
+  window.gen = async function(isLive){
+    // إلا ماشي USDCHF، خلي القديم يخدم
+    if(curPair !== 'USDCHF') return orig(isLive);
+    document.getElementById('loading').style.display='block';
+    try{
+      let tf = document.getElementById('tf').value;
+      let interval = tf==='1d'?'1d':tf==='4h'?'60m':tf==='1h'?'60m':tf==='30m'?'30m':tf==='15m'?'15m':'5m';
+      // Yahoo كيخدم لـ USDCHF مزيان
+      let url = 'https://query1.finance.yahoo.com/v8/finance/chart/USDCHF=X?interval='+interval+'&range=5d';
+      let r = await fetch(url);
+      let j = await r.json();
+      let res = j.chart.result[0];
+      let times = res.timestamp;
+      let q = res.indicators.quote[0];
+      candles = times.map((t,i)=>({o:q.open[i]??q.close[i], h:q.high[i]??q.close[i], l:q.low[i]??q.close[i], c:q.close[i], v:q.volume??.[i]||0, date:new Date(t*1000)}));
+      // حيد القيم الخاوية
+      candles = candles.filter(c=>c.c!=null);
+      shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
+      document.getElementById('loading').style.display='none';
+      requestDraw(); startLive(); updateGoLiveBtn();
+      console.log('USDCHF FIXED - السعر:', candles[candles.length-1].c);
+    }catch(e){
+      console.log('USDCHF ERR', e);
+      document.getElementById('loading').style.display='none';
+    }
+  };
+
+  // 2. إلا درتي Refresh و بقا الشارت خاوي، عاود جيبو بوحدو
+  function fixIfEmpty(){
+    if((!candles || !candles.length) && curPair){
+      console.log('CHART EMPTY - كنعاود نجيب', curPair);
+      gen(true);
+    }
+  }
+  window.addEventListener('load', ()=> setTimeout(fixIfEmpty, 700));
+  setTimeout(fixIfEmpty, 900);
+  setTimeout(fixIfEmpty, 2000);
+
+  console.log('USDCHF + REFRESH FIX READY');
+})();
+</script>
 </body></html>
