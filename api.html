@@ -5454,50 +5454,33 @@ function sendSettingsHelp(){
 })();
 </script>
 <script>
-// ===== FIX الفضة FINAL - واحد فقط - Kraken حقيقي =====
+// ===== الفضة FINAL V5 - Binance Futures - XAGUSDT =====
 (function(){
-  // حيد أي gen قديم ديال الفضة باش ما يتعارضوش
-  let _baseGen = window.gen;
-  // إلا كان _baseGen هو ديال الفضة القديم، رجع للأصلي
-  // غادي نعاودو نعرفو gen من جديد، بلا تراكم
+  let origGen = window.__origGen || window.gen;
+  window.__origGen = origGen;
   window.gen = async function(isLive){
-    if(curPair !== 'XAGUSD'){
-      // إلا ماشي فضة، خلي الأصلي يخدم - و لكن بلا ما نعاودو نعيطو لـ gen ديال الفضة
-      // كنعيطو لـ _baseGen، و إلا كان _baseGen هو نفسه هاد الدالة، غادي نوقفو التراكم
-      // داكشي علاش غادي نستعملو gen الأصلي اللي كان قبل أي Fix
-      return _baseGen.call(this, isLive);
-    }
+    if(curPair !== 'XAGUSD') return origGen(isLive);
     document.getElementById('loading').style.display='block';
     try{
       let tf = document.getElementById('tf').value;
-      let interval = tf==='1m' ? 1 : tf==='5m' ? 5 : tf==='15m' ? 15 : tf==='30m' ? 30 : tf==='1h' ? 60 : tf==='4h' ? 240 : 1440;
-      let r = await fetch('https://api.kraken.com/0/public/OHLC?pair=XAGUSD&interval='+interval);
-      let j = await r.json();
-      console.log('KRAKEN SILVER', j);
-      // Kraken كيعطي: result = { XAGUSD: [...], last: 123456 }
-      // خاصنا نلقاو المفتاح اللي ماشي last
-      let key = Object.keys(j.result).find(k => k !== 'last');
-      let data = j.result[key];
-      console.log('SILVER CANDLES', data ? data.length : 'empty');
-      if(!data || !data.length) throw new Error('empty kraken');
-      let arr = data.map(k=>({
-        o: parseFloat(k[1]),
-        h: parseFloat(k[2]),
-        l: parseFloat(k[3]),
-        c: parseFloat(k[4]),
-        v: parseFloat(k[6]),
-        date: new Date(k[0]*1000)
-      }));
-      candles = arr;
+      let endTime = new Date(document.getElementById('dateIn').value).getTime()+86400000;
+      if(isLive || isLiveMode()) endTime = Date.now();
+      // Binance Futures - هنا كاينة XAGUSDT
+      let url = 'https://fapi.binance.com/fapi/v1/klines?symbol=XAGUSDT&interval='+tf+'&endTime='+endTime+'&limit=1000';
+      let r = await fetch(url);
+      let data = await r.json();
+      console.log('FUTURES XAGUSDT', data.length, 'شمعة');
+      if(!data || !data.length) throw new Error('empty');
+      candles = data.map(k=>({o:parseFloat(k[1]), h:parseFloat(k[2]), l:parseFloat(k[3]), c:parseFloat(k[4]), v:parseFloat(k[5]), date:new Date(k[0])}));
       shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
       document.getElementById('loading').style.display='none';
       requestDraw(); startLive(); updateGoLiveBtn();
     }catch(e){
-      console.log('SILVER FINAL ERR', e);
+      console.log('SILVER FUTURES ERR', e);
       document.getElementById('loading').style.display='none';
     }
   };
-  console.log('SILVER FINAL READY - واحد فقط');
+  console.log('SILVER FUTURES READY');
 })();
 </script>
 </body></html>
