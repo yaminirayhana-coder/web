@@ -5615,17 +5615,17 @@ function sendSettingsHelp(){
   oldSel.parentNode.insertBefore(wrap, oldSel.nextSibling);
 
   let TFS=[
-    {v:'30s', label:'30 ثانية', desc:'30 Seconds'},
-    {v:'1m', label:'دقيقة', desc:'1 Minute'},
-    {v:'5m', label:'5 دقايق', desc:'5 Minutes'},
-    {v:'15m', label:'ربع ساعة', desc:'15 Minutes'},
-    {v:'30m', label:'نصف ساعة', desc:'30 Minutes'},
-    {v:'1h', label:'ساعة', desc:'1 Hour'},
-    {v:'4h', label:'4 سوايع', desc:'4 Hours'},
-    {v:'1d', label:'يوم', desc:'Daily'},
-    {v:'1w', label:'أسبوع', desc:'Weekly'},
-    {v:'1M', label:'شهر', desc:'Monthly'},
-    {v:'1y', label:'سنة', desc:'Yearly'},
+    {v:'30s', label:'30s', desc:'30 Seconds'},
+    {v:'1m', label:'1min', desc:'1 Minute'},
+    {v:'5m', label:'5 m', desc:'5 Minutes'},
+    {v:'15m', label:'15m', desc:'15 Minutes'},
+    {v:'30m', label:'30m', desc:'30 Minutes'},
+    {v:'1h', label:'1h', desc:'1 Hour'},
+    {v:'4h', label:'4 h', desc:'4 Hours'},
+    {v:'1d', label:'daily', desc:'Daily'},
+    {v:'1w', label:'weekly', desc:'Weekly'},
+    {v:'1M', label:'monthly', desc:'Monthly'},
+    {v:'1y', label:'year', desc:'Yearly'},
   ];
 
   function getFav(){
@@ -5646,7 +5646,7 @@ function sendSettingsHelp(){
     let restList=TFS.filter(x=>!fav.includes(x.v));
     let html='';
     if(favList.length){
-      html+='<div class="tfSep">❤️ المفضلين - FAVORITES</div>';
+      html+='<div class="tfSep">❤️  - FAVORITES</div>';
       favList.forEach(t=>{
         html+='<div class="tfRow '+(t.v===cur?'active':'')+'" data-tf="'+t.v+'"><span><b>'+t.label+'</b> <small>'+t.v+'</small></span><button class="tfHeart fav" data-fav="'+t.v+'">❤️</button></div>';
       });
