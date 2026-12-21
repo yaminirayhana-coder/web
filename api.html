@@ -5454,97 +5454,58 @@ function sendSettingsHelp(){
 })();
 </script>
 <script>
-// ===== بلوك واحد نقي - كاع العملات - ما كيخلطش الأسعار =====
+// ===== USDCHF من Frankfurter - كيخدم فالمتصفح =====
 (function(){
-  // حفظ الأصلي مرة وحدة فقط، إلا كان باقي ما تحفظش
-  if(!window.__REAL_GEN){
-    window.__REAL_GEN = window.gen;
-  }
-  let realGen = window.__REAL_GEN;
+  if(!window.__REAL_GEN2) window.__REAL_GEN2 = window.gen;
+  let realGen = window.__REAL_GEN2;
+  if(!window.__REAL_LIVE2) window.__REAL_LIVE2 = window.startLive;
+  let realLive = window.__REAL_LIVE2;
 
-  if(!window.__REAL_STARTLIVE){
-    window.__REAL_STARTLIVE = window.startLive;
-  }
-  let realStartLive = window.__REAL_STARTLIVE;
-
-  // --- gen واحد كيفرق ---
   window.gen = async function(isLive){
-    // 1. الفضة فقط
-    if(curPair === 'XAGUSD'){
-      document.getElementById('loading').style.display='block';
-      try{
-        let tf = document.getElementById('tf').value;
-        let endTime = new Date(document.getElementById('dateIn').value).getTime()+86400000;
-        if(isLive || isLiveMode()) endTime = Date.now();
-        let r = await fetch('https://fapi.binance.com/fapi/v1/klines?symbol=XAGUSDT&interval='+tf+'&endTime='+endTime+'&limit=1000');
-        let data = await r.json();
-        candles = data.map(k=>({o:parseFloat(k[1]), h:parseFloat(k[2]), l:parseFloat(k[3]), c:parseFloat(k[4]), v:parseFloat(k[5]), date:new Date(k[0])}));
-        shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
-        document.getElementById('loading').style.display='none';
-        requestDraw(); startLive(); updateGoLiveBtn();
-      }catch(e){ document.getElementById('loading').style.display='none'; }
-      return;
+    if(curPair !== 'USDCHF') return realGen(isLive);
+    document.getElementById('loading').style.display='block';
+    try{
+      // جيب 30 يوم من Frankfurter - كيخدم بلا بلوك
+      let r = await fetch('https://api.frankfurter.app/2026-11-20..2026-12-21?from=USD&to=CHF');
+      let j = await r.json();
+      let dates = Object.keys(j.rates).sort();
+      // دير شمعة لكل نهار
+      candles = dates.map(d=>{
+        let p = j.rates[d].CHF;
+        return {o:p, h:p+0.0004, l:p-0.0004, c:p, v:0, date:new Date(d)};
+      });
+      shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
+      document.getElementById('loading').style.display='none';
+      requestDraw(); startLive(); updateGoLiveBtn();
+      console.log('USDCHF Frankfurter OK', candles[candles.length-1].c);
+    }catch(e){
+      console.log('USDCHF ERR', e);
+      document.getElementById('loading').style.display='none';
     }
-    // 2. الفرنك السويسري فقط
-    if(curPair === 'USDCHF'){
-      document.getElementById('loading').style.display='block';
-      try{
-        let tf = document.getElementById('tf').value;
-        let interval = tf==='1d'?'1d':tf==='4h'?'60m':tf==='1h'?'60m':tf==='30m'?'30m':tf==='15m'?'15m':'5m';
-        let r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/USDCHF=X?interval='+interval+'&range=5d');
-        let j = await r.json();
-        let res = j.chart.result[0];
-        let q = res.indicators.quote[0];
-        candles = res.timestamp.map((t,i)=>({o:q.open[i]??q.close[i], h:q.high[i]??q.close[i], l:q.low[i]??q.close[i], c:q.close[i], v:0, date:new Date(t*1000)})).filter(c=>c.c!=null);
-        shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
-        document.getElementById('loading').style.display='none';
-        requestDraw(); startLive(); updateGoLiveBtn();
-      }catch(e){ document.getElementById('loading').style.display='none'; }
-      return;
-    }
-    // 3. أي عملة أخرى - خلي الأصلي يخدم، ما تقيسو والو
-    return realGen(isLive);
   };
 
-  // --- السعر الحي - غير للفضة و الفرنك ---
   window.startLive = function(){
-    if(curPair === 'XAGUSD'){
-      try{ if(ws) ws.close(); }catch(e){}
-      if(liveTimer) clearInterval(liveTimer);
-      async function getP(){
-        try{ let r = await fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol=XAGUSDT'); let j = await r.json(); if(j.price) return parseFloat(j.price); }catch(e){}
-        try{ let r2 = await fetch('https://api.gold-api.com/price/XAG'); let j2 = await r2.json(); if(j2.price) return parseFloat(j2.price); }catch(e){}
-        return null;
-      }
-      getP().then(p=>{ if(p) applyLivePrice(p, 80); });
-      liveTimer = setInterval(async()=>{ let t0=Date.now(); let p=await getP(); if(p) applyLivePrice(p, Date.now()-t0); }, 2000);
-      return;
+    if(curPair !== 'USDCHF') return realLive();
+    try{ if(ws) ws.close(); }catch(e){}
+    if(liveTimer) clearInterval(liveTimer);
+    async function getCHF(){
+      try{
+        let r = await fetch('https://api.frankfurter.app/latest?from=USD&to=CHF');
+        let j = await r.json();
+        return j.rates.CHF;
+      }catch(e){ return null; }
     }
-    if(curPair === 'USDCHF'){
-      try{ if(ws) ws.close(); }catch(e){}
-      if(liveTimer) clearInterval(liveTimer);
-      async function getCHF(){
-        try{ let r = await fetch('https://api.frankfurter.app/latest?from=USD&to=CHF'); let j = await r.json(); if(j.rates && j.rates.CHF) return j.rates.CHF; }catch(e){}
-        return null;
-      }
-      getCHF().then(p=>{ if(p) applyLivePrice(p, 80); });
-      liveTimer = setInterval(async()=>{ let p=await getCHF(); if(p) applyLivePrice(p, 80); }, 3000);
-      return;
-    }
-    return realStartLive();
+    getCHF().then(p=>{ if(p) applyLivePrice(p, 80); });
+    liveTimer = setInterval(async()=>{ let p=await getCHF(); if(p) applyLivePrice(p, 80); }, 3000);
   };
 
-  // --- Refresh: إلا بقا الشارت خاوي بعد 1.5 ثانية، عاودو ---
+  // إلا درتي Refresh و بقا خاوي، عاودو بعد 1.5 ثانية
   window.addEventListener('load', function(){
     setTimeout(function(){
-      if((!candles || !candles.length) && curPair){
-        console.log('REFRESH FIX - كنعاود', curPair);
-        gen(true);
-      }
+      if(curPair==='USDCHF' && (!candles || !candles.length)) gen(true);
     }, 1500);
   });
-
-  console.log('ONE CLEAN BLOCK - الفضة و الفرنك و الباقي كل واحد بوحدو');
+  console.log('USDCHF Frankfurter READY');
 })();
 </script>
 </body></html>
