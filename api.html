@@ -5719,4 +5719,67 @@ function sendSettingsHelp(){
   console.log('TF + FAVORITES READY - مصحح');
 })();
 </script>
+<script>
+// ===== TF FIX - كيمسح القديم و كيعاود يبني الجديد =====
+(function(){
+  // 1. مسح القديم - باش الجديد يخدم وخا تلصقو فوق القديم
+  let oldWrap = document.getElementById('tfWrap');
+  if(oldWrap) oldWrap.remove();
+  let oldSel = document.getElementById('tf');
+  if(!oldSel) return;
+  oldSel.style.display=''; // بين select القديمة مؤقتا
+
+  // 2. عاود بني من الجديد
+  function ensureOpt(v,t){ if(!oldSel.querySelector('option[value="'+v+'"]')){ let o=document.createElement('option'); o.value=v; o.text=t; oldSel.appendChild(o); } }
+  ensureOpt('30s','30s'); ensureOpt('1w','1W'); ensureOpt('1M','1M'); ensureOpt('1y','1Y');
+  oldSel.style.display='none';
+
+  let wrap=document.createElement('span'); wrap.id='tfWrap';
+  wrap.innerHTML='<button id="tfBtn" type="button">1h ▼</button><div id="tfMenu"></div>';
+  oldSel.parentNode.insertBefore(wrap, oldSel.nextSibling);
+
+  let TFS=[{v:'30s'},{v:'1m'},{v:'5m'},{v:'15m'},{v:'30m'},{v:'1h'},{v:'4h'},{v:'1d'},{v:'1w'},{v:'1M'},{v:'1y'}];
+
+  function getFav(){ try{ return JSON.parse(localStorage.getItem('fx_tf_fav')||'[]'); }catch(e){ return []; } }
+  function setFav(a){ try{ localStorage.setItem('fx_tf_fav', JSON.stringify(a)); }catch(e){} }
+
+  function render(){
+    let fav=getFav();
+    let menu=document.getElementById('tfMenu');
+    let cur=oldSel.value;
+    document.getElementById('tfBtn').innerText=cur+' ▼';
+    let favList=TFS.filter(x=>fav.includes(x.v));
+    let restList=TFS.filter(x=>!fav.includes(x.v));
+    let html='';
+    if(favList.length){
+      html+='<div class="tfSep">♥ - FAVORITES</div>';
+      favList.forEach(t=>{
+        html+='<div class="tfRow '+(t.v===cur?'active':'')+'" data-tf="'+t.v+'"><span><b>'+t.v+'</b></span><button class="tfHeart fav" data-fav="'+t.v+'">♥</button></div>';
+      });
+      html+='<div class="tfSep">الكل - ALL</div>';
+    }
+    restList.forEach(t=>{
+      html+='<div class="tfRow '+(t.v===cur?'active':'')+'" data-tf="'+t.v+'"><span><b>'+t.v+'</b></span><button class="tfHeart" data-fav="'+t.v+'">♡</button></div>';
+    });
+    menu.innerHTML=html;
+    menu.querySelectorAll('.tfHeart').forEach(b=>{
+      b.onclick=function(e){ e.stopPropagation(); let v=this.getAttribute('data-fav'); let f=getFav(); if(f.includes(v)) f=f.filter(x=>x!==v); else f.push(v); setFav(f); render(); };
+    });
+    menu.querySelectorAll('.tfRow').forEach(row=>{
+      row.onclick=function(e){ if(e.target.closest('.tfHeart')) return; let v=this.getAttribute('data-tf'); oldSel.value=v; menu.classList.remove('open'); render(); try{ gen(); }catch(err){} };
+    });
+  }
+
+  document.getElementById('tfBtn').onclick=function(e){ e.stopPropagation(); document.getElementById('tfMenu').classList.toggle('open'); };
+  document.addEventListener('click', function(e){ if(!e.target.closest('#tfWrap')){ let m=document.getElementById('tfMenu'); if(m) m.classList.remove('open'); } });
+
+  // CSS جديد - كيغطي على القديم
+  let st=document.createElement('style');
+  st.innerHTML="#tfWrap{position:relative;display:inline-block}#tfBtn{background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;font-size:12px}#tfMenu{position:absolute;top:110%;left:0;background:#0f172a;border:1px solid #475569;border-radius:12px;min-width:170px;display:none;flex-direction:column;padding:6px;z-index:99999;box-shadow:0 10px 30px rgba(0,0,0,.5);max-height:520px;overflow-y:auto}#tfMenu.open{display:flex}.tfRow{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:8px;border-radius:8px;cursor:pointer}.tfRow:hover{background:#1e293b}.tfRow.active{background:#1e293b}.tfRow.active b{color:#facc15}.tfRow b{font-size:12px}.tfHeart{font-size:20px;background:none;border:none;cursor:pointer;padding:0 4px;margin-left:2px;color:#fff !important}.tfHeart.fav{color:#ef4444 !important}.tfSep{font-size:10px;font-weight:900;color:#facc15;padding:6px 8px 2px}";
+  document.head.appendChild(st);
+
+  render();
+  console.log('TF FIXED - مسحنا القديم و بنينا الجديد');
+})();
+</script>
 </body></html>
