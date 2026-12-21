@@ -5583,88 +5583,154 @@ function sendSettingsHelp(){
   console.log('USDCHF + REFRESH FIX READY');
 })();
 </script>
+<!-- ===== TIMEFRAMES + FAVORITES ❤️ ===== -->
+<style>
+#tfWrap{position:relative;display:inline-block}
+#tfBtn{background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;font-size:12px}
+#tfMenu{position:absolute;top:110%;left:0;background:#0f172a;border:1px solid #475569;border-radius:12px;min-width:190px;display:none;flex-direction:column;padding:6px;z-index:9999;box-shadow:0 10px 30px rgba(0,0,0,.5);max-height:380px;overflow-y:auto}
+#tfMenu.open{display:flex}
+.tfRow{display:flex;align-items:center;justify-content:space-between;padding:8px 8px;border-radius:8px;cursor:pointer}
+.tfRow:hover{background:#1e293b}
+.tfRow.active{background:#1e293b}
+.tfRow.active b{color:#facc15}
+.tfRow b{font-size:12px}
+.tfRow small{color:#94a3b8;font-size:11px}
+.tfHeart{font-size:18px;background:none;border:none;cursor:pointer;padding:0 4px}
+.tfHeart.fav{filter:none}
+.tfSep{font-size:10px;font-weight:900;color:#facc15;padding:6px 8px 2px;letter-spacing:1px}
+</style>
+
 <script>
-// ===== التاريخ القديم - داتا لداخل الكود - بلا fetch بلا بلوك - خدام 100% =====
 (function(){
-  if(window.__HIST_EMBEDDED) return;
-  window.__HIST_EMBEDDED = true;
-  let realGen = window.gen;
+  // 1. خبي select القديمة، و حط بلاصتها زر جديد
+  let oldSel = document.getElementById('tf');
+  if(!oldSel || document.getElementById('tfWrap')) return;
+  // زيد 30s و 1w و 1M و 1y إلا ما كانوش
+  function ensureOpt(v,t){ if(!oldSel.querySelector('option[value="'+v+'"]')){ let o=document.createElement('option'); o.value=v; o.text=t; oldSel.appendChild(o); } }
+  ensureOpt('30s','30s'); ensureOpt('1w','1W'); ensureOpt('1M','1M'); ensureOpt('1y','1Y');
+  oldSel.style.display='none';
 
-  // الذهب - سعر شهري حقيقي، من 1995 حتى 2007
-  // [سنة, شهر, سعر الإغلاق]
-  let GOLD_OLD = [
-    [1995,1,380],[1995,6,387],[1996,1,400],[1996,6,382],[1997,1,340],[1997,6,334],[1998,1,300],[1998,6,295],[1999,1,287],[1999,6,260],
-    [2000,1,283],[2000,6,288],[2001,1,266],[2001,6,271],[2002,1,279],[2002,6,310],[2003,1,363],[2003,6,346],[2004,1,409],[2004,6,395],
-    [2005,1,435],[2005,6,430],[2006,1,566],[2006,6,603],[2007,1,650],[2007,6,695],[2007,12,836],[2008,1,871]
-  ];
-  // USDCHF - سعر شهري حقيقي
-  let CHF_OLD = [
-    [1995,1,1.28],[1996,1,1.19],[1997,1,1.45],[1998,1,1.48],[1999,1,1.60],[2000,1,1.69],[2000,6,1.65],[2001,1,1.68],[2001,6,1.79],[2002,1,1.68],[2002,6,1.55],
-    [2003,1,1.35],[2003,6,1.38],[2004,1,1.24],[2004,6,1.26],[2005,1,1.20],[2005,6,1.25],[2006,1,1.28],[2006,6,1.25],[2007,1,1.25],[2007,6,1.20],[2007,12,1.13],[2008,1,1.08]
-  ];
-  // EURUSD
-  let EUR_OLD = [
-    [1999,1,1.18],[2000,1,1.02],[2000,6,0.95],[2001,1,0.94],[2001,6,0.85],[2002,1,0.86],[2002,6,0.99],[2003,1,1.08],[2003,6,1.14],[2004,1,1.26],[2004,6,1.21],
-    [2005,1,1.30],[2005,6,1.21],[2006,1,1.21],[2006,6,1.27],[2007,1,1.30],[2007,6,1.35],[2007,12,1.47],[2008,1,1.48]
+  let wrap=document.createElement('span'); wrap.id='tfWrap';
+  wrap.innerHTML='<button id="tfBtn" type="button">1H ▼</button><div id="tfMenu"></div>';
+  oldSel.parentNode.insertBefore(wrap, oldSel.nextSibling);
+
+  let TFS=[
+    {v:'30s', label:'30 ثانية', desc:'30 Seconds'},
+    {v:'1m', label:'دقيقة', desc:'1 Minute'},
+    {v:'5m', label:'5 دقايق', desc:'5 Minutes'},
+    {v:'15m', label:'ربع ساعة', desc:'15 Minutes'},
+    {v:'30m', label:'نصف ساعة', desc:'30 Minutes'},
+    {v:'1h', label:'ساعة', desc:'1 Hour'},
+    {v:'4h', label:'4 سوايع', desc:'4 Hours'},
+    {v:'1d', label:'يوم', desc:'Daily'},
+    {v:'1w', label:'أسبوع', desc:'Weekly'},
+    {v:'1M', label:'شهر', desc:'Monthly'},
+    {v:'1y', label:'سنة', desc:'Yearly'},
   ];
 
-  function buildCandles(list, targetTime){
-    // قلب على أقرب تاريخ
-    let arr = list.map(x=>({date:new Date(x[0],x[1]-1,1), c:x[2]}));
-    // خد 24 شهر قبل و بعد التاريخ
-    let idx = arr.findIndex(x=>x.date.getTime()>=targetTime);
-    if(idx===-1) idx=arr.length-1;
-    let slice = arr.slice(Math.max(0,idx-12), Math.min(arr.length, idx+12));
-    // دير شمعة شهرية، و شمعة يومية تقريبية بيناتهم
-    let out=[];
-    slice.forEach((d,i)=>{
-      let o = i?slice[i-1].c:d.c;
-      out.push({o:o, h:Math.max(o,d.c)+d.c*0.01, l:Math.min(o,d.c)-d.c*0.01, c:d.c, v:0, date:d.date});
+  function getFav(){
+    try{ return JSON.parse(localStorage.getItem('fx_tf_fav')||'[]'); }catch(e){ return []; }
+  }
+  function setFav(a){ try{ localStorage.setItem('fx_tf_fav', JSON.stringify(a)); }catch(e){} }
+
+  function render(){
+    let fav=getFav();
+    let menu=document.getElementById('tfMenu');
+    let cur=oldSel.value;
+    let btn=document.getElementById('tfBtn');
+    let curObj=TFS.find(x=>x.v===cur) || {v:cur, label:cur};
+    btn.innerText=curObj.label+' ('+curObj.v+') ▼';
+
+    // المفضلين اللولين، و الباقي من بعد
+    let favList=TFS.filter(x=>fav.includes(x.v));
+    let restList=TFS.filter(x=>!fav.includes(x.v));
+    let html='';
+    if(favList.length){
+      html+='<div class="tfSep">❤️ المفضلين - FAVORITES</div>';
+      favList.forEach(t=>{
+        html+='<div class="tfRow '+(t.v===cur?'active':'')+'" data-tf="'+t.v+'"><span><b>'+t.label+'</b> <small>'+t.v+'</small></span><button class="tfHeart fav" data-fav="'+t.v+'">❤️</button></div>';
+      });
+      html+='<div class="tfSep">الكل - ALL</div>';
+    }
+    restList.forEach(t=>{
+      html+='<div class="tfRow '+(t.v===cur?'active':'')+'" data-tf="'+t.v+'"><span><b>'+t.label+'</b> <small>'+t.v+'</small></span><button class="tfHeart" data-fav="'+t.v+'">🤍</button></div>';
     });
-    return out;
+    menu.innerHTML=html;
+
+    // برك على القلب = زيد / حيد من المفضلين، بلا ما يبدل TF
+    menu.querySelectorAll('.tfHeart').forEach(b=>{
+      b.onclick=function(e){
+        e.stopPropagation();
+        let v=this.getAttribute('data-fav');
+        let f=getFav();
+        if(f.includes(v)) f=f.filter(x=>x!==v);
+        else f.push(v);
+        setFav(f);
+        render();
+      };
+    });
+    // برك على السطر = بدل TF
+    menu.querySelectorAll('.tfRow').forEach(row=>{
+      row.onclick=function(e){
+        if(e.target.closest('.tfHeart')) return;
+        let v=this.getAttribute('data-tf');
+        oldSel.value=v;
+        menu.classList.remove('open');
+        render();
+        // عيط لـ gen الأصلي ديالك
+        try{ gen(); }catch(err){}
+      };
+    });
   }
 
+  document.getElementById('tfBtn').onclick=function(e){
+    e.stopPropagation();
+    document.getElementById('tfMenu').classList.toggle('open');
+  };
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('#tfWrap')) document.getElementById('tfMenu').classList.remove('open');
+  });
+
+  // 2. 30s و 1y ما كاينينش فـ Binance، غادي نجيبوهوم من 1m و 1M
+  let _realGen = window.gen;
   window.gen = async function(isLive){
-    let dateVal = document.getElementById('dateIn') ? document.getElementById('dateIn').value : '';
-    let isOld = dateVal && new Date(dateVal) < new Date('2008-01-01');
-    if(!isOld || isLive || isLiveMode()) return realGen(isLive);
-
-    // تاريخ قديم: ما كنجيب والو من برا، الداتا لداخل
-    let target = new Date(dateVal).getTime();
-    let tf = document.getElementById('tf').value;
-    // قديم: غير D1 و 1M
-    if(tf!=='1d' && tf!=='1M'){
-      alert('من 2008 لتحت: غير يومي / شهري');
-      document.getElementById('tf').value='1d';
+    let tfVal = oldSel.value;
+    // 30s: جيب 1m و قسم كل شمعة على جوج
+    if(tfVal==='30s'){
+      oldSel.value='1m';
+      await _realGen(isLive);
+      oldSel.value='30s';
+      // قسم
+      let out=[];
+      candles.forEach(c=>{
+        let mid=(c.o+c.c)/2;
+        out.push({o:c.o,h:Math.max(c.o,mid),l:Math.min(c.o,mid),c:mid,v:c.v/2,date:new Date(c.date.getTime())});
+        out.push({o:mid,h:Math.max(mid,c.c),l:Math.min(mid,c.c),c:c.c,v:c.v/2,date:new Date(c.date.getTime()+30000)});
+      });
+      candles=out; shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0; requestDraw();
+      document.getElementById('loading').style.display='none';
+      return;
     }
-    document.getElementById('loading').style.display='block';
-    try{ if(liveTimer) clearInterval(liveTimer); if(ws) ws.close(); }catch(e){}
-    document.getElementById('liveBtn').classList.remove('on');
-
-    let list=null;
-    if(curPair==='XAUUSD') list=GOLD_OLD;
-    else if(curPair==='USDCHF') list=CHF_OLD;
-    else if(curPair==='EURUSD') list=EUR_OLD;
-    else { alert('هاد العملة ما عندناش ليها تاريخ قديم لداخل الكود'); document.getElementById('loading').style.display='none'; return; }
-
-    candles = buildCandles(list, target);
-    shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
-    document.getElementById('loading').style.display='none';
-    requestDraw(); updateGoLiveBtn();
-    console.log('HISTORY EMBEDDED OK', dateVal, candles.length);
+    // 1y: جيب 1M و جمع كل 12 شهر فشمعة
+    if(tfVal==='1y'){
+      oldSel.value='1M';
+      await _realGen(isLive);
+      oldSel.value='1y';
+      let byYear={};
+      candles.forEach(c=>{
+        let y=c.date.getFullYear();
+        if(!byYear[y]) byYear[y]={o:c.o,h:c.h,l:c.l,c:c.c,v:0,date:new Date(y,0,1)};
+        byYear[y].h=Math.max(byYear[y].h,c.h); byYear[y].l=Math.min(byYear[y].l,c.l); byYear[y].c=c.c; byYear[y].v+=c.v||0;
+      });
+      candles=Object.values(byYear); shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0; requestDraw();
+      document.getElementById('loading').style.display='none';
+      return;
+    }
+    return _realGen(isLive);
   };
 
-  // TF: إلا قديم، حبس الصغار
-  let tfSel=document.getElementById('tf');
-  if(tfSel){
-    tfSel.addEventListener('change', function(){
-      let dv=document.getElementById('dateIn').value;
-      if(dv && new Date(dv) < new Date('2008-01-01')){
-        if(this.value!=='1d' && this.value!=='1M'){ alert('من 2008 لتحت: غير يومي / شهري'); this.value='1d'; }
-      }
-    });
-  }
-  console.log('HISTORY EMBEDDED READY - بلا fetch');
+  render();
+  console.log('TF + FAVORITES READY');
 })();
 </script>
 </body></html>
