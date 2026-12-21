@@ -5454,58 +5454,39 @@ function sendSettingsHelp(){
 })();
 </script>
 <script>
-// ===== USDCHF من Frankfurter - كيخدم فالمتصفح =====
+// ===== حارس فقط - ما كيبدل لا سعر لا gen - غير كيعاود الطلب إلا بقا خاوي =====
 (function(){
-  if(!window.__REAL_GEN2) window.__REAL_GEN2 = window.gen;
-  let realGen = window.__REAL_GEN2;
-  if(!window.__REAL_LIVE2) window.__REAL_LIVE2 = window.startLive;
-  let realLive = window.__REAL_LIVE2;
+  if(window.__GUARD_ONLY) return;
+  window.__GUARD_ONLY = true;
 
-  window.gen = async function(isLive){
-    if(curPair !== 'USDCHF') return realGen(isLive);
-    document.getElementById('loading').style.display='block';
-    try{
-      // جيب 30 يوم من Frankfurter - كيخدم بلا بلوك
-      let r = await fetch('https://api.frankfurter.app/2026-11-20..2026-12-21?from=USD&to=CHF');
-      let j = await r.json();
-      let dates = Object.keys(j.rates).sort();
-      // دير شمعة لكل نهار
-      candles = dates.map(d=>{
-        let p = j.rates[d].CHF;
-        return {o:p, h:p+0.0004, l:p-0.0004, c:p, v:0, date:new Date(d)};
-      });
-      shown=35; zoomLevel=35; startIdx=endIdx(); yPan=0;
-      document.getElementById('loading').style.display='none';
-      requestDraw(); startLive(); updateGoLiveBtn();
-      console.log('USDCHF Frankfurter OK', candles[candles.length-1].c);
-    }catch(e){
-      console.log('USDCHF ERR', e);
-      document.getElementById('loading').style.display='none';
+  function isEmpty(){
+    return !candles || !candles.length;
+  }
+
+  function tryAgain(){
+    if(isEmpty()){
+      console.log('GUARD - خاوي، كنعاود نطلب', curPair);
+      try{ gen(true); }catch(e){}
     }
-  };
+  }
 
-  window.startLive = function(){
-    if(curPair !== 'USDCHF') return realLive();
-    try{ if(ws) ws.close(); }catch(e){}
-    if(liveTimer) clearInterval(liveTimer);
-    async function getCHF(){
-      try{
-        let r = await fetch('https://api.frankfurter.app/latest?from=USD&to=CHF');
-        let j = await r.json();
-        return j.rates.CHF;
-      }catch(e){ return null; }
-    }
-    getCHF().then(p=>{ if(p) applyLivePrice(p, 80); });
-    liveTimer = setInterval(async()=>{ let p=await getCHF(); if(p) applyLivePrice(p, 80); }, 3000);
-  };
-
-  // إلا درتي Refresh و بقا خاوي، عاودو بعد 1.5 ثانية
+  // فاش كتحل الصفحة، تسنى شوية و شوف واش خاوي
   window.addEventListener('load', function(){
-    setTimeout(function(){
-      if(curPair==='USDCHF' && (!candles || !candles.length)) gen(true);
-    }, 1500);
+    setTimeout(tryAgain, 1200);
+    setTimeout(tryAgain, 3000);
+    setTimeout(tryAgain, 5000);
   });
-  console.log('USDCHF Frankfurter READY');
+
+  // و كل 3 ثواني، إلا كان خاوي و ما كيحملش، عاودو
+  setInterval(function(){
+    let loading = document.getElementById('loading');
+    let isLoading = loading && loading.style.display === 'block';
+    if(!isLoading && isEmpty()){
+      tryAgain();
+    }
+  }, 3000);
+
+  console.log('GUARD ONLY ON - ما كنبدل والو');
 })();
 </script>
 </body></html>
