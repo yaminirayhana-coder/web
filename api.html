@@ -5786,50 +5786,95 @@ function sendSettingsHelp(){
 @media (max-width:900px){
   #liveBtn{ display:none !important; }
 }
-:root {
-  --tv-bg: #131722;
-  --tv-panel: #1e222d;
-  --tv-border: #2a2e39;
-  --tv-text: #d1d4dc;
-  --tv-muted: #787b86;
-  --tv-blue: #2962ff;
+.fx-pos-gear-btn {
+  position: fixed;
+  z-index: 50;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 196, 81, 0.55);
+  background: rgba(24, 20, 12, 0.82);
+  backdrop-filter: blur(8px);
+  color: #f5c451;
+  font-size: 16px;
+  line-height: 1;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.fx-pos-gear-btn.is-visible {
+  display: flex;
 }
 
-body {
-  background: var(--tv-bg);
-  color: var(--tv-text);
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif;
+.fx-pos-gear-menu {
+  position: fixed;
+  z-index: 60;
+  width: 236px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 196, 81, 0.45);
+  background: rgba(20, 17, 10, 0.88);
+  backdrop-filter: blur(12px);
+  color: #f8fafc;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  font-family: system-ui, -apple-system, sans-serif;
+  touch-action: manipulation;
+}
+.fx-pos-gear-menu.is-open {
+  display: flex;
 }
 
-/* الإبقاء على شريط الأخبار العلوي كما هو، وتنسيق شريط الأدوات الرئيسي أسفله */
-.topbar, header, nav {
-  background: var(--tv-panel);
-  border-bottom: 1px solid var(--tv-border);
+.fx-pos-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
 }
-
-/* منع قص كلمة Search */
-input[type="search"], .search-input, #search {
-  min-width: 120px;
-  max-width: 190px;
-  padding-right: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.fx-pos-swatch {
+  height: 26px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.fx-pos-swatch[aria-pressed="true"] {
+  border-color: #f5c451;
+  transform: scale(1.05);
 }
 
-/* شريط أدوات الرسم الأيسر */
-.left-toolbar, .drawing-toolbar {
-  background: var(--tv-panel);
-  border-right: 1px solid var(--tv-border);
-  width: 48px;
+.fx-pos-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #e2e8f0;
+}
+.fx-pos-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: #f5c451;
 }
 
-/* الشريط السفلي */
-.bottom-bar, .replay-bar {
-  background: var(--tv-panel);
-  border-top: 1px solid var(--tv-border);
+.fx-pos-menu-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid rgba(245, 196, 81, 0.2);
+  padding-top: 8px;
+}
+.fx-pos-delete-btn {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  color: #fecaca;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
 </style>
 </body></html>
