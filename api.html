@@ -5818,7 +5818,6 @@ function sendSettingsHelp(){
   var menu=document.getElementById('posGearMenu');
   var colorsBox=document.getElementById('posGearColors');
   var shadeRange=document.getElementById('posShadeRange');
-  // FIX: Move gear button inside chartWrap, same position logic as old trash button
   try{ document.getElementById('chartWrap').appendChild(gearBtn); }catch(e){}
   var TP_COLORS=['#22c55e','#38bdf8','#facc15','#f59e0b','#a78bfa','#f472b6','#ffffff'];
   var SL_GRAY='#94a3b8';
@@ -5840,21 +5839,45 @@ function sendSettingsHelp(){
   });
   shadeRange.oninput=function(){posShade=parseInt(this.value,10);if(window.posRect){window.posRect._tpBase=posTP;window.posRect._shade=posShade;}if(window.requestDraw)window.requestDraw();};
 
-  function syncGear(){
+  function showGear(){
+    if(!window.posRect) return;
     try{
-      if(window.posSelected && window.posRect){
-        var cx=(idxToX(window.posRect.i1)+idxToX(window.posRect.i2))/2;
-        var isLong=window.posRect.kind==='long';
-        var y=isLong?priceToY(window.posRect.bottom)+26:priceToY(window.posRect.top)-26;
-        gearBtn.style.left=cx+'px'; gearBtn.style.top=y+'px';
-        gearBtn.classList.add('show');
-      }else{
-        gearBtn.classList.remove('show');
-        menu.classList.remove('open');
-      }
+      var cx=(idxToX(window.posRect.i1)+idxToX(window.posRect.i2))/2;
+      var isLong=window.posRect.kind==='long';
+      var y=isLong?priceToY(window.posRect.bottom)+26:priceToY(window.posRect.top)-26;
+      gearBtn.style.left=cx+'px'; gearBtn.style.top=y+'px';
+      gearBtn.classList.add('show');
+      window.posSelected=true;
     }catch(e){}
   }
-  setInterval(syncGear,300);
+  function hideGear(){ gearBtn.classList.remove('show'); menu.classList.remove('open'); window.posSelected=false; }
+
+  // FIX: Independent selection - we detect click on Position ourselves, we do NOT wait for old showPosTrash
+  var cv=document.getElementById('c');
+  if(cv){
+    var downX=0, downY=0, downTime=0;
+    cv.addEventListener('pointerdown',function(e){ downX=e.clientX; downY=e.clientY; downTime=Date.now(); },true);
+    cv.addEventListener('pointerup',function(e){
+      try{
+        if(Math.hypot(e.clientX-downX,e.clientY-downY)>6) return;
+        if(Date.now()-downTime>500) return;
+        if(e.target.closest && e.target.closest('#posGearBtn')) return;
+        var rect=cv.getBoundingClientRect();
+        var mx=e.clientX-rect.left, my=e.clientY-rect.top;
+        if(mx>=cv.clientWidth-48) return;
+        // Use original posHitTest - it also sets window.posRect to the clicked one
+        var hit=(typeof posHitTest==='function') ? posHitTest(mx,my) : null;
+        if(hit && window.posRect){
+          // Stop other tools (+, drawings) from stealing this click
+          e.stopPropagation();
+          showGear();
+        }else{
+          // Click outside Position = hide
+          if(!e.target.closest || !e.target.closest('#posGearMenu')) hideGear();
+        }
+      }catch(err){}
+    },true);
+  }
 
   gearBtn.onclick=function(e){e.stopPropagation();var r=gearBtn.getBoundingClientRect();menu.style.left=Math.max(10,Math.min(window.innerWidth-240,r.left-100))+'px';menu.style.top=Math.max(10,Math.min(window.innerHeight-220,r.bottom+8))+'px';menu.classList.toggle('open');};
   document.getElementById('posGearClose').onclick=function(e){e.stopPropagation();menu.classList.remove('open');};
@@ -5864,8 +5887,8 @@ function sendSettingsHelp(){
   window.drawPosRect=function(){
     if(!window.posRects)window.posRects=[];
     if(window.posRect && !window.posRects.includes(window.posRect))window.posRects.push(window.posRect);
-    var cv=document.getElementById('c'); if(!cv)return;
-    var ctx=cv.getContext('2d');
+    var cv2=document.getElementById('c'); if(!cv2)return;
+    var ctx=cv2.getContext('2d');
     for(var idx=0;idx<window.posRects.length;idx++){
       var r=window.posRects[idx];
       var x1=idxToX(r.i1),x2=idxToX(r.i2);
@@ -5888,9 +5911,9 @@ function sendSettingsHelp(){
         drawPosLabel(cx,yB+35,'1 : '+m.rr.toFixed(1)+'  RR','#0f172a');
       }
     }
-    syncGear();
+    if(window.posSelected && window.posRect) showGear();
   };
-  console.log('POS GEAR FINAL READY - English only');
+  console.log('POS GEAR FINAL READY - English only - Independent selection');
 })();
 </script>
 <!-- ===== END POS GEAR FINAL ===== -->
