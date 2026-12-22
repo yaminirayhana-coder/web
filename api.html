@@ -5807,169 +5807,87 @@ function sendSettingsHelp(){
 }
 </style>
 <style>
-#posGearBtn{position:absolute;z-index:50;width:36px;height:36px;border-radius:50%;background:#0f172a;border:2px solid #facc15;color:#fff;display:none;align-items:center;justify-content:center;transform:translate(-50%,-50%);padding:0;cursor:pointer;font-size:18px}
-#posGearBtn.show{display:flex}
-#posGearMenu{position:fixed;z-index:10001;background:rgba(190,140,50,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,210,100,.7);border-radius:14px;padding:10px;display:none;flex-direction:column;gap:8px;min-width:240px;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#posTrashBtn{display:none !important}
+#posGearBtn{position:absolute;z-index:9999;width:38px;height:38px;border-radius:50%;background:#0f172a;border:2px solid #facc15;color:#fff;display:none;align-items:center;justify-content:center;transform:translate(-50%,-50%);padding:0;cursor:pointer;font-size:19px}
+#posGearBtn.show{display:flex !important}
+#posGearMenu{position:fixed;z-index:10001;background:rgba(190,140,50,.35);backdrop-filter:blur(14px);border:1px solid rgba(255,210,100,.7);border-radius:14px;padding:10px;display:none;flex-direction:column;gap:8px;min-width:240px}
 #posGearMenu.open{display:flex}
-#posGearMenu .pgTitle{font-size:10px;font-weight:900;letter-spacing:1px;color:#ffe9a8;padding:2px 4px}
-#posGearMenu .pgColors{display:flex;flex-wrap:wrap;gap:6px}
-.pgColor{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+#posGearMenu .pgTitle{font-size:10px;font-weight:900;color:#ffe9a8}
+.pgColor{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid transparent;display:inline-block;margin:3px}
 .pgColor.sel{border-color:#fff;transform:scale(1.15)}
-#posAlphaWrap{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.3);border-radius:8px;padding:8px}
-#posAlphaSlider{-webkit-appearance:none;flex:1;height:6px;border-radius:99px;background:linear-gradient(90deg,#fff,#22c55e);outline:none}
-#posAlphaSlider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #facc15;cursor:grab}
-.pgBtn{width:100%;padding:10px;border-radius:8px;font-weight:800;border:none;cursor:pointer}
 </style>
-
-<button id="posGearBtn" onclick="togglePosGear(event)">⚙️</button>
+<button id="posGearBtn">⚙️</button>
 <div id="posGearMenu">
-  <div class="pgTitle" id="pgTitleColor">POSITION COLORS</div>
-  <div class="pgColors" id="pgColors"></div>
-  <div class="pgTitle" id="pgTitleAlpha">OPACITY / INTENSITY</div>
-  <div id="posAlphaWrap">
-    <span>◐</span>
-    <input type="range" id="posAlphaSlider" min="10" max="100" value="35" oninput="setPosAlpha(this.value)">
-    <span>●</span>
-  </div>
-  <div style="display:flex;gap:6px">
-    <button class="pgBtn" id="pgResetBtn" onclick="resetPosColors(event)" style="background:#334155;color:#fff;flex:1">Reset</button>
-    <button class="pgBtn" id="pgDeleteBtn" onclick="deletePosFromGear(event)" style="background:#ef4444;color:#fff;flex:1">🗑️ Delete Position</button>
-  </div>
+  <div class="pgTitle">POSITION COLORS</div>
+  <div id="pgColors"></div>
+  <div class="pgTitle">OPACITY / INTENSITY</div>
+  <input type="range" id="posAlphaSlider" min="10" max="100" value="35" style="width:100%">
+  <button id="pgDeleteBtn" onclick="deletePosFromGear(event)" style="background:#ef4444;color:#fff;padding:10px;border-radius:8px;font-weight:800;border:none">🗑️ Delete Position</button>
+  <button onclick="closePosGear()" style="background:#334155;color:#fff;padding:10px;border-radius:8px;font-weight:800;border:none">Close</button>
 </div>
-
 <script>
 (function(){
-  // ===== ENGLISH IS DEFAULT LANGUAGE =====
-  var PG_LANG = {
-    en:{color:'POSITION COLORS', alpha:'OPACITY / INTENSITY', reset:'Reset', del:'🗑️ Delete Position'},
-    fr:{color:'COULEURS DE POSITION', alpha:'OPACITÉ / INTENSITÉ', reset:'Réinitialiser', del:'🗑️ Supprimer la position'},
-    es:{color:'COLORES DE POSICIÓN', alpha:'OPACIDAD / INTENSIDAD', reset:'Restablecer', del:'🗑️ Eliminar posición'},
-    ar:{color:'ألوان الصفقة', alpha:'الشفافية / القوة', reset:'إعادة', del:'🗑️ مسح الصفقة'}
-  };
-  function pgT(k){
-    var l='en'; try{ l=localStorage.getItem('fx_lang')||'en'; }catch(e){}
-    var d=PG_LANG[l]||PG_LANG.en;
-    return d[k]||PG_LANG.en[k];
-  }
-  function pgApplyLang(){
-    var c=document.getElementById('pgTitleColor'); if(c) c.innerText=pgT('color');
-    var a=document.getElementById('pgTitleAlpha'); if(a) a.innerText=pgT('alpha');
-    var r=document.getElementById('pgResetBtn'); if(r) r.innerText=pgT('reset');
-    var d=document.getElementById('pgDeleteBtn'); if(d) d.innerText=pgT('del');
-  }
-
-  // TP color -> SL is ALWAYS gray, paired
-  var PG_PAIRS=[
-    {tp:'#22c55e', name:'Green'},
-    {tp:'#38bdf8', name:'Blue'},
-    {tp:'#facc15', name:'Yellow'},
-    {tp:'#a78bfa', name:'Purple'},
-    {tp:'#f472b6', name:'Pink'},
-    {tp:'#f97316', name:'Orange'},
-    {tp:'#2dd4bf', name:'Teal'},
-    {tp:'#ffffff', name:'White'}
-  ];
+  // حيد الكود القديم ديال ⚙️ إلا كان باقي
   window.posStyle = window.posStyle || {tp:'#22c55e', sl:'#94a3b8', alpha:0.35};
-  try{ var s=JSON.parse(localStorage.getItem('fx_pos_style')||'null'); if(s) window.posStyle=s; }catch(e){}
-
-  function savePosStyle(){ try{ localStorage.setItem('fx_pos_style', JSON.stringify(window.posStyle)); }catch(e){} }
-
-  function renderPgColors(){
-    var box=document.getElementById('pgColors'); if(!box) return;
+  var PAIRS=[['#22c55e','Green'],['#38bdf8','Blue'],['#facc15','Yellow'],['#a78bfa','Purple'],['#f472b6','Pink'],['#f97316','Orange'],['#2dd4bf','Teal'],['#ffffff','White']];
+  var gear=document.getElementById('posGearBtn');
+  var menu=document.getElementById('posGearMenu');
+  var box=document.getElementById('pgColors');
+  function render(){
     box.innerHTML='';
-    PG_PAIRS.forEach(function(p){
-      var d=document.createElement('div');
-      d.className='pgColor'+(window.posStyle.tp===p.tp?' sel':'');
-      d.style.background=p.tp;
-      d.title=p.name+' TP / Gray SL';
-      d.onclick=function(e){ e.stopPropagation(); window.posStyle.tp=p.tp; window.posStyle.sl='#94a3b8'; savePosStyle(); renderPgColors(); requestDraw(); };
+    PAIRS.forEach(function(p){
+      var d=document.createElement('div'); d.className='pgColor'+(window.posStyle.tp===p[0]?' sel':''); d.style.background=p[0];
+      d.onclick=function(e){ e.stopPropagation(); window.posStyle.tp=p[0]; window.posStyle.sl='#94a3b8'; try{localStorage.setItem('fx_pos_style',JSON.stringify(window.posStyle))}catch(e){} requestDraw(); render(); };
       box.appendChild(d);
     });
   }
-  window.setPosAlpha=function(v){
-    window.posStyle.alpha=parseInt(v)/100;
-    savePosStyle(); requestDraw();
-  };
-  window.resetPosColors=function(e){ if(e) e.stopPropagation(); window.posStyle={tp:'#22c55e', sl:'#94a3b8', alpha:0.35}; document.getElementById('posAlphaSlider').value=35; savePosStyle(); renderPgColors(); requestDraw(); };
-  window.deletePosFromGear=function(e){
-    if(e){ e.stopPropagation(); e.preventDefault(); }
-    closePosGear();
-    // Use existing delete logic, but English message
-    if(typeof deletePosFromTrash==='function') deletePosFromTrash(e);
-    else { if(typeof dir!=='undefined') dir=0; if(typeof clearPosRect==='function') clearPosRect(); requestDraw(); }
-  };
+  render();
+  document.getElementById('posAlphaSlider').oninput=function(){ window.posStyle.alpha=this.value/100; requestDraw(); };
+  window.closePosGear=function(){ menu.classList.remove('open'); };
+  window.deletePosFromGear=function(e){ if(e) e.stopPropagation(); closePosGear(); if(typeof deletePosFromTrash==='function') deletePosFromTrash(e); };
+  gear.onclick=function(e){ e.stopPropagation(); e.preventDefault(); var r=gear.getBoundingClientRect(); menu.style.left=Math.max(8,Math.min(window.innerWidth-250,r.left-100))+'px'; menu.style.top=Math.min(window.innerHeight-200,r.top+42)+'px'; menu.classList.toggle('open'); };
+  document.addEventListener('click',function(e){ if(!e.target.closest('#posGearMenu') && !e.target.closest('#posGearBtn')) menu.classList.remove('open'); });
 
-  // Gear button - same place as old trash
-  window.togglePosGear=function(e){
-    if(e){ e.stopPropagation(); e.preventDefault(); }
-    var m=document.getElementById('posGearMenu');
-    var btn=document.getElementById('posGearBtn');
-    if(!m) return;
-    var isOpen=m.classList.contains('open');
-    if(isOpen){ m.classList.remove('open'); return; }
-    pgApplyLang(); renderPgColors();
-    var r=btn.getBoundingClientRect();
-    m.style.left=Math.max(8, Math.min(window.innerWidth-250, r.left-100))+'px';
-    m.style.top=Math.min(window.innerHeight-220, r.top+42)+'px';
-    m.classList.add('open');
-  };
-  window.closePosGear=function(){ var m=document.getElementById('posGearMenu'); if(m) m.classList.remove('open'); };
-  document.addEventListener('click', function(e){
-    var m=document.getElementById('posGearMenu');
-    if(m && !e.target.closest('#posGearMenu') && !e.target.closest('#posGearBtn')) m.classList.remove('open');
-  });
+  // هادي هي اللي كتخلي ⚙️ يطلع وخا الكود القديم يعاود يرسم
+  // كل 300ms كنقلبو على posRect و كنحطو ⚙️ فبلاصة 🗑️ القديمة
+  setInterval(function(){
+    var trash=document.getElementById('posTrashBtn'); if(trash) trash.style.display='none';
+    try{
+      if(!window.posRect || posRect.closed){ gear.classList.remove('show'); return; }
+      // إلا الكليان برك على المربع، posSelected = true
+      if(!window.posSelected) return;
+      var cx=(idxToX(posRect.i1)+idxToX(posRect.i2))/2;
+      var y=(posRect.kind==='long'?(priceToY(posRect.bottom)+26):(priceToY(posRect.top)-26));
+      gear.style.left=cx+'px'; gear.style.top=y+'px';
+      gear.classList.add('show');
+    }catch(e){}
+  },300);
 
-  // Override drawPosRect to use custom colors + alpha - LIVE, not just drawing
-  var _oldDrawPos = window.drawPosRect;
-  window.drawPosRect = function(){
-    if(!window.posRect){ var g=document.getElementById('posGearBtn'); if(g) g.classList.remove('show'); if(_oldDrawPos) return _oldDrawPos(); return; }
-    // Draw with custom style
-    var cv=document.getElementById('c'); if(!cv) return;
-    var ctx=cv.getContext('2d');
-    var st=window.posStyle;
-    function hexA(hex,a){
-      var h=hex.replace('#',''); var r=parseInt(h.substring(0,2),16), g=parseInt(h.substring(2,4),16), b=parseInt(h.substring(4,6),16);
-      return 'rgba('+r+','+g+','+b+','+a+')';
-    }
-    // Save old, draw manually with new colors
-    var x1=idxToX(posRect.i1), x2=idxToX(posRect.i2);
-    var yT=priceToY(posRect.top), yB=priceToY(posRect.bottom), yE=priceToY(posRect.entry);
-    var isLong=posRect.kind==='long';
-    var g1,g2,r1,r2;
-    if(isLong){ g1=yT; g2=yE; r1=yE; r2=yB; } else { r1=yT; r2=yE; g1=yE; g2=yB; }
-    ctx.save();
-    if(posRect.closed) ctx.globalAlpha=0.55;
-    ctx.fillStyle=hexA(st.tp, st.alpha); ctx.fillRect(x1, Math.min(g1,g2), x2-x1, Math.abs(g2-g1));
-    ctx.fillStyle=hexA(st.sl, st.alpha); ctx.fillRect(x1, Math.min(r1,r2), x2-x1, Math.abs(r2-r1));
-    ctx.fillStyle='#fff'; ctx.fillRect(x1, yE-0.5, x2-x1, 1);
-    ctx.restore();
-    // Labels - same as before
-    var m=getPosMoney(), cx=(x1+x2)/2;
-    if(isLong){ drawPosLabel(cx,yT-15,fmtMoney(m.reward),'#15803d'); drawPosLabel(cx,yB+15,fmtMoney(-m.risk),'#64748b'); }
-    else { drawPosLabel(cx,yT-15,fmtMoney(-m.risk),'#64748b'); drawPosLabel(cx,yB+15,fmtMoney(m.reward),'#15803d'); }
-    drawPosLabel(cx,yB+35,'1 : '+m.rr.toFixed(1)+'  RR','#0f172a');
-    // Gear button - SAME place as old trash
-    var gear=document.getElementById('posGearBtn');
-    var trash=document.getElementById('posTrashBtn');
-    if(trash) trash.style.display='none'; // Hide old trash, gear replaces it
-    if(gear){
-      if(posSelected && posRect && !posRect.closed){
-        gear.classList.add('show');
-        gear.style.left=cx+'px';
-        gear.style.top=(isLong?(yB+26):(yT-26))+'px';
-      } else gear.classList.remove('show');
-    }
-  };
-
-  // English errors - override alerts for position
-  var _oldBuy = window.buy;
-  window.buy=function(){ if(typeof dir!=='undefined' && dir!==0){ alert('Close the current position first'); return; } return _oldBuy(); };
-  var _oldSell = window.sell;
-  window.sell=function(){ if(typeof dir!=='undefined' && dir!==0){ alert('Close the current position first'); return; } return _oldSell(); };
-
-  renderPgColors(); pgApplyLang();
-  var sl=document.getElementById('posAlphaSlider'); if(sl) sl.value=Math.round(window.posStyle.alpha*100);
-  console.log('POS GEAR READY - English Default');
+  // الألوان - كنعاودو نغطيو drawPosRect كل 1 ثانية باش ما يمسحوش لينا
+  var _origDraw = window.drawPosRect;
+  function patchDraw(){
+    var old = window.drawPosRect;
+    window.drawPosRect = function(){
+      old();
+      // من بعد ما يرسم القديم، نعاودو نرسمو بالألوان ديالنا فوق منو
+      try{
+        if(!posRect) return;
+        var cv=document.getElementById('c'); var ctx=cv.getContext('2d');
+        function hexA(hex,a){ var h=hex.replace('#',''); return 'rgba('+parseInt(h.substring(0,2),16)+','+parseInt(h.substring(2,4),16)+','+parseInt(h.substring(4,6),16)+','+a+')'; }
+        var x1=idxToX(posRect.i1), x2=idxToX(posRect.i2);
+        var yT=priceToY(posRect.top), yB=priceToY(posRect.bottom), yE=priceToY(posRect.entry);
+        var isLong=posRect.kind==='long';
+        var g1,g2,r1,r2; if(isLong){g1=yT;g2=yE;r1=yE;r2=yB;} else {r1=yT;r2=yE;g1=yE;g2=yB;}
+        ctx.save();
+        ctx.fillStyle=hexA(window.posStyle.tp, window.posStyle.alpha); ctx.fillRect(x1,Math.min(g1,g2),x2-x1,Math.abs(g2-g1));
+        ctx.fillStyle=hexA(window.posStyle.sl, window.posStyle.alpha); ctx.fillRect(x1,Math.min(r1,r2),x2-x1,Math.abs(r2-r1));
+        ctx.restore();
+      }catch(e){}
+    };
+  }
+  patchDraw();
+  setInterval(patchDraw,1000);
+  console.log('POS GEAR V2 READY');
 })();
 </script>
 </body></html>
