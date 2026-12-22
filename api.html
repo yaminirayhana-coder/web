@@ -5839,54 +5839,23 @@ function sendSettingsHelp(){
   });
   shadeRange.oninput=function(){posShade=parseInt(this.value,10);if(window.posRect){window.posRect._tpBase=posTP;window.posRect._shade=posShade;}if(window.requestDraw)window.requestDraw();};
 
-  function showGear(){
-    if(!window.posRect) return;
+  // NEW: Gear is ALWAYS visible when a Position exists. No need to click box to select.
+  function syncGear(){
     try{
-      var cx=(idxToX(window.posRect.i1)+idxToX(window.posRect.i2))/2;
-      var isLong=window.posRect.kind==='long';
-      var y=isLong?priceToY(window.posRect.bottom)+26:priceToY(window.posRect.top)-26;
-      gearBtn.style.left=cx+'px'; gearBtn.style.top=y+'px';
-      gearBtn.classList.add('show');
-      window.posSelected=true;
+      if(window.posRect && !window.posRect.closed){
+        var cx=(idxToX(window.posRect.i1)+idxToX(window.posRect.i2))/2;
+        var isLong=window.posRect.kind==='long';
+        var y=isLong?priceToY(window.posRect.bottom)+26:priceToY(window.posRect.top)-26;
+        gearBtn.style.left=cx+'px'; gearBtn.style.top=y+'px';
+        gearBtn.classList.add('show');
+        window.posSelected=true;
+      }else{
+        gearBtn.classList.remove('show');
+        menu.classList.remove('open');
+      }
     }catch(e){}
   }
-  function hideGear(){ gearBtn.classList.remove('show'); menu.classList.remove('open'); window.posSelected=false; }
-
-  // FIX: Turn OFF + tool and any draw tool when clicking on Position, so click reaches Position
-  var cv=document.getElementById('c');
-  if(cv){
-    var downX=0, downY=0, downTime=0;
-    cv.addEventListener('pointerdown',function(e){
-      downX=e.clientX; downY=e.clientY; downTime=Date.now();
-      try{
-        var rect=cv.getBoundingClientRect();
-        var mx=e.clientX-rect.left, my=e.clientY-rect.top;
-        if(mx>=cv.clientWidth-48) return;
-        var hit0=(typeof posHitTest==='function') ? posHitTest(mx,my) : null;
-        if(hit0 && window.posRect){
-          // Turn OFF + Crosshair
-          try{ if(window.setCross) window.setCross(false); }catch(err){}
-          try{ var pb=document.getElementById('btn-plus'); if(pb) pb.classList.remove('active'); }catch(err){}
-          // Turn OFF draw tool
-          try{ if(window.setTool) window.setTool(null); }catch(err){}
-          try{ window.drawTool=null; window.drawCurrent=null; }catch(err){}
-          e.stopPropagation();
-        }
-      }catch(err){}
-    },true);
-    cv.addEventListener('pointerup',function(e){
-      try{
-        if(Math.hypot(e.clientX-downX,e.clientY-downY)>6) return;
-        if(Date.now()-downTime>500) return;
-        var rect2=cv.getBoundingClientRect();
-        var mx2=e.clientX-rect2.left, my2=e.clientY-rect2.top;
-        if(mx2>=cv.clientWidth-48) return;
-        var hit=(typeof posHitTest==='function') ? posHitTest(mx2,my2) : null;
-        if(hit && window.posRect){ e.stopPropagation(); showGear(); }
-        else{ if(!e.target.closest || !e.target.closest('#posGearMenu')) hideGear(); }
-      }catch(err){}
-    },true);
-  }
+  setInterval(syncGear,200);
 
   gearBtn.onclick=function(e){e.stopPropagation();var r=gearBtn.getBoundingClientRect();menu.style.left=Math.max(10,Math.min(window.innerWidth-240,r.left-100))+'px';menu.style.top=Math.max(10,Math.min(window.innerHeight-220,r.bottom+8))+'px';menu.classList.toggle('open');};
   document.getElementById('posGearClose').onclick=function(e){e.stopPropagation();menu.classList.remove('open');};
@@ -5920,9 +5889,9 @@ function sendSettingsHelp(){
         drawPosLabel(cx,yB+35,'1 : '+m.rr.toFixed(1)+'  RR','#0f172a');
       }
     }
-    if(window.posSelected && window.posRect) showGear();
+    syncGear();
   };
-  console.log('POS GEAR FINAL READY - English only - Plus OFF on Position click');
+  console.log('POS GEAR FINAL READY - English only - Always visible');
 })();
 </script>
 <!-- ===== END POS GEAR FINAL ===== -->
