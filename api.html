@@ -5787,7 +5787,7 @@ function sendSettingsHelp(){
   #liveBtn{ display:none !important; }
 }
 </style>
-<!-- ===== POS GEAR CLICK ONLY - ONE BOX ===== -->
+<!-- ===== POS GEAR CLICK OWN - NO posSelected ===== -->
 <style>
 #posGearSimple{position:fixed;z-index:100000;width:22px;height:22px;border-radius:50%;background:#0f172a;border:1.5px solid #e8c97a;color:#e8c97a;display:none;align-items:center;justify-content:center;font-size:11px;cursor:pointer;padding:0;transform:translate(-50%,-50%)}
 #posGearSimple.show{display:flex}
@@ -5811,6 +5811,7 @@ function sendSettingsHelp(){
 (function(){
   window.posTPColor = window.posTPColor || '#22c55e';
   window.posShade = window.posShade || 50;
+  window._gearRect = null;
   var btn=document.getElementById('posGearSimple');
   var menu=document.getElementById('posGearMenu2');
   var colorsBox=document.getElementById('posGearColors2');
@@ -5824,23 +5825,37 @@ function sendSettingsHelp(){
   }
   TP.forEach(function(c){
     var d=document.createElement('div'); d.className='posColorDot2'+(c===window.posTPColor?' sel':''); d.style.background=c;
-    d.onclick=function(e){e.stopPropagation();window.posTPColor=c;colorsBox.querySelectorAll('.posColorDot2').forEach(function(x){x.classList.remove('sel')});d.classList.add('sel');try{ if(typeof posRect!=='undefined' && posRect){posRect._tpBase=c; posRect._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
+    d.onclick=function(e){e.stopPropagation();window.posTPColor=c;colorsBox.querySelectorAll('.posColorDot2').forEach(function(x){x.classList.remove('sel')});d.classList.add('sel');try{ var r=window._gearRect; if(r){r._tpBase=c; r._shade=window.posShade;} }catch(err){} if(window.requestDraw)window.requestDraw();};
     colorsBox.appendChild(d);
   });
   shade.value=window.posShade;
-  shade.oninput=function(){window.posShade=parseInt(this.value,10);try{ if(typeof posRect!=='undefined' && posRect){posRect._tpBase=window.posTPColor; posRect._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
+  shade.oninput=function(){window.posShade=parseInt(this.value,10);try{ var r=window._gearRect; if(r){r._tpBase=window.posTPColor; r._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
   btn.onclick=function(e){e.stopPropagation();var r=btn.getBoundingClientRect();menu.style.left=Math.max(10,Math.min(window.innerWidth-240,r.left-100))+'px';menu.style.top=Math.max(10,Math.min(window.innerHeight-220,r.bottom+8))+'px';menu.classList.toggle('open');};
   document.getElementById('posGearClose2').onclick=function(e){e.stopPropagation();menu.classList.remove('open');};
-  document.getElementById('posGearDel2').onclick=function(e){e.stopPropagation();menu.classList.remove('open');if(typeof deletePosFromTrash==='function')deletePosFromTrash(e);};
-  // CLICK ONLY: gear shows ONLY when you click a box (posSelected=true). No box clicked = no gear, no covering price scale.
+  document.getElementById('posGearDel2').onclick=function(e){
+    e.stopPropagation(); menu.classList.remove('open');
+    try{
+      var r=window._gearRect;
+      if(r){
+        // Delete ONLY this box
+        try{ if(typeof posRects!=='undefined' && posRects) posRects = posRects.filter(function(x){return x!==r;}); }catch(err){}
+        try{ if(window.posRects) window.posRects = window.posRects.filter(function(x){return x!==r;}); }catch(err){}
+        try{ if(typeof posRect!=='undefined' && posRect===r) posRect=null; }catch(err){}
+        if(window.posRects) window.posRects = window.posRects.filter(function(x){return x!==r;});
+      }
+      window._gearRect=null;
+      btn.classList.remove('show');
+      if(typeof hidePosTrash==='function') hidePosTrash();
+    }catch(err){}
+    if(window.requestDraw)window.requestDraw();
+  };
   function syncGear(){
     try{
-      var curRect=null; try{curRect=posRect;}catch(e){curRect=null;}
-      var sel=false; try{sel=posSelected;}catch(e){sel=false;}
-      if(curRect && !curRect.closed && sel){
+      var r=window._gearRect;
+      if(r && !r.closed){
         var cv=document.getElementById('c'); var rect=cv.getBoundingClientRect();
-        var cx=(idxToX(curRect.i1)+idxToX(curRect.i2))/2;
-        var yTop=priceToY(curRect.top);
+        var cx=(idxToX(r.i1)+idxToX(r.i2))/2;
+        var yTop=priceToY(r.top);
         btn.style.left=(rect.left+cx)+'px';
         btn.style.top=(rect.top+yTop-16)+'px';
         btn.classList.add('show');
@@ -5851,11 +5866,42 @@ function sendSettingsHelp(){
     }catch(e){ btn.classList.remove('show'); }
   }
   setInterval(syncGear,200);
-  // Click outside box = hide gear. Click on box = existing code toggles posSelected, syncGear will show it.
-  document.addEventListener('click',function(e){
-    if(e.target.closest('#posGearSimple')||e.target.closest('#posGearMenu2')) return;
-    // Do NOT hide here - let the canvas mouseup handle posSelected. Only close menu if gear is open and click is far.
-  });
+  // OWN CLICK: we detect click on box ourselves, we do NOT wait for posSelected
+  var _downX=0,_downY=0,_downT=0;
+  var cv=document.getElementById('c');
+  if(cv){
+    cv.addEventListener('pointerdown',function(e){ _downX=e.clientX; _downY=e.clientY; _downT=Date.now(); },true);
+    cv.addEventListener('pointerup',function(e){
+      if(e.target.closest && e.target.closest('#posGearSimple')) return;
+      // If you dragged far, it was a drag, not a click - do not show gear
+      if(Math.hypot(e.clientX-_downX,e.clientY-_downY)>8) return;
+      if(Date.now()-_downT>600) return;
+      var r=cv.getBoundingClientRect(); var mx=e.clientX-r.left, my=e.clientY-r.top;
+      if(mx>=cv.clientWidth-48) { window._gearRect=null; return; }
+      try{
+        var hit=null;
+        if(typeof posHitTest==='function') hit=posHitTest(mx,my);
+        if(hit){
+          // posHitTest in your file sets posRect to the clicked box. Use it.
+          var cur=null; try{cur=posRect;}catch(err){cur=null;}
+          if(!cur && window.posRects && window.posRects.length) cur=window.posRects[window.posRects.length-1];
+          window._gearRect=cur;
+          // If posHitTest did not set posRect, find box manually from posRects
+          if(!window._gearRect && typeof posRects!=='undefined' && posRects){
+            for(var k=posRects.length-1;k>=0;k--){
+              var rr=posRects[k]; var x1=idxToX(rr.i1),x2=idxToX(rr.i2),yT=priceToY(rr.top),yB=priceToY(rr.bottom);
+              if(mx>=x1-6 && mx<=x2+6 && my>=Math.min(yT,yB)-8 && my<=Math.max(yT,yB)+8){ window._gearRect=rr; break; }
+            }
+          }
+          syncGear();
+        }else{
+          // Clicked outside any box -> hide gear
+          if(!e.target.closest('#posGearMenu2')) window._gearRect=null;
+          syncGear();
+        }
+      }catch(err){}
+    },true);
+  }
   window.drawPosRect=function(){
     if(!window.posRects) window.posRects=[];
     var curRect=null; try{curRect=posRect;}catch(e){curRect=null;}
@@ -5864,7 +5910,7 @@ function sendSettingsHelp(){
     var all=[];
     try{ if(typeof posRects!=='undefined' && posRects) all=posRects; else all=window.posRects; }catch(e){ all=window.posRects; }
     window.posRects.forEach(function(r){ if(!all.includes(r)) all.push(r); });
-    var cv=document.getElementById('c'); if(!cv) return; var ctx=cv.getContext('2d');
+    var cv2=document.getElementById('c'); if(!cv2) return; var ctx=cv2.getContext('2d');
     for(var i=0;i<all.length;i++){
       var r=all[i];
       var x1=idxToX(r.i1),x2=idxToX(r.i2),yT=priceToY(r.top),yB=priceToY(r.bottom),yE=priceToY(r.entry);
@@ -5885,8 +5931,8 @@ function sendSettingsHelp(){
     }
     syncGear();
   };
-  console.log('POS GEAR CLICK ONLY READY');
+  console.log('POS GEAR CLICK OWN READY');
 })();
 </script>
-<!-- ===== END POS GEAR CLICK ONLY ===== -->
+<!-- ===== END POS GEAR CLICK OWN ===== -->
 </body></html>
