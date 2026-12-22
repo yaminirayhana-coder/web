@@ -5787,22 +5787,21 @@ function sendSettingsHelp(){
   #liveBtn{ display:none !important; }
 }
 </style>
-<!-- ===== POS GEAR - FIXED V2 ===== -->
+<!-- ===== POS GEAR V3 - SIMPLE ===== -->
 <style>
-#posGearBtn{position:absolute;z-index:60;width:36px;height:36px;border-radius:50%;background:#0f172a;border:2px solid #e8c97a;color:#e8c97a;display:none;align-items:center;justify-content:center;transform:translate(-50%,-50%);padding:0;cursor:pointer;font-size:19px}
-#posGearBtn.show{display:flex}
+#posGearBtn{position:absolute;z-index:9999;width:38px;height:38px;border-radius:50%;background:#0f172a;border:2px solid #e8c97a;color:#e8c97a;display:none;align-items:center;justify-content:center;transform:translate(-50%,-50%);padding:0;cursor:pointer;font-size:19px}
+#posGearBtn.show{display:flex !important}
 #posGearMenu{position:fixed;z-index:100000;display:none;flex-direction:column;gap:8px;background:rgba(190,140,50,0.35);backdrop-filter:blur(14px);border:1px solid rgba(255,210,100,0.7);border-radius:14px;padding:10px;min-width:220px}
 #posGearMenu.open{display:flex}
-#posGearMenu .pgTitle{font-size:10px;font-weight:900;letter-spacing:1px;color:#ffe9a8}
+#posGearMenu .pgTitle{font-size:10px;font-weight:900;color:#ffe9a8}
 #posGearColors{display:flex;flex-wrap:wrap;gap:6px}
 .posColorDot{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent}
-.posColorDot.sel{border-color:#fff;transform:scale(1.15)}
+.posColorDot.sel{border-color:#fff}
 #posShadeRange{flex:1;-webkit-appearance:none;height:6px;border-radius:99px;background:linear-gradient(90deg,#000,#fff);outline:none}
 #posShadeRange::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #e8c97a;cursor:pointer}
-.posGearBtnRow{width:100%;background:rgba(255,255,255,.08);color:#fff;border:none;border-radius:8px;padding:9px;font-weight:700;cursor:pointer;text-align:center}
+.posGearBtnRow{width:100%;background:rgba(255,255,255,.08);color:#fff;border:none;border-radius:8px;padding:9px;font-weight:700;cursor:pointer}
 .posGearBtnRow.del{background:#ef4444}
 </style>
-
 <button id="posGearBtn" type="button">⚙️</button>
 <div id="posGearMenu">
   <div class="pgTitle">COLORS</div>
@@ -5812,139 +5811,104 @@ function sendSettingsHelp(){
   <button class="posGearBtnRow del" id="posGearDel">🗑️ Delete Position</button>
   <button class="posGearBtnRow" id="posGearClose">✕ Close</button>
 </div>
-
 <script>
 (function(){
-  var TP_COLORS = ['#22c55e','#38bdf8','#facc15','#f59e0b','#a78bfa','#f472b6','#ffffff'];
-  var SL_GRAY = '#94a3b8';
-  var posTP = '#22c55e';
-  var posShade = 50;
   var gearBtn = document.getElementById('posGearBtn');
   var menu = document.getElementById('posGearMenu');
   var colorsBox = document.getElementById('posGearColors');
   var shadeRange = document.getElementById('posShadeRange');
+  var TP_COLORS = ['#22c55e','#38bdf8','#facc15','#f59e0b','#a78bfa','#f472b6','#ffffff'];
+  var SL_GRAY = '#94a3b8';
+  var posTP = '#22c55e', posShade = 50;
 
-  function shadeColor(hex, percent){
+  function shade(hex, p){
     try{
-      var n = parseInt(hex.slice(1), 16);
-      var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-      if(percent < 50){ var f = percent / 50; r = Math.round(r*f); g = Math.round(g*f); b = Math.round(b*f); }
-      else { var k = (percent - 50) / 50; r = Math.round(r + (255-r)*k); g = Math.round(g + (255-g)*k); b = Math.round(b + (255-b)*k); }
-      return '#' + ((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+      var n = parseInt(hex.slice(1),16);
+      var r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+      if(p<50){ var f=p/50; r=Math.round(r*f); g=Math.round(g*f); b=Math.round(b*f); }
+      else { var k=(p-50)/50; r=Math.round(r+(255-r)*k); g=Math.round(g+(255-g)*k); b=Math.round(b+(255-b)*k); }
+      return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
     }catch(e){ return hex; }
   }
-
-  // Build dots
   TP_COLORS.forEach(function(c){
-    var d = document.createElement('div');
-    d.className = 'posColorDot' + (c===posTP?' sel':'');
-    d.style.background = c;
-    d.onclick = function(e){
-      e.stopPropagation();
-      posTP = c;
-      colorsBox.querySelectorAll('.posColorDot').forEach(function(x){ x.classList.remove('sel'); });
-      d.classList.add('sel');
-      if(window.posRect){ window.posRect._tpBase = posTP; window.posRect._shade = posShade; }
-      if(window.requestDraw) window.requestDraw();
-    };
+    var d=document.createElement('div');
+    d.className='posColorDot'+(c===posTP?' sel':''); d.style.background=c;
+    d.onclick=function(e){ e.stopPropagation(); posTP=c; colorsBox.querySelectorAll('.posColorDot').forEach(function(x){x.classList.remove('sel')}); d.classList.add('sel'); if(window.posRect){ window.posRect._tpBase=posTP; window.posRect._shade=posShade; } if(window.requestDraw) window.requestDraw(); };
     colorsBox.appendChild(d);
   });
-  shadeRange.oninput = function(){
-    posShade = parseInt(this.value,10);
-    if(window.posRect){ window.posRect._tpBase = posTP; window.posRect._shade = posShade; }
-    if(window.requestDraw) window.requestDraw();
-  };
+  shadeRange.oninput=function(){ posShade=parseInt(this.value,10); if(window.posRect){ window.posRect._tpBase=posTP; window.posRect._shade=posShade; } if(window.requestDraw) window.requestDraw(); };
 
-  // Hide old trash forever
-  var oldTrash = document.getElementById('posTrashBtn');
-  if(oldTrash) oldTrash.style.display = 'none';
+  // Hide old trash - by CSS class, not inline display
+  var oldTrash=document.getElementById('posTrashBtn');
+  if(oldTrash){ oldTrash.classList.remove('show'); oldTrash.style.display='none'; }
 
-  // --- KEY FIX: use original show/hide, do NOT block clicks ---
-  var _origShow = window.showPosTrash;
-  var _origHide = window.hidePosTrash;
-  window.showPosTrash = function(){
-    if(_origShow) _origShow();
+  function showGear(){
     if(!window.posRect) return;
     try{
-      var cx = (idxToX(window.posRect.i1) + idxToX(window.posRect.i2)) / 2;
-      var isLong = window.posRect.kind === 'long';
-      var y = isLong ? priceToY(window.posRect.bottom) + 26 : priceToY(window.posRect.top) - 26;
-      gearBtn.style.left = cx + 'px';
-      gearBtn.style.top = y + 'px';
+      var cx=(idxToX(window.posRect.i1)+idxToX(window.posRect.i2))/2;
+      var isLong=window.posRect.kind==='long';
+      var y=isLong?priceToY(window.posRect.bottom)+26:priceToY(window.posRect.top)-26;
+      gearBtn.style.left=cx+'px'; gearBtn.style.top=y+'px';
       gearBtn.classList.add('show');
+      window.posSelected=true;
     }catch(e){}
-  };
-  window.hidePosTrash = function(){
-    if(_origHide) _origHide();
-    gearBtn.classList.remove('show');
-    menu.classList.remove('open');
-  };
+  }
+  function hideGear(){ gearBtn.classList.remove('show'); menu.classList.remove('open'); window.posSelected=false; }
 
-  gearBtn.onclick = function(e){
-    e.stopPropagation();
-    var r = gearBtn.getBoundingClientRect();
-    menu.style.left = Math.max(10, Math.min(window.innerWidth - 240, r.left - 100)) + 'px';
-    menu.style.top = Math.max(10, Math.min(window.innerHeight - 220, r.bottom + 8)) + 'px';
-    menu.classList.toggle('open');
-  };
-  document.getElementById('posGearClose').onclick = function(e){ e.stopPropagation(); menu.classList.remove('open'); };
-  document.getElementById('posGearDel').onclick = function(e){
-    e.stopPropagation();
-    menu.classList.remove('open');
-    if(typeof deletePosFromTrash === 'function') deletePosFromTrash(e);
-  };
+  // --- THIS IS THE FIX: we listen ourselves, we do NOT wait for old showPosTrash ---
+  var cv=document.getElementById('c');
+  if(cv){
+    cv.addEventListener('mouseup', function(e){
+      // wait a bit so original code finishes
+      setTimeout(function(){
+        try{
+          var rect=cv.getBoundingClientRect();
+          var mx=e.clientX-rect.left, my=e.clientY-rect.top;
+          if(!window.posRect) return;
+          // Check if click is inside posRect - simple check, no posHitTest needed
+          var x1=idxToX(window.posRect.i1), x2=idxToX(window.posRect.i2);
+          var yT=priceToY(window.posRect.top), yB=priceToY(window.posRect.bottom);
+          var inside = mx>=Math.min(x1,x2)-10 && mx<=Math.max(x1,x2)+10 && my>=Math.min(yT,yB)-10 && my<=Math.max(yT,yB)+10;
+          if(inside){ showGear(); } else { hideGear(); }
+        }catch(err){}
+      }, 30);
+    }, true);
+  }
 
-  // Click outside menu = close menu only, do NOT hide gear here - original code hides gear
-  document.addEventListener('click', function(e){
-    if(e.target.closest('#posGearMenu') || e.target.closest('#posGearBtn')) return;
-    menu.classList.remove('open');
-  });
+  gearBtn.onclick=function(e){ e.stopPropagation(); var r=gearBtn.getBoundingClientRect(); menu.style.left=Math.max(10,Math.min(window.innerWidth-240,r.left-100))+'px'; menu.style.top=Math.max(10,Math.min(window.innerHeight-220,r.bottom+8))+'px'; menu.classList.toggle('open'); };
+  document.getElementById('posGearClose').onclick=function(e){ e.stopPropagation(); menu.classList.remove('open'); };
+  document.getElementById('posGearDel').onclick=function(e){ e.stopPropagation(); menu.classList.remove('open'); hideGear(); if(typeof deletePosFromTrash==='function') deletePosFromTrash(e); };
 
-  // Patch drawPosRect to use TP color + Gray SL - live
-  var _origDrawPos = window.drawPosRect;
-  window.drawPosRect = function(){
-    if(!window.posRect){ if(_origDrawPos) return _origDrawPos(); return; }
-    var r = window.posRect;
-    var tpBase = r._tpBase || posTP;
-    var sh = (r._shade !== undefined ? r._shade : posShade);
-    var tpLive = shadeColor(tpBase, sh);
-    var slLive = shadeColor(SL_GRAY, sh);
-    // Save live colors, then draw with custom colors by temporarily overriding fillStyle logic:
-    // We call original but first store colors for labels - original uses green/red fills.
-    // To make it live, we re-draw here with our colors instead of calling original:
+  // Draw with TP + Gray SL
+  var _origDrawPos=window.drawPosRect;
+  window.drawPosRect=function(){
+    if(!window.posRect){ hideGear(); if(_origDrawPos) return _origDrawPos(); return; }
+    var r=window.posRect;
+    var tpLive=shade(r._tpBase||posTP, r._shade!==undefined?r._shade:posShade);
+    var slLive=shade(SL_GRAY, r._shade!==undefined?r._shade:posShade);
     try{
-      var cv = document.getElementById('c'); if(!cv) return _origDrawPos();
-      var ctx = cv.getContext('2d');
-      var x1 = idxToX(r.i1), x2 = idxToX(r.i2);
-      var yT = priceToY(r.top), yB = priceToY(r.bottom), yE = priceToY(r.entry);
-      var isLong = r.kind === 'long';
-      var g1,g2,r1,r2;
+      var cv2=document.getElementById('c'); var ctx=cv2.getContext('2d');
+      var x1=idxToX(r.i1), x2=idxToX(r.i2);
+      var yT=priceToY(r.top), yB=priceToY(r.bottom), yE=priceToY(r.entry);
+      var isLong=r.kind==='long'; var g1,g2,r1,r2;
       if(isLong){ g1=yT; g2=yE; r1=yE; r2=yB; } else { r1=yT; r2=yE; g1=yE; g2=yB; }
-      ctx.save();
-      if(r.closed) ctx.globalAlpha = 0.55;
-      ctx.fillStyle = tpLive + '38'; ctx.fillRect(x1, Math.min(g1,g2), x2-x1, Math.abs(g2-g1));
-      ctx.fillStyle = slLive + '38'; ctx.fillRect(x1, Math.min(r1,r2), x2-x1, Math.abs(r2-r1));
-      ctx.fillStyle = '#fff'; ctx.fillRect(x1, yE-0.5, x2-x1, 1);
-      ctx.restore();
-      // Labels - use same helpers as original
-      var m = (typeof getPosMoney === 'function') ? getPosMoney() : {reward:0, risk:0, rr:0};
-      var cx = (x1+x2)/2;
+      ctx.save(); if(r.closed) ctx.globalAlpha=0.55;
+      ctx.fillStyle=tpLive+'38'; ctx.fillRect(x1,Math.min(g1,g2),x2-x1,Math.abs(g2-g1));
+      ctx.fillStyle=slLive+'38'; ctx.fillRect(x1,Math.min(r1,r2),x2-x1,Math.abs(r2-r1));
+      ctx.fillStyle='#fff'; ctx.fillRect(x1,yE-0.5,x2-x1,1); ctx.restore();
       if(!r.closed){
-        if(isLong){ drawPosLabel(cx, yT-15, fmtMoney(m.reward), '#15803d'); drawPosLabel(cx, yB+15, fmtMoney(-m.risk), '#b91c1c'); }
-        else { drawPosLabel(cx, yT-15, fmtMoney(-m.risk), '#b91c1c'); drawPosLabel(cx, yB+15, fmtMoney(m.reward), '#15803d'); }
-        drawPosLabel(cx, yB+35, '1 : ' + m.rr.toFixed(1) + '  RR', '#0f172a');
+        var m=(typeof getPosMoney==='function')?getPosMoney():{reward:0,risk:0,rr:0};
+        var cx=(x1+x2)/2;
+        if(isLong){ drawPosLabel(cx,yT-15,fmtMoney(m.reward),'#15803d'); drawPosLabel(cx,yB+15,fmtMoney(-m.risk),'#b91c1c'); }
+        else { drawPosLabel(cx,yT-15,fmtMoney(-m.risk),'#b91c1c'); drawPosLabel(cx,yB+15,fmtMoney(m.reward),'#15803d'); }
+        drawPosLabel(cx,yB+35,'1 : '+m.rr.toFixed(1)+'  RR','#0f172a');
       }
-      // Keep gear positioned
-      if(window.posSelected){
-        var gy = isLong ? yB+26 : yT-26;
-        gearBtn.style.left = cx + 'px'; gearBtn.style.top = gy + 'px';
-        gearBtn.classList.add('show');
-      }
+      if(window.posSelected){ var gy=isLong?yB+26:yT-26; gearBtn.style.left=((x1+x2)/2)+'px'; gearBtn.style.top=gy+'px'; gearBtn.classList.add('show'); }
       return;
     }catch(err){ return _origDrawPos(); }
   };
-  console.log('POS GEAR FIXED V2 - English only');
+  console.log('POS GEAR V3 READY');
 })();
 </script>
-<!-- ===== END POS GEAR FIXED V2 ===== -->
+<!-- ===== END POS GEAR V3 ===== -->
 </body></html>
