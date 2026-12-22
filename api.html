@@ -5852,29 +5852,38 @@ function sendSettingsHelp(){
   }
   function hideGear(){ gearBtn.classList.remove('show'); menu.classList.remove('open'); window.posSelected=false; }
 
-  // FIX: Independent selection - we detect click on Position ourselves, we do NOT wait for old showPosTrash
+  // FIX: Turn OFF + tool and any draw tool when clicking on Position, so click reaches Position
   var cv=document.getElementById('c');
   if(cv){
     var downX=0, downY=0, downTime=0;
-    cv.addEventListener('pointerdown',function(e){ downX=e.clientX; downY=e.clientY; downTime=Date.now(); },true);
+    cv.addEventListener('pointerdown',function(e){
+      downX=e.clientX; downY=e.clientY; downTime=Date.now();
+      try{
+        var rect=cv.getBoundingClientRect();
+        var mx=e.clientX-rect.left, my=e.clientY-rect.top;
+        if(mx>=cv.clientWidth-48) return;
+        var hit0=(typeof posHitTest==='function') ? posHitTest(mx,my) : null;
+        if(hit0 && window.posRect){
+          // Turn OFF + Crosshair
+          try{ if(window.setCross) window.setCross(false); }catch(err){}
+          try{ var pb=document.getElementById('btn-plus'); if(pb) pb.classList.remove('active'); }catch(err){}
+          // Turn OFF draw tool
+          try{ if(window.setTool) window.setTool(null); }catch(err){}
+          try{ window.drawTool=null; window.drawCurrent=null; }catch(err){}
+          e.stopPropagation();
+        }
+      }catch(err){}
+    },true);
     cv.addEventListener('pointerup',function(e){
       try{
         if(Math.hypot(e.clientX-downX,e.clientY-downY)>6) return;
         if(Date.now()-downTime>500) return;
-        if(e.target.closest && e.target.closest('#posGearBtn')) return;
-        var rect=cv.getBoundingClientRect();
-        var mx=e.clientX-rect.left, my=e.clientY-rect.top;
-        if(mx>=cv.clientWidth-48) return;
-        // Use original posHitTest - it also sets window.posRect to the clicked one
-        var hit=(typeof posHitTest==='function') ? posHitTest(mx,my) : null;
-        if(hit && window.posRect){
-          // Stop other tools (+, drawings) from stealing this click
-          e.stopPropagation();
-          showGear();
-        }else{
-          // Click outside Position = hide
-          if(!e.target.closest || !e.target.closest('#posGearMenu')) hideGear();
-        }
+        var rect2=cv.getBoundingClientRect();
+        var mx2=e.clientX-rect2.left, my2=e.clientY-rect2.top;
+        if(mx2>=cv.clientWidth-48) return;
+        var hit=(typeof posHitTest==='function') ? posHitTest(mx2,my2) : null;
+        if(hit && window.posRect){ e.stopPropagation(); showGear(); }
+        else{ if(!e.target.closest || !e.target.closest('#posGearMenu')) hideGear(); }
       }catch(err){}
     },true);
   }
@@ -5913,7 +5922,7 @@ function sendSettingsHelp(){
     }
     if(window.posSelected && window.posRect) showGear();
   };
-  console.log('POS GEAR FINAL READY - English only - Independent selection');
+  console.log('POS GEAR FINAL READY - English only - Plus OFF on Position click');
 })();
 </script>
 <!-- ===== END POS GEAR FINAL ===== -->
