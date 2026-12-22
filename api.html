@@ -5787,7 +5787,7 @@ function sendSettingsHelp(){
   #liveBtn{ display:none !important; }
 }
 </style>
-<!-- ===== POS GEAR FINAL - ONE BLOCK ===== -->
+<!-- ===== POS GEAR FINAL - ONE BLOCK - ENGLISH ONLY ===== -->
 <style>
 #posTrashBtn{display:none !important}
 #posGearBtn{position:absolute;z-index:9999;width:38px;height:38px;border-radius:50%;background:#0f172a;border:2px solid #e8c97a;color:#e8c97a;display:none;align-items:center;justify-content:center;transform:translate(-50%,-50%);padding:0;cursor:pointer;font-size:19px}
@@ -5818,6 +5818,8 @@ function sendSettingsHelp(){
   var menu=document.getElementById('posGearMenu');
   var colorsBox=document.getElementById('posGearColors');
   var shadeRange=document.getElementById('posShadeRange');
+  // FIX: Move gear button inside chartWrap, same position logic as old trash button
+  try{ document.getElementById('chartWrap').appendChild(gearBtn); }catch(e){}
   var TP_COLORS=['#22c55e','#38bdf8','#facc15','#f59e0b','#a78bfa','#f472b6','#ffffff'];
   var SL_GRAY='#94a3b8';
   var posTP='#22c55e', posShade=50;
@@ -5839,7 +5841,6 @@ function sendSettingsHelp(){
   shadeRange.oninput=function(){posShade=parseInt(this.value,10);if(window.posRect){window.posRect._tpBase=posTP;window.posRect._shade=posShade;}if(window.requestDraw)window.requestDraw();};
 
   function syncGear(){
-    // POLLING - ما كنتسناوش حتى event، كل 300ms كنقلبو واش المربع مسيليكتي
     try{
       if(window.posSelected && window.posRect){
         var cx=(idxToX(window.posRect.i1)+idxToX(window.posRect.i2))/2;
@@ -5860,7 +5861,6 @@ function sendSettingsHelp(){
   document.getElementById('posGearDel').onclick=function(e){e.stopPropagation();menu.classList.remove('open');if(typeof deletePosFromTrash==='function')deletePosFromTrash(e);};
   document.addEventListener('click',function(e){if(e.target.closest('#posGearMenu')||e.target.closest('#posGearBtn'))return;menu.classList.remove('open');});
 
-  // FINAL drawPosRect - كيعوض اللخرة اللي فالكود ديالك، و كيرسم بـ TP + SL رمادي
   window.drawPosRect=function(){
     if(!window.posRects)window.posRects=[];
     if(window.posRect && !window.posRects.includes(window.posRect))window.posRects.push(window.posRect);
@@ -5890,7 +5890,7 @@ function sendSettingsHelp(){
     }
     syncGear();
   };
-  console.log('POS GEAR FINAL READY');
+  console.log('POS GEAR FINAL READY - English only');
 })();
 </script>
 <!-- ===== END POS GEAR FINAL ===== -->
