@@ -5872,4 +5872,42 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END TRASH -> GEAR ===== -->
+<!-- ===== FIX DELETE - OLD + REFRESH ===== -->
+<script>
+(function(){
+  window.deletePosFromTrash = function(e){
+    if(e){ e.stopPropagation(); e.preventDefault(); }
+    try{
+      // 1. شكون هو المربع اللي بركتي عليه؟ الجديد ولا القديم؟
+      var target = null;
+      try{ target = posRect; }catch(err){ target = null; }
+      if(!target && window._gearRect) target = window._gearRect;
+      if(!target && window.posRects && window.posRects.length) target = window.posRects[window.posRects.length-1];
+      if(!target) return;
+      // 2. مسحو من بجوج الليستات - let + window - باش ما يرجعش
+      try{ if(typeof posRects!=='undefined' && posRects) posRects = posRects.filter(function(r){ return r!==target; }); }catch(err){}
+      try{ if(window.posRects) window.posRects = window.posRects.filter(function(r){ return r!==target; }); }catch(err){}
+      // 3. إلا كان هو الحالي، حيدو
+      try{ if(typeof posRect!=='undefined' && posRect===target) posRect=null; }catch(err){}
+      window._gearRect=null;
+      try{ if(typeof hidePosTrash==='function') hidePosTrash(); }catch(err){}
+      // 4. مسحو من التخزين باش ما يرجعش فاش دير Refresh
+      try{
+        var s = JSON.parse(localStorage.getItem('fx_full_state')||'null');
+        if(s){
+          if(s.posRects) s.posRects = s.posRects.filter(function(r){ return !(r && target && r.entry===target.entry && r.i1===target.i1 && r.top===target.top); });
+          if(s.posRect && target && s.posRect.entry===target.entry && s.posRect.i1===target.i1) s.posRect=null;
+          localStorage.setItem('fx_full_state', JSON.stringify(s));
+        }
+      }catch(err){}
+      try{ if(typeof dir!=='undefined' && posRect===null) dir=0; }catch(err){}
+      var menu=document.getElementById('posGearMenu2'); if(menu) menu.classList.remove('open');
+      if(window.requestDraw) window.requestDraw();
+      console.log('POS DELETED - OLD + STORAGE');
+    }catch(err){ console.log('DEL ERR', err); }
+  };
+  console.log('DELETE FIX READY');
+})();
+</script>
+<!-- ===== END FIX DELETE ===== -->
 </body></html>
