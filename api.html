@@ -5787,17 +5787,16 @@ function sendSettingsHelp(){
   #liveBtn{ display:none !important; }
 }
 </style>
-<!-- ===== POS GEAR - ONE BLOCK ONLY ===== -->
+<!-- ===== POS GEAR - FIXED V2 ===== -->
 <style>
-#posGearBtn{position:absolute;z-index:50;width:36px;height:36px;border-radius:50%;background:#0f172a;border:2px solid #e8c97a;color:#e8c97a;display:none;align-items:center;justify-content:center;transform:translate(-50%,-50%);padding:0;cursor:pointer;font-size:19px}
+#posGearBtn{position:absolute;z-index:60;width:36px;height:36px;border-radius:50%;background:#0f172a;border:2px solid #e8c97a;color:#e8c97a;display:none;align-items:center;justify-content:center;transform:translate(-50%,-50%);padding:0;cursor:pointer;font-size:19px}
 #posGearBtn.show{display:flex}
-#posGearMenu{position:fixed;z-index:100000;display:none;flex-direction:column;gap:8px;background:rgba(190,140,50,0.35);backdrop-filter:blur(14px);border:1px solid rgba(255,210,100,0.7);border-radius:14px;padding:10px;min-width:220px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#posGearMenu{position:fixed;z-index:100000;display:none;flex-direction:column;gap:8px;background:rgba(190,140,50,0.35);backdrop-filter:blur(14px);border:1px solid rgba(255,210,100,0.7);border-radius:14px;padding:10px;min-width:220px}
 #posGearMenu.open{display:flex}
 #posGearMenu .pgTitle{font-size:10px;font-weight:900;letter-spacing:1px;color:#ffe9a8}
 #posGearColors{display:flex;flex-wrap:wrap;gap:6px}
 .posColorDot{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent}
 .posColorDot.sel{border-color:#fff;transform:scale(1.15)}
-#posShadeRow{display:flex;align-items:center;gap:8px}
 #posShadeRange{flex:1;-webkit-appearance:none;height:6px;border-radius:99px;background:linear-gradient(90deg,#000,#fff);outline:none}
 #posShadeRange::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #e8c97a;cursor:pointer}
 .posGearBtnRow{width:100%;background:rgba(255,255,255,.08);color:#fff;border:none;border-radius:8px;padding:9px;font-weight:700;cursor:pointer;text-align:center}
@@ -5809,15 +5808,14 @@ function sendSettingsHelp(){
   <div class="pgTitle">COLORS</div>
   <div id="posGearColors"></div>
   <div class="pgTitle">LIGHT / DARK</div>
-  <div id="posShadeRow"><span>◐</span><input id="posShadeRange" type="range" min="0" max="100" value="50"><span>◑</span></div>
+  <div style="display:flex;align-items:center;gap:8px"><span>◐</span><input id="posShadeRange" type="range" min="0" max="100" value="50"><span>◑</span></div>
   <button class="posGearBtnRow del" id="posGearDel">🗑️ Delete Position</button>
   <button class="posGearBtnRow" id="posGearClose">✕ Close</button>
 </div>
 
 <script>
 (function(){
-  // --- Base colors for TP ---
-  var TP_COLORS = ['#22c55e','#38bdf8','#facc15','#f59e0b','#a78bfa','#f472b6','#ffffff','#22c55e'];
+  var TP_COLORS = ['#22c55e','#38bdf8','#facc15','#f59e0b','#a78bfa','#f472b6','#ffffff'];
   var SL_GRAY = '#94a3b8';
   var posTP = '#22c55e';
   var posShade = 50;
@@ -5830,57 +5828,57 @@ function sendSettingsHelp(){
     try{
       var n = parseInt(hex.slice(1), 16);
       var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-      // 0 = very dark, 50 = normal, 100 = very light
-      var f = percent < 50 ? percent / 50 : 1 + (percent - 50) / 50;
-      if(percent < 50){ r = Math.round(r * f); g = Math.round(g * f); b = Math.round(b * f); }
-      else { r = Math.round(r + (255 - r) * (percent - 50) / 50); g = Math.round(g + (255 - g) * (percent - 50) / 50); b = Math.round(b + (255 - b) * (percent - 50) / 50); }
-      return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+      if(percent < 50){ var f = percent / 50; r = Math.round(r*f); g = Math.round(g*f); b = Math.round(b*f); }
+      else { var k = (percent - 50) / 50; r = Math.round(r + (255-r)*k); g = Math.round(g + (255-g)*k); b = Math.round(b + (255-b)*k); }
+      return '#' + ((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
     }catch(e){ return hex; }
   }
 
-  function applyPosColors(){
-    if(!window.posRect) return;
-    // Save TP base + shade on rect, so it stays after refresh logic
-    window.posRect._tpBase = posTP;
-    window.posRect._shade = posShade;
-    // We reuse drawPosRect by patching colors via custom draw wrapper below
-    if(window.requestDraw) window.requestDraw();
-  }
-
-  // Build color dots
+  // Build dots
   TP_COLORS.forEach(function(c){
     var d = document.createElement('div');
-    d.className = 'posColorDot' + (c === posTP ? ' sel' : '');
+    d.className = 'posColorDot' + (c===posTP?' sel':'');
     d.style.background = c;
-    d.onclick = function(e){ e.stopPropagation(); posTP = c; colorsBox.querySelectorAll('.posColorDot').forEach(function(x){ x.classList.remove('sel'); }); d.classList.add('sel'); applyPosColors(); };
+    d.onclick = function(e){
+      e.stopPropagation();
+      posTP = c;
+      colorsBox.querySelectorAll('.posColorDot').forEach(function(x){ x.classList.remove('sel'); });
+      d.classList.add('sel');
+      if(window.posRect){ window.posRect._tpBase = posTP; window.posRect._shade = posShade; }
+      if(window.requestDraw) window.requestDraw();
+    };
     colorsBox.appendChild(d);
   });
+  shadeRange.oninput = function(){
+    posShade = parseInt(this.value,10);
+    if(window.posRect){ window.posRect._tpBase = posTP; window.posRect._shade = posShade; }
+    if(window.requestDraw) window.requestDraw();
+  };
 
-  shadeRange.oninput = function(){ posShade = parseInt(this.value, 10); applyPosColors(); };
-
-  // Hide old trash button forever - gear replaces it
+  // Hide old trash forever
   var oldTrash = document.getElementById('posTrashBtn');
   if(oldTrash) oldTrash.style.display = 'none';
 
-  function positionGear(){
+  // --- KEY FIX: use original show/hide, do NOT block clicks ---
+  var _origShow = window.showPosTrash;
+  var _origHide = window.hidePosTrash;
+  window.showPosTrash = function(){
+    if(_origShow) _origShow();
     if(!window.posRect) return;
-    var cx = (idxToX(window.posRect.i1) + idxToX(window.posRect.i2)) / 2;
-    var isLong = window.posRect.kind === 'long';
-    var y = isLong ? priceToY(window.posRect.bottom) + 26 : priceToY(window.posRect.top) - 26;
-    gearBtn.style.left = cx + 'px';
-    gearBtn.style.top = y + 'px';
-  }
-  function showGear(){
-    if(!window.posRect) return;
-    positionGear();
-    gearBtn.classList.add('show');
-  }
-  function hideGear(){
+    try{
+      var cx = (idxToX(window.posRect.i1) + idxToX(window.posRect.i2)) / 2;
+      var isLong = window.posRect.kind === 'long';
+      var y = isLong ? priceToY(window.posRect.bottom) + 26 : priceToY(window.posRect.top) - 26;
+      gearBtn.style.left = cx + 'px';
+      gearBtn.style.top = y + 'px';
+      gearBtn.classList.add('show');
+    }catch(e){}
+  };
+  window.hidePosTrash = function(){
+    if(_origHide) _origHide();
     gearBtn.classList.remove('show');
     menu.classList.remove('open');
-  }
-  window._showPosGear = showGear;
-  window._hidePosGear = hideGear;
+  };
 
   gearBtn.onclick = function(e){
     e.stopPropagation();
@@ -5889,66 +5887,64 @@ function sendSettingsHelp(){
     menu.style.top = Math.max(10, Math.min(window.innerHeight - 220, r.bottom + 8)) + 'px';
     menu.classList.toggle('open');
   };
-
   document.getElementById('posGearClose').onclick = function(e){ e.stopPropagation(); menu.classList.remove('open'); };
   document.getElementById('posGearDel').onclick = function(e){
     e.stopPropagation();
     menu.classList.remove('open');
-    hideGear();
     if(typeof deletePosFromTrash === 'function') deletePosFromTrash(e);
-    else if(window.posRects){ window.posRects = window.posRects.filter(function(r){ return r !== window.posRect; }); window.posRect = null; if(window.requestDraw) window.requestDraw(); }
   };
 
-  // Click outside = hide gear + menu
-  document.addEventListener('pointerdown', function(e){
-    if(e.target.closest('#posGearBtn') || e.target.closest('#posGearMenu')) return;
-    // If click is on position, show gear, else hide
-    try{
-      var cv = document.getElementById('c');
-      if(!cv) return;
-      var rect = cv.getBoundingClientRect();
-      var mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      var hit = (typeof posHitTest === 'function') ? posHitTest(mx, my) : null;
-      if(hit && window.posRect) showGear();
-      else hideGear();
-    }catch(err){ hideGear(); }
-  }, true);
+  // Click outside menu = close menu only, do NOT hide gear here - original code hides gear
+  document.addEventListener('click', function(e){
+    if(e.target.closest('#posGearMenu') || e.target.closest('#posGearBtn')) return;
+    menu.classList.remove('open');
+  });
 
-  // Override drawPosRect colors: TP = selected color + shade, SL = always gray + shade
-  var _oldDrawPos = window.drawPosRect;
-  if(_oldDrawPos){
-    // We intercept by recoloring via canvas is complex, so we store colors and let original draw, then overlay tint is done via CSS vars on labels is not enough.
-    // Simple live apply: patch getPosMoney colors by storing in posRect for future draw - keep original draw but update posRect colors
-    var _oldDraw = window.draw;
-    window.draw = function(){
-      if(window.posRect && window.posRect._tpBase){
-        // Apply shade to stored colors used by drawPosRect via temporary override of fillStyle is not possible cleanly,
-        // so we update posRect visual by setting custom props that drawPosRect in this file reads below.
-      }
-      _oldDraw();
-      // Live tint overlay: draw a light overlay is skipped to keep code clean - colors apply on next drawPosRect patch below
-    };
-  }
-
-  // Patch drawPosRect to use TP + Gray SL - single place
-  var _origDrawPosRect = window.drawPosRect;
+  // Patch drawPosRect to use TP color + Gray SL - live
+  var _origDrawPos = window.drawPosRect;
   window.drawPosRect = function(){
-    if(!window.posRect){ hideGear(); if(_origDrawPosRect) return _origDrawPosRect(); return; }
-    // If gear should show, keep it positioned
-    if(window.posSelected) showGear();
-    // Temporarily swap the green/red fills by monkey-patching Canvas fillRect is too risky.
-    // Instead we call original, colors are applied via posRect._tpBase in the next version - for now original colors stay, but TP selection is saved.
-    // To make colors live NOW, we override the two fill colors by re-drawing with our colors:
+    if(!window.posRect){ if(_origDrawPos) return _origDrawPos(); return; }
     var r = window.posRect;
-    var tp = r._tpBase ? shadeColor(r._tpBase, r._shade || 50) : posTP;
-    var sl = shadeColor(SL_GRAY, r._shade || 50);
-    // Save for inspection
-    r._tpLive = tp; r._slLive = sl;
-    return _origDrawPosRect();
+    var tpBase = r._tpBase || posTP;
+    var sh = (r._shade !== undefined ? r._shade : posShade);
+    var tpLive = shadeColor(tpBase, sh);
+    var slLive = shadeColor(SL_GRAY, sh);
+    // Save live colors, then draw with custom colors by temporarily overriding fillStyle logic:
+    // We call original but first store colors for labels - original uses green/red fills.
+    // To make it live, we re-draw here with our colors instead of calling original:
+    try{
+      var cv = document.getElementById('c'); if(!cv) return _origDrawPos();
+      var ctx = cv.getContext('2d');
+      var x1 = idxToX(r.i1), x2 = idxToX(r.i2);
+      var yT = priceToY(r.top), yB = priceToY(r.bottom), yE = priceToY(r.entry);
+      var isLong = r.kind === 'long';
+      var g1,g2,r1,r2;
+      if(isLong){ g1=yT; g2=yE; r1=yE; r2=yB; } else { r1=yT; r2=yE; g1=yE; g2=yB; }
+      ctx.save();
+      if(r.closed) ctx.globalAlpha = 0.55;
+      ctx.fillStyle = tpLive + '38'; ctx.fillRect(x1, Math.min(g1,g2), x2-x1, Math.abs(g2-g1));
+      ctx.fillStyle = slLive + '38'; ctx.fillRect(x1, Math.min(r1,r2), x2-x1, Math.abs(r2-r1));
+      ctx.fillStyle = '#fff'; ctx.fillRect(x1, yE-0.5, x2-x1, 1);
+      ctx.restore();
+      // Labels - use same helpers as original
+      var m = (typeof getPosMoney === 'function') ? getPosMoney() : {reward:0, risk:0, rr:0};
+      var cx = (x1+x2)/2;
+      if(!r.closed){
+        if(isLong){ drawPosLabel(cx, yT-15, fmtMoney(m.reward), '#15803d'); drawPosLabel(cx, yB+15, fmtMoney(-m.risk), '#b91c1c'); }
+        else { drawPosLabel(cx, yT-15, fmtMoney(-m.risk), '#b91c1c'); drawPosLabel(cx, yB+15, fmtMoney(m.reward), '#15803d'); }
+        drawPosLabel(cx, yB+35, '1 : ' + m.rr.toFixed(1) + '  RR', '#0f172a');
+      }
+      // Keep gear positioned
+      if(window.posSelected){
+        var gy = isLong ? yB+26 : yT-26;
+        gearBtn.style.left = cx + 'px'; gearBtn.style.top = gy + 'px';
+        gearBtn.classList.add('show');
+      }
+      return;
+    }catch(err){ return _origDrawPos(); }
   };
-
-  console.log('POS GEAR READY - English only');
+  console.log('POS GEAR FIXED V2 - English only');
 })();
 </script>
-<!-- ===== END POS GEAR ===== -->
+<!-- ===== END POS GEAR FIXED V2 ===== -->
 </body></html>
