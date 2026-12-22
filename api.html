@@ -5787,7 +5787,7 @@ function sendSettingsHelp(){
   #liveBtn{ display:none !important; }
 }
 </style>
-<!-- ===== GEAR + DELETE FIX - ONE BLOCK ===== -->
+<!-- ===== TRASH -> GEAR - SAME BUTTON ===== -->
 <style>
 #posTrashBtn{width:22px !important;height:22px !important;font-size:11px !important;background:#0f172a !important;border:1.5px solid #e8c97a !important;color:#e8c97a !important}
 #posGearMenu2{position:fixed;z-index:100001;display:none;flex-direction:column;gap:8px;background:#0f172a;border:1px solid #e8c97a;border-radius:14px;padding:10px;min-width:220px}
@@ -5809,7 +5809,6 @@ function sendSettingsHelp(){
 (function(){
   window.posTPColor = window.posTPColor || '#22c55e';
   window.posShade = window.posShade || 50;
-  window._gearTarget = null;
   var menu=document.getElementById('posGearMenu2');
   var colorsBox=document.getElementById('posGearColors2');
   var shade=document.getElementById('posShade2');
@@ -5822,63 +5821,36 @@ function sendSettingsHelp(){
   }
   TP.forEach(function(c){
     var d=document.createElement('div'); d.className='posColorDot2'+(c===window.posTPColor?' sel':''); d.style.background=c;
-    d.onclick=function(e){e.stopPropagation();window.posTPColor=c;colorsBox.querySelectorAll('.posColorDot2').forEach(function(x){x.classList.remove('sel')});d.classList.add('sel');try{ var t=window._gearTarget||posRect; if(t){t._tpBase=c; t._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
+    d.onclick=function(e){e.stopPropagation();window.posTPColor=c;colorsBox.querySelectorAll('.posColorDot2').forEach(function(x){x.classList.remove('sel')});d.classList.add('sel');try{ if(typeof posRect!=='undefined' && posRect){posRect._tpBase=c; posRect._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
     colorsBox.appendChild(d);
   });
   shade.value=window.posShade;
-  shade.oninput=function(){window.posShade=parseInt(this.value,10);try{ var t=window._gearTarget||posRect; if(t){t._tpBase=window.posTPColor; t._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
+  shade.oninput=function(){window.posShade=parseInt(this.value,10);try{ if(typeof posRect!=='undefined' && posRect){posRect._tpBase=window.posTPColor; posRect._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
   document.getElementById('posGearClose2').onclick=function(e){e.stopPropagation();menu.classList.remove('open');};
-  // DELETE FIXED - deletes the box you clicked, from screen + storage, so it never comes back on Refresh
-  window.deletePosFromTrash=function(e){
-    if(e){e.stopPropagation(); e.preventDefault();}
-    try{
-      var target=window._gearTarget;
-      try{ if(!target) target=posRect; }catch(err){}
-      if(!target && window.posRects && window.posRects.length) target=window.posRects[window.posRects.length-1];
-      if(!target){ menu.classList.remove('open'); return; }
-      // 1. مسح من بجوج الليستات
-      try{ if(typeof posRects!=='undefined' && posRects) posRects=posRects.filter(function(r){return r!==target;}); }catch(err){}
-      try{ if(window.posRects) window.posRects=window.posRects.filter(function(r){return r!==target;}); }catch(err){}
-      try{ if(typeof posRect!=='undefined' && posRect===target) posRect=null; }catch(err){}
-      window._gearTarget=null;
-      try{ if(typeof hidePosTrash==='function') hidePosTrash(); }catch(err){}
-      // 2. مسح من التخزين - هادي هي اللي كانت كترجعو فاش كدير Refresh
-      try{
-        var s=JSON.parse(localStorage.getItem('fx_full_state')||'null');
-        if(s){
-          if(s.posRects) s.posRects=s.posRects.filter(function(r){ return !(r && target && r.entry===target.entry && r.i1===target.i1); });
-          if(s.posRect && target && s.posRect.entry===target.entry && s.posRect.i1===target.i1) s.posRect=null;
-          localStorage.setItem('fx_full_state', JSON.stringify(s));
-        }
-      }catch(err){}
-      // 3. إلا كانت هي الأخيرة و كان dir خدام، حبس dir
-      try{ if(typeof posRect!=='undefined' && !posRect) dir=0; }catch(err){}
-      menu.classList.remove('open');
-      if(window.requestDraw) window.requestDraw();
-      console.log('DELETED + STORAGE CLEARED');
-    }catch(err){ console.log('DEL ERR',err); }
-  };
-  document.getElementById('posGearDel2').onclick=function(e){ window.deletePosFromTrash(e); };
-  // TRASH -> GEAR - same button, same place
+  document.getElementById('posGearDel2').onclick=function(e){e.stopPropagation();menu.classList.remove('open');if(typeof deletePosFromTrash==='function')deletePosFromTrash(e);};
+  // Convert the EXISTING trash button into gear - same button, same place, same show logic
   var trash=document.getElementById('posTrashBtn');
   if(trash){
     trash.innerHTML='⚙️';
     trash.removeAttribute('onclick');
     trash.onclick=function(e){
       e.stopPropagation(); e.preventDefault();
-      try{ window._gearTarget=posRect; }catch(err){ window._gearTarget=null; }
-      if(!window._gearTarget && window.posRects && window.posRects.length) window._gearTarget=window.posRects[window.posRects.length-1];
       var r=trash.getBoundingClientRect();
       menu.style.left=Math.max(10,Math.min(window.innerWidth-240,r.left-100))+'px';
       menu.style.top=Math.max(10,Math.min(window.innerHeight-220,r.bottom+8))+'px';
       menu.classList.toggle('open');
     };
   }
-  setInterval(function(){ var t=document.getElementById('posTrashBtn'); if(t && t.innerHTML.indexOf('⚙')===-1) t.innerHTML='⚙️'; },500);
-  // Colors - keep original draw, then redraw clicked box with custom color
-  var _origDrawPos=window.drawPosRect;
+  // Keep it as gear even if something rewrites it
+  setInterval(function(){
+    var t=document.getElementById('posTrashBtn');
+    if(t && t.innerHTML.indexOf('⚙')===-1){ t.innerHTML='⚙️'; }
+  },500);
+  // Colors: wrap drawPosRect but KEEP original trash positioning - do NOT replace it
+  var _origDrawPos = window.drawPosRect;
   window.drawPosRect=function(){
     _origDrawPos();
+    // After original draws with fixed colors, if this box has custom color, redraw it with custom color
     try{
       var cur=null; try{cur=posRect;}catch(e){cur=null;}
       if(cur && cur._tpBase){
@@ -5896,8 +5868,36 @@ function sendSettingsHelp(){
       }
     }catch(e){}
   };
-  console.log('GEAR + DELETE ONE BLOCK READY');
+  console.log('TRASH->GEAR READY - SAME BUTTON');
 })();
 </script>
-<!-- ===== END GEAR + DELETE ===== -->
+<!-- ===== END TRASH -> GEAR ===== -->\
+<!-- ===== DELETE PIVOT DAILY LINE - FROM CODE + STORAGE ===== -->
+<script>
+(function(){
+  // 1. حيدها من القايمة ديال المؤشرات - السطر ديالها
+  try{
+    if(window.IND_DEFS) window.IND_DEFS = window.IND_DEFS.filter(function(d){ return d.id!=='pivot' && d.id!=='pivotR1' && d.id!=='pivotS1'; });
+  }catch(e){}
+  // 2. طفيها
+  try{ if(window.inds){ window.inds['pivot']=false; window.inds['pivotR1']=false; window.inds['pivotS1']=false; } }catch(e){}
+  try{ if(typeof inds!=='undefined'){ inds['pivot']=false; inds['pivotR1']=false; inds['pivotS1']=false; } }catch(e){}
+  // 3. حيدها من التخزين ديال كاع الأزواج - باش ما ترجعش فاش دير Refresh
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(k && (k.indexOf('fx_pair_final5_')===0 || k.indexOf('fx_pair_final4_')===0 || k==='fx_full_state')){
+        try{
+          var data=JSON.parse(localStorage.getItem(k));
+          if(data && data.inds){ data.inds['pivot']=false; data.inds['pivotR1']=false; data.inds['pivotS1']=false; localStorage.setItem(k, JSON.stringify(data)); }
+        }catch(err){}
+      }
+    }
+  }catch(e){}
+  try{ if(window.renderIndList) window.renderIndList(); }catch(e){}
+  try{ if(window.requestDraw) window.requestDraw(); }catch(e){}
+  console.log('PIVOT DAILY DELETED - CODE + STORAGE');
+})();
+</script>
+<!-- ===== END DELETE PIVOT DAILY ===== -->
 </body></html>
