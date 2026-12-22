@@ -5787,7 +5787,7 @@ function sendSettingsHelp(){
   #liveBtn{ display:none !important; }
 }
 </style>
-<!-- ===== TRASH -> GEAR - SAME BUTTON ===== -->
+<!-- ===== TRASH -> GEAR - SAME BUTTON - FIXED FOR OLD + NEW ===== -->
 <style>
 #posTrashBtn{width:22px !important;height:22px !important;font-size:11px !important;background:#0f172a !important;border:1.5px solid #e8c97a !important;color:#e8c97a !important}
 #posGearMenu2{position:fixed;z-index:100001;display:none;flex-direction:column;gap:8px;background:#0f172a;border:1px solid #e8c97a;border-radius:14px;padding:10px;min-width:220px}
@@ -5809,6 +5809,7 @@ function sendSettingsHelp(){
 (function(){
   window.posTPColor = window.posTPColor || '#22c55e';
   window.posShade = window.posShade || 50;
+  window._gearTarget = null;
   var menu=document.getElementById('posGearMenu2');
   var colorsBox=document.getElementById('posGearColors2');
   var shade=document.getElementById('posShade2');
@@ -5821,36 +5822,76 @@ function sendSettingsHelp(){
   }
   TP.forEach(function(c){
     var d=document.createElement('div'); d.className='posColorDot2'+(c===window.posTPColor?' sel':''); d.style.background=c;
-    d.onclick=function(e){e.stopPropagation();window.posTPColor=c;colorsBox.querySelectorAll('.posColorDot2').forEach(function(x){x.classList.remove('sel')});d.classList.add('sel');try{ if(typeof posRect!=='undefined' && posRect){posRect._tpBase=c; posRect._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
+    d.onclick=function(e){e.stopPropagation();window.posTPColor=c;colorsBox.querySelectorAll('.posColorDot2').forEach(function(x){x.classList.remove('sel')});d.classList.add('sel');try{ var t=window._gearTarget||posRect; if(t){t._tpBase=c; t._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
     colorsBox.appendChild(d);
   });
   shade.value=window.posShade;
-  shade.oninput=function(){window.posShade=parseInt(this.value,10);try{ if(typeof posRect!=='undefined' && posRect){posRect._tpBase=window.posTPColor; posRect._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
+  shade.oninput=function(){window.posShade=parseInt(this.value,10);try{ var t=window._gearTarget||posRect; if(t){t._tpBase=window.posTPColor; t._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
   document.getElementById('posGearClose2').onclick=function(e){e.stopPropagation();menu.classList.remove('open');};
-  document.getElementById('posGearDel2').onclick=function(e){e.stopPropagation();menu.classList.remove('open');if(typeof deletePosFromTrash==='function')deletePosFromTrash(e);};
-  // Convert the EXISTING trash button into gear - same button, same place, same show logic
+  // FIXED DELETE - يمسح أي مربع تبرك عليه، قديم ولا جديد، و من التخزين باش ما يرجعش
+  function doDelete(e){
+    if(e){e.stopPropagation(); e.preventDefault();}
+    try{
+      var target=window._gearTarget;
+      try{ if(!target) target=posRect; }catch(err){}
+      if(!target && window.posRects && window.posRects.length) target=window.posRects[window.posRects.length-1];
+      if(!target){ menu.classList.remove('open'); return; }
+      // 1. مسح من بجوج الليستات - let + window
+      try{ if(typeof posRects!=='undefined' && posRects) posRects=posRects.filter(function(r){return r!==target;}); }catch(err){}
+      try{ if(window.posRects) window.posRects=window.posRects.filter(function(r){return r!==target;}); }catch(err){}
+      try{ if(typeof posRect!=='undefined' && posRect===target) posRect=null; }catch(err){}
+      window._gearTarget=null;
+      try{ if(typeof hidePosTrash==='function') hidePosTrash(); }catch(err){}
+      // 2. مسح من التخزين - باش ما يرجعش فاش دير Refresh
+      try{
+        var s=JSON.parse(localStorage.getItem('fx_full_state')||'null');
+        if(s){
+          if(s.posRects) s.posRects=s.posRects.filter(function(r){ return !(r && target && r.entry===target.entry && r.i1===target.i1 && r.top===target.top); });
+          if(s.posRect && target && s.posRect.entry===target.entry && s.posRect.i1===target.i1) s.posRect=null;
+          localStorage.setItem('fx_full_state', JSON.stringify(s));
+        }
+      }catch(err){}
+      try{
+        for(var i=0;i<localStorage.length;i++){
+          var k=localStorage.key(i);
+          if(k && k.indexOf('fx_pair_final5_')===0){
+            try{
+              var dd=JSON.parse(localStorage.getItem(k));
+              if(dd && dd.posRects){ dd.posRects=dd.posRects.filter(function(r){ return !(r && target && r.entry===target.entry && r.i1===target.i1); }); localStorage.setItem(k, JSON.stringify(dd)); }
+            }catch(err2){}
+          }
+        }
+      }catch(err){}
+      menu.classList.remove('open');
+      if(window.requestDraw) window.requestDraw();
+      console.log('DELETED ANY BOX - OLD OR NEW');
+    }catch(err){ console.log('DEL ERR',err); }
+  }
+  window.deletePosFromTrash=doDelete;
+  document.getElementById('posGearDel2').onclick=function(e){ doDelete(e); };
+  // Convert the EXISTING trash button into gear - same button, same place
   var trash=document.getElementById('posTrashBtn');
   if(trash){
     trash.innerHTML='⚙️';
     trash.removeAttribute('onclick');
     trash.onclick=function(e){
       e.stopPropagation(); e.preventDefault();
+      // حفظ المربع اللي تبركتي عليه - قديم ولا جديد - هو اللي غادي يتمسح
+      try{ window._gearTarget=posRect; }catch(err){ window._gearTarget=null; }
+      if(!window._gearTarget && window.posRects && window.posRects.length) window._gearTarget=window.posRects[window.posRects.length-1];
       var r=trash.getBoundingClientRect();
       menu.style.left=Math.max(10,Math.min(window.innerWidth-240,r.left-100))+'px';
       menu.style.top=Math.max(10,Math.min(window.innerHeight-220,r.bottom+8))+'px';
       menu.classList.toggle('open');
     };
   }
-  // Keep it as gear even if something rewrites it
   setInterval(function(){
     var t=document.getElementById('posTrashBtn');
     if(t && t.innerHTML.indexOf('⚙')===-1){ t.innerHTML='⚙️'; }
   },500);
-  // Colors: wrap drawPosRect but KEEP original trash positioning - do NOT replace it
   var _origDrawPos = window.drawPosRect;
   window.drawPosRect=function(){
     _origDrawPos();
-    // After original draws with fixed colors, if this box has custom color, redraw it with custom color
     try{
       var cur=null; try{cur=posRect;}catch(e){cur=null;}
       if(cur && cur._tpBase){
@@ -5868,10 +5909,10 @@ function sendSettingsHelp(){
       }
     }catch(e){}
   };
-  console.log('TRASH->GEAR READY - SAME BUTTON');
+  console.log('TRASH->GEAR FIXED - OLD + NEW');
 })();
 </script>
-<!-- ===== END TRASH -> GEAR ===== -->\
+<!-- ===== END TRASH -> GEAR FIXED ===== -->
 <!-- ===== DELETE PIVOT DAILY LINE - FROM CODE + STORAGE ===== -->
 <script>
 (function(){
