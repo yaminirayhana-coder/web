@@ -5806,88 +5806,117 @@ function sendSettingsHelp(){
   #liveBtn{ display:none !important; }
 }
 </style>
-<style>
-#posTrashBtn{display:none !important}
-#posGearBtn{position:absolute;z-index:9999;width:38px;height:38px;border-radius:50%;background:#0f172a;border:2px solid #facc15;color:#fff;display:none;align-items:center;justify-content:center;transform:translate(-50%,-50%);padding:0;cursor:pointer;font-size:19px}
-#posGearBtn.show{display:flex !important}
-#posGearMenu{position:fixed;z-index:10001;background:rgba(190,140,50,.35);backdrop-filter:blur(14px);border:1px solid rgba(255,210,100,.7);border-radius:14px;padding:10px;display:none;flex-direction:column;gap:8px;min-width:240px}
-#posGearMenu.open{display:flex}
-#posGearMenu .pgTitle{font-size:10px;font-weight:900;color:#ffe9a8}
-.pgColor{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid transparent;display:inline-block;margin:3px}
-.pgColor.sel{border-color:#fff;transform:scale(1.15)}
-</style>
-<button id="posGearBtn">⚙️</button>
-<div id="posGearMenu">
-  <div class="pgTitle">POSITION COLORS</div>
-  <div id="pgColors"></div>
-  <div class="pgTitle">OPACITY / INTENSITY</div>
-  <input type="range" id="posAlphaSlider" min="10" max="100" value="35" style="width:100%">
-  <button id="pgDeleteBtn" onclick="deletePosFromGear(event)" style="background:#ef4444;color:#fff;padding:10px;border-radius:8px;font-weight:800;border:none">🗑️ Delete Position</button>
-  <button onclick="closePosGear()" style="background:#334155;color:#fff;padding:10px;border-radius:8px;font-weight:800;border:none">Close</button>
-</div>
 <script>
 (function(){
-  // حيد الكود القديم ديال ⚙️ إلا كان باقي
-  window.posStyle = window.posStyle || {tp:'#22c55e', sl:'#94a3b8', alpha:0.35};
-  var PAIRS=[['#22c55e','Green'],['#38bdf8','Blue'],['#facc15','Yellow'],['#a78bfa','Purple'],['#f472b6','Pink'],['#f97316','Orange'],['#2dd4bf','Teal'],['#ffffff','White']];
   var gear=document.getElementById('posGearBtn');
-  var menu=document.getElementById('posGearMenu');
-  var box=document.getElementById('pgColors');
-  function render(){
-    box.innerHTML='';
-    PAIRS.forEach(function(p){
-      var d=document.createElement('div'); d.className='pgColor'+(window.posStyle.tp===p[0]?' sel':''); d.style.background=p[0];
-      d.onclick=function(e){ e.stopPropagation(); window.posStyle.tp=p[0]; window.posStyle.sl='#94a3b8'; try{localStorage.setItem('fx_pos_style',JSON.stringify(window.posStyle))}catch(e){} requestDraw(); render(); };
-      box.appendChild(d);
-    });
-  }
-  render();
-  document.getElementById('posAlphaSlider').oninput=function(){ window.posStyle.alpha=this.value/100; requestDraw(); };
-  window.closePosGear=function(){ menu.classList.remove('open'); };
-  window.deletePosFromGear=function(e){ if(e) e.stopPropagation(); closePosGear(); if(typeof deletePosFromTrash==='function') deletePosFromTrash(e); };
-  gear.onclick=function(e){ e.stopPropagation(); e.preventDefault(); var r=gear.getBoundingClientRect(); menu.style.left=Math.max(8,Math.min(window.innerWidth-250,r.left-100))+'px'; menu.style.top=Math.min(window.innerHeight-200,r.top+42)+'px'; menu.classList.toggle('open'); };
-  document.addEventListener('click',function(e){ if(!e.target.closest('#posGearMenu') && !e.target.closest('#posGearBtn')) menu.classList.remove('open'); });
+  if(!gear) return;
+  var wrap=document.getElementById('chartWrap');
+  var cv=document.getElementById('c');
+  if(!wrap || !cv) return;
 
-  // هادي هي اللي كتخلي ⚙️ يطلع وخا الكود القديم يعاود يرسم
-  // كل 300ms كنقلبو على posRect و كنحطو ⚙️ فبلاصة 🗑️ القديمة
-  setInterval(function(){
-    var trash=document.getElementById('posTrashBtn'); if(trash) trash.style.display='none';
+  // خبي ⚙️ فاللول
+  gear.style.display='none';
+  var trash=document.getElementById('posTrashBtn');
+  if(trash) trash.style.display='none';
+
+  // واش البركة لداخل المربع ولا لا؟
+  function isInsidePos(mx,my){
     try{
-      if(!window.posRect || posRect.closed){ gear.classList.remove('show'); return; }
-      // إلا الكليان برك على المربع، posSelected = true
-      if(!window.posSelected) return;
-      var cx=(idxToX(posRect.i1)+idxToX(posRect.i2))/2;
-      var y=(posRect.kind==='long'?(priceToY(posRect.bottom)+26):(priceToY(posRect.top)-26));
-      gear.style.left=cx+'px'; gear.style.top=y+'px';
-      gear.classList.add('show');
-    }catch(e){}
-  },300);
-
-  // الألوان - كنعاودو نغطيو drawPosRect كل 1 ثانية باش ما يمسحوش لينا
-  var _origDraw = window.drawPosRect;
-  function patchDraw(){
-    var old = window.drawPosRect;
-    window.drawPosRect = function(){
-      old();
-      // من بعد ما يرسم القديم، نعاودو نرسمو بالألوان ديالنا فوق منو
-      try{
-        if(!posRect) return;
-        var cv=document.getElementById('c'); var ctx=cv.getContext('2d');
-        function hexA(hex,a){ var h=hex.replace('#',''); return 'rgba('+parseInt(h.substring(0,2),16)+','+parseInt(h.substring(2,4),16)+','+parseInt(h.substring(4,6),16)+','+a+')'; }
-        var x1=idxToX(posRect.i1), x2=idxToX(posRect.i2);
-        var yT=priceToY(posRect.top), yB=priceToY(posRect.bottom), yE=priceToY(posRect.entry);
-        var isLong=posRect.kind==='long';
-        var g1,g2,r1,r2; if(isLong){g1=yT;g2=yE;r1=yE;r2=yB;} else {r1=yT;r2=yE;g1=yE;g2=yB;}
-        ctx.save();
-        ctx.fillStyle=hexA(window.posStyle.tp, window.posStyle.alpha); ctx.fillRect(x1,Math.min(g1,g2),x2-x1,Math.abs(g2-g1));
-        ctx.fillStyle=hexA(window.posStyle.sl, window.posStyle.alpha); ctx.fillRect(x1,Math.min(r1,r2),x2-x1,Math.abs(r2-r1));
-        ctx.restore();
-      }catch(e){}
-    };
+      if(!window.posRect || posRect.closed) return false;
+      var x1=idxToX(posRect.i1), x2=idxToX(posRect.i2);
+      var yT=priceToY(posRect.top), yB=priceToY(posRect.bottom);
+      // زيد 10px باش صبع الكليان يشدو بسهولة فالتيليفون
+      if(mx < Math.min(x1,x2)-10 || mx > Math.max(x1,x2)+10) return false;
+      if(my < Math.min(yT,yB)-10 || my > Math.max(yT,yB)+10) return false;
+      return true;
+    }catch(e){ return false; }
   }
-  patchDraw();
-  setInterval(patchDraw,1000);
-  console.log('POS GEAR V2 READY');
+  function showGear(){
+    try{
+      var cx=(idxToX(posRect.i1)+idxToX(posRect.i2))/2;
+      var y=(posRect.kind==='long'?(priceToY(posRect.bottom)+30):(priceToY(posRect.top)-30));
+      gear.style.left=cx+'px';
+      gear.style.top=y+'px';
+      gear.style.display='flex';
+      window.posSelected=true;
+    }catch(e){}
+  }
+  function hideGear(){
+    gear.style.display='none';
+    window.posSelected=false;
+    var m=document.getElementById('posGearMenu'); if(m) m.classList.remove('open');
+  }
+
+  // هادي هي البركة الجديدة - خدامة ف Safari باللمس و بالمواس
+  // كنشدوها من wrap قبل ما توصل للكود القديم
+  wrap.addEventListener('pointerdown', function(e){
+    // إلا برك على ⚙️ ولا على المينو، خليه
+    if(e.target.closest('#posGearBtn') || e.target.closest('#posGearMenu')) return;
+    var r=cv.getBoundingClientRect();
+    var mx=e.clientX-r.left, my=e.clientY-r.top;
+    if(isInsidePos(mx,my)){
+      // برك على المربع - طلع ⚙️ ولا خبيه إلا كان طالع
+      if(gear.style.display==='flex') hideGear();
+      else showGear();
+    } else {
+      // برك على برا - خبي ⚙️
+      hideGear();
+    }
+  }, true);
+
+  // ملي تبرك على ⚙️، حل المينو
+  gear.onclick=function(e){
+    e.stopPropagation(); e.preventDefault();
+    var m=document.getElementById('posGearMenu'); if(!m) return;
+    var r=gear.getBoundingClientRect();
+    m.style.left=Math.max(8,Math.min(window.innerWidth-250,r.left-100))+'px';
+    m.style.top=Math.min(window.innerHeight-200,r.top+42)+'px';
+    m.classList.toggle('open');
+  };
+  console.log('GEAR V4 - Click Only, No Annoy');
+})();
+</script>
+<script>
+(function(){
+  var gear=document.getElementById('posGearBtn');
+  var wrap=document.getElementById('chartWrap');
+  var cv=document.getElementById('c');
+  if(!gear || !wrap || !cv) return;
+
+  // باش تخدم فكاع الأجهزة: PC + iPhone + Android
+  function handleTap(e){
+    if(e.target.closest('#posGearBtn') || e.target.closest('#posGearMenu')) return;
+    var t = e.touches ? e.touches[0] : e;
+    var r=cv.getBoundingClientRect();
+    var mx=t.clientX-r.left, my=t.clientY-r.top;
+    try{
+      if(!window.posRect || posRect.closed){ gear.style.display='none'; return; }
+      var x1=idxToX(posRect.i1), x2=idxToX(posRect.i2);
+      var yT=priceToY(posRect.top), yB=priceToY(posRect.bottom);
+      var inside = mx>=Math.min(x1,x2)-12 && mx<=Math.max(x1,x2)+12 && my>=Math.min(yT,yB)-12 && my<=Math.max(yT,yB)+12;
+      if(inside){
+        var cx=(x1+x2)/2;
+        var y=(posRect.kind==='long'?(priceToY(posRect.bottom)+30):(priceToY(posRect.top)-30));
+        gear.style.left=cx+'px'; gear.style.top=y+'px';
+        gear.style.display = gear.style.display==='flex' ? 'none' : 'flex';
+      } else {
+        gear.style.display='none';
+        var m=document.getElementById('posGearMenu'); if(m) m.classList.remove('open');
+      }
+    }catch(err){}
+  }
+  // 3 طرق ديال البركة - باش تخدم فكاع البلايص
+  wrap.addEventListener('pointerdown', handleTap, true);
+  wrap.addEventListener('touchstart', handleTap, {capture:true, passive:true});
+  wrap.addEventListener('mousedown', handleTap, true);
+
+  // المينو كيتقاد على حساب الشاشة - تيليفون ولا بيسي
+  var menu=document.getElementById('posGearMenu');
+  if(menu){
+    menu.style.maxWidth='92vw';
+    if(window.innerWidth<=900) menu.style.minWidth='240px';
+  }
+  console.log('GEAR UNIVERSAL READY - PC + iPhone + Android');
 })();
 </script>
 </body></html>
