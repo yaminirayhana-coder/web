@@ -5786,5 +5786,50 @@ function sendSettingsHelp(){
 @media (max-width:900px){
   #liveBtn{ display:none !important; }
 }
+:root {
+  --tv-bg: #131722;
+  --tv-panel: #1e222d;
+  --tv-border: #2a2e39;
+  --tv-text: #d1d4dc;
+  --tv-muted: #787b86;
+  --tv-blue: #2962ff;
+}
+
+body {
+  background: var(--tv-bg);
+  color: var(--tv-text);
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, sans-serif;
+}
+
+/* الإبقاء على شريط الأخبار العلوي كما هو، وتنسيق شريط الأدوات الرئيسي أسفله */
+.topbar, header, nav {
+  background: var(--tv-panel);
+  border-bottom: 1px solid var(--tv-border);
+  gap: 6px;
+}
+
+/* منع قص كلمة Search */
+input[type="search"], .search-input, #search {
+  min-width: 120px;
+  max-width: 190px;
+  padding-right: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* شريط أدوات الرسم الأيسر */
+.left-toolbar, .drawing-toolbar {
+  background: var(--tv-panel);
+  border-right: 1px solid var(--tv-border);
+  width: 48px;
+}
+
+/* الشريط السفلي */
+.bottom-bar, .replay-bar {
+  background: var(--tv-panel);
+  border-top: 1px solid var(--tv-border);
+}
 </style>
 </body></html>
