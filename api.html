@@ -5941,4 +5941,46 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END DELETE PIVOT DAILY ===== -->
+<!-- ===== BOX AUTO-EXTEND 8 CANDLES - PRICE STAYS INSIDE UNTIL TP/SL ===== -->
+<script>
+(function(){
+  var GAP = 8; // 8 الشمعات ديال الفراغ
+  function curIdx(){
+    try{ if(typeof currentIdx==='function') return currentIdx(); }catch(e){}
+    try{ if(typeof candles!=='undefined' && candles.length) return candles.length-1; }catch(e){}
+    return 0;
+  }
+  // كل 500ms، إلا كانت الصفقة مازال محلولة، مدد المربع باش السعر يبقى لداخل
+  setInterval(function(){
+    try{
+      var r=null; try{ r=posRect; }catch(e){ r=null; }
+      if(!r) return;
+      if(r.closed) return; // إلا تضرب TP ولا SL، حبس، خلي السعر يخرج
+      try{ if(typeof dir!=='undefined' && dir===0) return; }catch(e){}
+      var ci=curIdx();
+      var want=ci+GAP;
+      if(r.i2 < want){
+        r.i2=want;
+        // حتى الليستا ديال posRects
+        try{ if(window.posRects && window.posRects.indexOf(r)===-1) window.posRects.push(r); }catch(e){}
+        try{ if(typeof posRects!=='undefined' && posRects && posRects.indexOf(r)===-1) posRects.push(r); }catch(e){}
+        if(window.requestDraw) window.requestDraw();
+      }
+    }catch(e){}
+  },500);
+  // حتى فاش كترسم، إلا كان المربع قصير، مددو نيشان
+  var _origDrawPos2 = window.drawPosRect;
+  window.drawPosRect=function(){
+    try{
+      var r=null; try{ r=posRect; }catch(e){ r=null; }
+      if(r && !r.closed){
+        try{ if(typeof dir!=='undefined' && dir!==0){ var ci=curIdx(); if(r.i2 < ci+GAP) r.i2=ci+GAP; } }catch(e){}
+      }
+    }catch(e){}
+    return _origDrawPos2();
+  };
+  console.log('BOX AUTO-EXTEND 8 READY - السعر ما يخرجش حتى TP/SL');
+})();
+</script>
+<!-- ===== END BOX AUTO-EXTEND ===== -->
 </body></html>
