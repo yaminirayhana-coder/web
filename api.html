@@ -5941,42 +5941,42 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END DELETE PIVOT DAILY ===== -->
-<!-- ===== BOX AUTO-EXTEND 8 - FIXED V2 - حيد القديم و لصق هادا ===== -->
+<!-- ===== BOX EXTEND V3 - صغيور + 8 شمعات فقط ===== -->
 <script>
 (function(){
   var GAP = 8;
   function liveIdx(){
-    try{ if(typeof endIdx!=='undefined' && endIdx>0) return endIdx-1; }catch(e){}
-    try{ if(typeof startIdx!=='undefined' && typeof shown!=='undefined') return startIdx+shown-1; }catch(e){}
-    try{ if(typeof candles!=='undefined' && candles.length) return candles.length-1; }catch(e){}
-    return 0;
+    var lastReal = 0;
+    try{ if(typeof candles!=='undefined' && candles.length) lastReal=candles.length-1; }catch(e){}
+    var vis = lastReal;
+    try{ if(typeof endIdx!=='undefined' && endIdx>0) vis=endIdx-1; }catch(e){}
+    try{ if(typeof startIdx!=='undefined' && typeof shown!=='undefined') vis=startIdx+shown-1; }catch(e){}
+    // إلا الشاشة فيها بلاصة خاوية فاليمين، حبس فآخر شمعة حقيقية، ما تمشيش للمستقبل
+    return Math.min(vis, lastReal);
   }
-  function extendAll(){
+  function fixAll(){
     try{
       var li=liveIdx();
-      var want=li+GAP;
+      var want=li+GAP; // غير 8 قدام السعر، ماشي للخر
       var list=[];
       try{ if(typeof posRect!=='undefined' && posRect) list.push(posRect); }catch(e){}
       try{ if(window.posRects) list=list.concat(window.posRects); }catch(e){}
-      try{ if(typeof posRects!=='undefined' && posRects) list=list.concat(posRects); }catch(e){}
       var seen=[];
       list.forEach(function(r){
         if(!r || seen.indexOf(r)!==-1) return; seen.push(r);
-        if(r.closed) return; // إلا تضرب TP/SL حبس
-        if(r.i2 < want){ r.i2=want; }
+        if(r.closed) return;
+        // إلا المربع طوال بزاف من V2، رجعو صغيور
+        if(r.i2 > want) r.i2=want;
+        else if(r.i2 < want) r.i2=want;
+        // يعني ديما i2 = السعر الحالي + 8، لا أكثر لا أقل
       });
     }catch(e){}
   }
-  // 1. كل 300ms مدد
-  setInterval(function(){ extendAll(); if(window.requestDraw) window.requestDraw(); },300);
-  // 2. قبل ما يرسم المربع، مددو نيشان باش ما يبانش كيخرج
+  setInterval(function(){ fixAll(); if(window.requestDraw) window.requestDraw(); },300);
   var _orig = window.drawPosRect;
-  window.drawPosRect=function(){
-    extendAll();
-    return _orig();
-  };
-  console.log('BOX EXTEND V2 READY - liveIdx from endIdx');
+  window.drawPosRect=function(){ fixAll(); return _orig(); };
+  console.log('BOX V3 READY - صغيور + 8 فقط');
 })();
 </script>
-<!-- ===== END BOX AUTO-EXTEND V2 ===== -->
+<!-- ===== END V3 ===== -->
 </body></html>
