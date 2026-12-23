@@ -6218,4 +6218,45 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END BOTTOM DATE V5 FINAL ===== -->
+<!-- ===== SAVE TIMEFRAME - PHONE ONLY - PC NOT TOUCHED ===== -->
+<script>
+(function(){
+  if(window.innerWidth > 900) return;
+  var tfSel = document.getElementById('tf');
+  if(!tfSel) return;
+
+  // 1. فاش يدخل - رجع التايم فريم اللي كان مختارو قبل Refresh
+  try{
+    var saved = localStorage.getItem('fx_tf_phone');
+    if(saved && tfSel.querySelector('option[value="'+saved+'"]')){
+      tfSel.value = saved;
+      // بدل حتى الزر اللي كيبين التايم فريم
+      var btn = document.getElementById('tfBtn');
+      if(btn) btn.innerText = saved + ' ▼';
+      // عاود جيب الشارت بالتايم فريم المحفوظ
+      setTimeout(function(){
+        try{ gen(); }catch(e){}
+      }, 600);
+    }
+  }catch(e){}
+
+  // 2. فاش يبدل التايم فريم - سجلو
+  function saveTf(){
+    try{
+      var cur = tfSel.value;
+      if(cur) localStorage.setItem('fx_tf_phone', cur);
+    }catch(e){}
+  }
+  tfSel.addEventListener('change', saveTf);
+  // المينيو ديال التايم فريم ما كيديرش change، كيدير كليك - شدو حتى هو
+  document.addEventListener('click', function(e){
+    if(e.target.closest('.tfRow')){
+      setTimeout(saveTf, 100);
+    }
+  }, true);
+  // و كل 1 ثانية، تأكد بلي محفوظ - باش وخا يبدلو من بلاصة أخرى يتحفظ
+  setInterval(saveTf, 1000);
+})();
+</script>
+<!-- ===== END SAVE TIMEFRAME ===== -->
 </body></html>
