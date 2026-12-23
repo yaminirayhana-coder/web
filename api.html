@@ -6259,4 +6259,238 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END SAVE TIMEFRAME ===== -->
+<!-- ===== POS RESIZE - PHONE ONLY - PC NOT TOUCHED ===== -->
+<style>
+@media (max-width:900px){
+  .posHandle{
+    position:absolute !important;
+    width:26px !important; height:26px !important;
+    z-index:9995 !important;
+    pointer-events:auto !important;
+    touch-action:none !important;
+    display:none;
+  }
+  .posHandle.show{ display:block !important; }
+  /* القنت اليمين الفوق - L مقلوبة */
+  .posHandle.tr{
+    border-top:5px solid #9ca3af !important;
+    border-right:5px solid #9ca3af !important;
+    border-top-right-radius:4px !important;
+    transform:translate(4px,-4px) !important;
+  }
+  /* القنت اليسار التحت - L عادية */
+  .posHandle.bl{
+    border-bottom:5px solid #9ca3af !important;
+    border-left:5px solid #9ca3af !important;
+    border-bottom-left-radius:4px !important;
+    transform:translate(-4px,4px) !important;
+  }
+}
+</style>
+<div id="posH_TR" class="posHandle tr"></div>
+<div id="posH_BL" class="posHandle bl"></div>
+<script>
+(function(){
+  if(window.innerWidth > 900) return;
+  var wrap = document.getElementById('chartWrap');
+  if(!wrap) return;
+  var hTR = document.getElementById('posH_TR');
+  var hBL = document.getElementById('posH_BL');
+  wrap.appendChild(hTR);
+  wrap.appendChild(hBL);
+
+  var sel = null; // المربع اللي مختار دابا
+  var editing = false;
+  var dragging = null; // 'tr' ولا 'bl'
+  var moved = false;
+  var downX = 0, downY = 0;
+
+  // ===== كيفاش نلقاو المربع اللي تبرك عليه الكليان =====
+  // كيقلب فـ positions على المربع اللي فيه النقطة (idx, price)
+  function findPosAt(idx, price){
+    try{
+      if(typeof positions === 'undefined' || !positions) return null;
+      for(var i=positions.length-1; i>=0; i--){
+        var p = positions[i];
+        var i1 = Math.min(p.i1, p.i2), i2 = Math.max(p.i1, p.i2);
+        var top = Math.max(p.tp, p.sl), bot = Math.min(p.tp, p.sl);
+        // زيد شوية باش البركة تجي ساهلة بالصبع
+        if(idx >= i1-1 && idx <= i2+1 && price >= bot && price <= top) return p;
+      }
+    }catch(e){}
+    return null;
+  }
+  function priceAt(y){
+    try{ if(typeof yToPrice === 'function') return yToPrice(y); }catch(e){}
+    return 0;
+  }
+  function idxAt(x){
+    try{ if(typeof xToIdx === 'function') return Math.round(xToIdx(x)); }catch(e){}
+    return 0;
+  }
+  function xOf(idx){
+    try{ if(typeof idxToX === 'function') return idxToX(idx); }catch(e){}
+    return 0;
+  }
+  function yOf(price){
+    try{ if(typeof priceToY === 'function') return priceToY(price); }catch(e){}
+    return 0;
+  }
+  function redraw(){
+    try{
+      if(typeof draw === 'function') draw();
+      else if(typeof render === 'function') render();
+      else if(typeof drawChart === 'function') drawChart();
+    }catch(e){}
+  }
+  function showGear(p, on){
+    // الـ Gear كيبقى فبلاصتو - غير كنبينوه / كنخفيوه
+    // إلا عندك دالة ديال Gear، عيط ليها هنا
+    try{
+      if(typeof setPosGear === 'function') setPosGear(p, on);
+      else if(typeof showPosGear === 'function' && on) showPosGear(p);
+      else if(typeof hidePosGear === 'function' && !on) hidePosGear();
+    }catch(e){}
+    // إلا كان الـ Gear عنصر DOM فيه data-pos، بينو / خبيه
+    try{
+      var gears = document.querySelectorAll('.posGear');
+      gears.forEach(function(g){
+        if(on && g.dataset && p.id !== undefined && g.dataset.id == p.id) g.style.display = 'block';
+        else if(!on) g.style.display = 'none';
+      });
+    }catch(e){}
+  }
+
+  // ===== ورّي القنات =====
+  function showHandles(p){
+    sel = p; editing = true;
+    var i1 = Math.min(p.i1, p.i2), i2 = Math.max(p.i1, p.i2);
+    var top = Math.max(p.tp, p.sl), bot = Math.min(p.tp, p.sl);
+    // اليمين الفوق
+    hTR.style.left = (xOf(i2) - 13) + 'px';
+    hTR.style.top = (yOf(top) - 13) + 'px';
+    // اليسار التحت
+    hBL.style.left = (xOf(i1) - 13) + 'px';
+    hBL.style.top = (yOf(bot) - 13) + 'px';
+    hTR.classList.add('show');
+    hBL.classList.add('show');
+    showGear(p, true);
+  }
+  function hideHandles(){
+    editing = false; sel = null;
+    hTR.classList.remove('show');
+    hBL.classList.remove('show');
+    showGear(null, false);
+    redraw();
+  }
+
+  // ===== البركة 1 = دخول التعديل / البركة 2 = حفظ + تخبية =====
+  wrap.addEventListener('touchstart', function(e){
+    if(dragging) return;
+    if(e.touches.length !== 1) return;
+    var t = e.touches[0];
+    var r = wrap.getBoundingClientRect();
+    downX = t.clientX - r.left;
+    downY = t.clientY - r.top;
+    moved = false;
+  }, {passive:true});
+
+  wrap.addEventListener('touchend', function(e){
+    if(dragging) return;
+    // إلا كان الكليان كيجر الشارت، ما تحسبهاش بركة
+    if(moved) return;
+    var r = wrap.getBoundingClientRect();
+    var x = downX, y = downY;
+    // إلا البركة كانت على القنات، خلي الجر يخدم، ما تحسبهاش بركة 2
+    if(e.target === hTR || e.target === hBL) return;
+    // إلا البركة كانت على الـ Gear، خلي الـ Gear يخدم
+    if(e.target.closest && e.target.closest('.posGear')) return;
+
+    var p = findPosAt(idxAt(x), priceAt(y));
+
+    if(editing){
+      // البركة 2 - سوى على المربع ولا على الشارت - حفظ + تخبية
+      hideHandles();
+      // حفظ فالـ localStorage إلا بغيتي يبقى وخا Refresh
+      try{ if(typeof savePositions === 'function') savePositions(); }catch(e){}
+      return;
+    }
+    if(p){
+      // البركة 1 - دخول التعديل
+      e.preventDefault();
+      showHandles(p);
+    }
+  }, {passive:false});
+
+  // إلا الكليان كيجر الشارت، ما تحسبهاش بركة
+  wrap.addEventListener('touchmove', function(e){
+    if(dragging) return;
+    if(e.touches.length !== 1) return;
+    var t = e.touches[0];
+    var r = wrap.getBoundingClientRect();
+    var dx = Math.abs((t.clientX - r.left) - downX);
+    var dy = Math.abs((t.clientY - r.top) - downY);
+    if(dx > 8 || dy > 8) moved = true;
+  }, {passive:true});
+
+  // ===== الجر ديال القنات =====
+  function bindHandle(el, which){
+    el.addEventListener('touchstart', function(e){
+      if(!editing || !sel) return;
+      dragging = which;
+      e.stopPropagation();
+      e.preventDefault();
+    }, {passive:false});
+
+    el.addEventListener('touchmove', function(e){
+      if(dragging !== which || !sel) return;
+      e.stopPropagation();
+      e.preventDefault();
+      var t = e.touches[0];
+      var r = wrap.getBoundingClientRect();
+      var x = t.clientX - r.left;
+      var y = t.clientY - r.top;
+      var newPrice = priceAt(y);
+      var newIdx = idxAt(x);
+      var isSell = (sel.type === 'sell' || sel.side === 'sell' || sel.dir === -1);
+
+      if(which === 'tr'){
+        // اليمين الفوق
+        // عمودي = كيمدد / كيقلص الزون ديال الفوق بوحدها
+        // أفقي = كيمدد / كيقلص العرض ديال المربع كامل
+        if(!isSell){
+          if(newPrice > sel.entry) sel.tp = newPrice; // BUY: الفوق هو TP
+        } else {
+          if(newPrice > sel.entry) sel.sl = newPrice; // SELL: الفوق هو SL
+        }
+        if(newIdx > sel.i1 + 2) sel.i2 = newIdx;
+      } else {
+        // اليسار التحت
+        // عمودي = كيمدد / كيقلص الزون ديال التحت بوحدها
+        // أفقي = كيحرك البداية i1
+        if(!isSell){
+          if(newPrice < sel.entry) sel.sl = newPrice; // BUY: التحت هو SL
+        } else {
+          if(newPrice < sel.entry) sel.tp = newPrice; // SELL: التحت هو TP
+        }
+        if(newIdx < sel.i2 - 2) sel.i1 = newIdx;
+      }
+      redraw();
+      // القنات كيتبعو المربع و هو كيجر
+      showHandles(sel);
+    }, {passive:false});
+
+    el.addEventListener('touchend', function(e){
+      if(dragging === which){
+        dragging = null;
+        e.stopPropagation();
+        // ما كنخفيوش القنات هنا - كيبقاو حتى يبرك البركة 2 باش يحفظ
+      }
+    }, {passive:false});
+  }
+  bindHandle(hTR, 'tr');
+  bindHandle(hBL, 'bl');
+})();
+</script>
+<!-- ===== END POS RESIZE ===== -->
 </body></html>
