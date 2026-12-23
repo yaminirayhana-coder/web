@@ -5788,7 +5788,7 @@ function sendSettingsHelp(){
   #liveBtn{ display:none !important; }
 }
 </style>
-<!-- ===== TRASH -> GEAR - TP / SL SEPARATE ===== -->
+<!-- ===== TRASH -> GEAR - TP / SL SEPARATE V2 ===== -->
 <style>
 #posTrashBtn{width:22px !important;height:22px !important;font-size:11px !important;background:#0f172a !important;border:1.5px solid #e8c97a !important;color:#e8c97a !important}
 #posGearMenu2{position:fixed;z-index:100001;display:none;flex-direction:column;gap:8px;background:#0f172a;border:1px solid #e8c97a;border-radius:14px;padding:10px;min-width:240px}
@@ -5796,36 +5796,39 @@ function sendSettingsHelp(){
 #posGearMenu2 .pgTitle{font-size:10px;font-weight:900;color:#ffe9a8}
 .posColorDot2{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;display:inline-block;margin:2px}
 .posColorDot2.sel{border-color:#fff}
-.posShade2{width:100%}
 .pgShadeRow{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:#94a3b8}
+.posShade2{flex:1;width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;background:#334155;outline:none;margin:0;padding:0}
+.posShade2::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:#334155}
+.posShade2::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #e8c97a;cursor:pointer;margin-top:-5px}
+.posShade2::-moz-range-track{height:6px;border-radius:99px;background:#334155}
+.posShade2::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #e8c97a;cursor:pointer}
 </style>
 <div id="posGearMenu2">
   <div class="pgTitle">TP ZONE COLORS</div>
   <div id="posGearTPColors"></div>
-  <div class="pgShadeRow"><span>DARK</span><input id="posShadeTP" class="posShade2" type="range" min="0" max="100" value="65"><span>LIGHT</span></div>
+  <div class="pgShadeRow"><span>DARK</span><input id="posShadeTP" class="posShade2" type="range" min="0" max="100" value="0"><span>LIGHT</span></div>
   <div class="pgTitle">SL ZONE COLORS</div>
   <div id="posGearSLColors"></div>
-  <div class="pgShadeRow"><span>DARK</span><input id="posShadeSL" class="posShade2" type="range" min="0" max="100" value="65"><span>LIGHT</span></div>
+  <div class="pgShadeRow"><span>DARK</span><input id="posShadeSL" class="posShade2" type="range" min="0" max="100" value="0"><span>LIGHT</span></div>
   <button id="posGearDel2" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:9px;font-weight:700;cursor:pointer">Delete Position</button>
   <button id="posGearClose2" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:9px;cursor:pointer">Close</button>
 </div>
 <script>
 (function(){
-  // الألوان الأصليين فاش كيطلع المربع: TP أخضر فاتح / SL أحمر فاتح
-  window.posTPColor = window.posTPColor || '#22c55e';
-  window.posSLColor = window.posSLColor || '#ef4444';
-  window.posTPShade = (window.posTPShade===undefined?65:window.posTPShade);
-  window.posSLShade = (window.posSLShade===undefined?65:window.posSLShade);
+  window.posTPColor = '#22c55e';
+  window.posSLColor = '#ef4444';
+  window.posTPShade = 0;
+  window.posSLShade = 0;
   var menu=document.getElementById('posGearMenu2');
   var tpBox=document.getElementById('posGearTPColors');
   var slBox=document.getElementById('posGearSLColors');
   var shadeTP=document.getElementById('posShadeTP');
   var shadeSL=document.getElementById('posShadeSL');
-  // 0 = داكن بزاف / 100 = فاتح بزاف / 50 = اللون الأصلي - السويب ما كيبدلش اللون، غير الفاتح / المغلوق
+  // 0 = اللون الرئيسي المغلوق / 100 = أفتح نسخة من نفس اللون - بلا كحل
   function shadeFn(hex,p){
     var n=parseInt(hex.slice(1),16); var r=(n>>16)&255,g=(n>>8)&255,b=n&255;
-    if(p<50){var f=p/50;r=Math.round(r*f);g=Math.round(g*f);b=Math.round(b*f);}
-    else{var k=(p-50)/50;r=Math.round(r+(255-r)*k);g=Math.round(g+(255-g)*k);b=Math.round(b+(255-b)*k);}
+    var k=(p/100)*0.85;
+    r=Math.round(r+(255-r)*k); g=Math.round(g+(255-g)*k); b=Math.round(b+(255-b)*k);
     return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
   }
   window._posShadeFn = shadeFn;
@@ -5846,8 +5849,7 @@ function sendSettingsHelp(){
     });
   }
   buildDots(tpBox,'tp'); buildDots(slBox,'sl');
-  shadeTP.value=window.posTPShade;
-  shadeSL.value=window.posSLShade;
+  shadeTP.value=0; shadeSL.value=0;
   shadeTP.oninput=function(){window.posTPShade=parseInt(this.value,10);try{if(typeof posRect!=='undefined'&&posRect){posRect._tpBase=window.posTPColor;posRect._tpShade=window.posTPShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
   shadeSL.oninput=function(){window.posSLShade=parseInt(this.value,10);try{if(typeof posRect!=='undefined'&&posRect){posRect._slBase=window.posSLColor;posRect._slShade=window.posSLShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
   document.getElementById('posGearClose2').onclick=function(e){e.stopPropagation();menu.classList.remove('open');};
@@ -5858,7 +5860,6 @@ function sendSettingsHelp(){
     trash.removeAttribute('onclick');
     trash.onclick=function(e){
       e.stopPropagation(); e.preventDefault();
-      // ملي تحل Gear، بين الألوان اللي خدامين دابا فهاد المربع
       try{var p=posRect; if(p){ if(p._tpBase) window.posTPColor=p._tpBase; if(p._slBase) window.posSLColor=p._slBase; if(p._tpShade!==undefined) window.posTPShade=p._tpShade; if(p._slShade!==undefined) window.posSLShade=p._slShade; shadeTP.value=window.posTPShade; shadeSL.value=window.posSLShade; buildDots(tpBox,'tp'); buildDots(slBox,'sl'); }}catch(err){}
       var r=trash.getBoundingClientRect();
       menu.style.left=Math.max(10,Math.min(window.innerWidth-260,r.left-110))+'px';
@@ -5867,13 +5868,11 @@ function sendSettingsHelp(){
     };
   }
   setInterval(function(){var t=document.getElementById('posTrashBtn'); if(t && t.innerHTML.indexOf('⚙')===-1){ t.innerHTML='⚙️'; }},500);
-  // الرسم: TP بلون بوحدو + SL بلون بوحدو
   var _origDrawPos = window.drawPosRect;
   window.drawPosRect=function(){
     _origDrawPos();
     try{
       var cur=null; try{cur=posRect;}catch(e){cur=null;}
-      // إلا ما كانش عند المربع لون محفوظ، عطيه الأصلي: TP أخضر فاتح / SL أحمر فاتح
       if(cur){
         if(!cur._tpBase){cur._tpBase=window.posTPColor; cur._tpShade=window.posTPShade;}
         if(!cur._slBase){cur._slBase=window.posSLColor; cur._slShade=window.posSLShade;}
@@ -5881,9 +5880,8 @@ function sendSettingsHelp(){
         var x1=idxToX(cur.i1),x2=idxToX(cur.i2),yT=priceToY(cur.top),yB=priceToY(cur.bottom),yE=priceToY(cur.entry);
         var isLong=cur.kind==='long'; var g1,g2,r1,r2;
         if(isLong){g1=yT;g2=yE;r1=yE;r2=yB;}else{r1=yT;r2=yE;g1=yE;g2=yB;}
-        // g = زون TP ديما / r = زون SL ديما - سوى LONG ولا SHORT
-        var tp=shadeFn(cur._tpBase, cur._tpShade!==undefined?cur._tpShade:65);
-        var sl=shadeFn(cur._slBase, cur._slShade!==undefined?cur._slShade:65);
+        var tp=shadeFn(cur._tpBase, cur._tpShade!==undefined?cur._tpShade:0);
+        var sl=shadeFn(cur._slBase, cur._slShade!==undefined?cur._slShade:0);
         ctx.save();
         ctx.fillStyle=tp+'38';ctx.fillRect(x1,Math.min(g1,g2),x2-x1,Math.abs(g2-g1));
         ctx.fillStyle=sl+'38';ctx.fillRect(x1,Math.min(r1,r2),x2-x1,Math.abs(r2-r1));
@@ -5892,10 +5890,10 @@ function sendSettingsHelp(){
       }
     }catch(e){}
   };
-  console.log('GEAR TP/SL SEPARATE READY');
+  console.log('GEAR TP/SL V2 READY - 0 = main color');
 })();
 </script>
-<!-- ===== END TRASH -> GEAR - TP / SL SEPARATE ===== -->
+<!-- ===== END TRASH -> GEAR - TP / SL SEPARATE V2 ===== -->
 <!-- ===== FIX Double Tap Zoom - PHONE ONLY - PC NOT TOUCHED ===== -->
 <style>
 @media (max-width:900px){
