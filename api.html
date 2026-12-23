@@ -6259,7 +6259,7 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END SAVE TIMEFRAME ===== -->
-<!-- ===== POS RESIZE V2 - PHONE ONLY - PC NOT TOUCHED ===== -->
+<!-- ===== POS RESIZE FINAL - PHONE ONLY - PC NOT TOUCHED ===== -->
 <style>
 @media (max-width:900px){
   .posHandle{
@@ -6271,172 +6271,186 @@ function sendSettingsHelp(){
     display:none;
   }
   .posHandle.show{ display:block !important; }
+  /* اليمين الفوق - L مقلوبة - رمادي غليض */
   .posHandle.tr{
     border-top:6px solid #9ca3af !important;
     border-right:6px solid #9ca3af !important;
     border-top-right-radius:4px !important;
   }
+  /* اليسار التحت - L عادية - رمادي غليض */
   .posHandle.bl{
     border-bottom:6px solid #9ca3af !important;
     border-left:6px solid #9ca3af !important;
     border-bottom-left-radius:4px !important;
   }
-  /* باش نعرفو واش الكود خدام - نقطة حمرا صغيرة فاش كتبرك */
-  #posTapDot{
-    position:absolute !important; width:10px !important; height:10px !important;
-    background:red !important; border-radius:50% !important;
-    z-index:9996 !important; display:none; pointer-events:none !important;
-  }
-  #posTapDot.show{ display:block !important; }
 }
 </style>
 <div id="posH_TR" class="posHandle tr"></div>
 <div id="posH_BL" class="posHandle bl"></div>
-<div id="posTapDot"></div>
 <script>
 (function(){
   if(window.innerWidth > 900) return;
   var wrap = document.getElementById('chartWrap');
-  if(!wrap) return;
+  var cv = document.getElementById('c');
+  if(!wrap || !cv) return;
   var hTR = document.getElementById('posH_TR');
   var hBL = document.getElementById('posH_BL');
-  var dot = document.getElementById('posTapDot');
-  wrap.appendChild(hTR); wrap.appendChild(hBL); wrap.appendChild(dot);
+  wrap.appendChild(hTR); wrap.appendChild(hBL);
 
   var editing = false;
-  var dragging = null;
-  var downX=0, downY=0, moved=false;
-  var selBox = null; // المربع DOM اللي مختار
+  var dragging = null; // 'tr' ولا 'bl'
+  var downX = 0, downY = 0, moved = false;
+  var tapTime = 0;
 
-  // ===== 1. قلب على المربع DOM - ماشي array =====
-  // كيقلب على أي عنصر ديال المربع: posBox, position, tradeBox...
-  function findBoxAt(x, y){
-    // elementFromPoint كتعطينا العنصر اللي تبرك عليه الكليان نيشان
-    var el = document.elementFromPoint(x, y);
-    // طلع لفوق حتى تلقى عنصر ديال مربع
-    while(el && el !== wrap && el !== document.body){
-      var c = (el.className || '') + ' ' + (el.id || '');
-      if(/pos|trade|box|order|position/i.test(c)) return el;
-      // إلا كان canvas، ما كاينش DOM - غادي نرجعو null و نتعاملو مع canvas فالتحت
-      el = el.parentElement;
-    }
-    return null;
-  }
+  function curPos(){ try{ return posRect; }catch(e){ return null; } }
+  function isLong(p){ return p && p.kind === 'long'; }
 
-  function showHandlesAt(x1, y1, x2, y2){
-    // x1,y1 = اليسار التحت | x2,y2 = اليمين الفوق
-    hBL.style.left = (x1 - 15) + 'px'; hBL.style.top = (y1 - 15) + 'px';
-    hTR.style.left = (x2 - 15) + 'px'; hTR.style.top = (y2 - 15) + 'px';
-    hTR.classList.add('show'); hBL.classList.add('show');
+  // ===== ورّي القنات + Gear =====
+  function showHandles(){
+    var p = curPos();
+    if(!p) return;
     editing = true;
+    // Gear كيبقى فبلاصتو - غير كنبينوه
+    try{ posSelected = true; }catch(e){}
+    updateHandlesPos();
+    hTR.classList.add('show');
+    hBL.classList.add('show');
+    requestDraw();
   }
   function hideHandles(){
-    editing = false; selBox = null;
-    hTR.classList.remove('show'); hBL.classList.remove('show');
-    dot.classList.remove('show');
+    editing = false;
+    hTR.classList.remove('show');
+    hBL.classList.remove('show');
+    // خبي Gear
+    try{ posSelected = false; }catch(e){}
+    try{ if(typeof hidePosTrash === 'function') hidePosTrash(); }catch(e){}
+    try{ if(typeof saveAllState === 'function') saveAllState(); }catch(e){}
+    requestDraw();
   }
+  function updateHandlesPos(){
+    var p = curPos();
+    if(!p) return;
+    // اليمين الفوق = i2 , top
+    hTR.style.left = (idxToX(p.i2) - 15) + 'px';
+    hTR.style.top = (priceToY(p.top) - 15) + 'px';
+    // اليسار التحت = i1 , bottom
+    hBL.style.left = (idxToX(p.i1) - 15) + 'px';
+    hBL.style.top = (priceToY(p.bottom) - 15) + 'px';
+  }
+  // القنات كيتبعو المربع و هو كيتحرك Live
+  setInterval(function(){ if(editing) updateHandlesPos(); }, 100);
 
-  // ===== 2. البركة - على wrap كامل =====
-  // كنستعملو click باش ما يتعارضش مع الكود القديم ديال gear
-  wrap.addEventListener('click', function(e){
+  // ===== البركة 1 / البركة 2 =====
+  // كنستعملو touchstart / touchend على wrap بـ capture، باش نسبقو الكود القديم
+  wrap.addEventListener('touchstart', function(e){
     if(dragging) return;
+    if(e.touches.length !== 1) return;
     var r = wrap.getBoundingClientRect();
-    var x = e.clientX - r.left;
-    var y = e.clientY - r.top;
+    downX = e.touches[0].clientX - r.left;
+    downY = e.touches[0].clientY - r.top;
+    moved = false;
+    tapTime = Date.now();
+  }, {passive:true, capture:true});
 
-    // إلا برك على القنات، خليه يجر
+  wrap.addEventListener('touchmove', function(e){
+    if(dragging) return;
+    if(e.touches.length !== 1) return;
+    var r = wrap.getBoundingClientRect();
+    var dx = Math.abs((e.touches[0].clientX - r.left) - downX);
+    var dy = Math.abs((e.touches[0].clientY - r.top) - downY);
+    if(dx > 8 || dy > 8) moved = true;
+  }, {passive:true, capture:true});
+
+  wrap.addEventListener('touchend', function(e){
+    if(dragging) return;
+    if(moved) return; // كان كيجر الشارت، ماشي بركة
+    if(Date.now() - tapTime > 400) return; // كان شاد، ماشي بركة
+    // إلا برك على القنات ولا على Gear، خليهم يخدمو
     if(e.target === hTR || e.target === hBL) return;
-    // إلا برك على Gear، خليه يخدم
-    if(e.target.closest && e.target.closest('.posGear, [class*="gear"], [id*="gear"]')) return;
+    if(e.target.closest && e.target.closest('#posTrashBtn, #posGearMenu2')) return;
+    // إلا كان مختار أداة رسم، خلي الرسم يخدم
+    try{ if(drawTool) return; }catch(err){}
 
     if(editing){
-      // البركة 2 = حفظ + تخبية
+      // البركة 2 - سوى على المربع ولا على الشارت - حفظ + تخبية
       hideHandles();
-      try{ if(typeof savePositions === 'function') savePositions(); }catch(err){}
       return;
     }
+    // البركة 1 - واش برك على مربع؟
+    try{
+      var h = posHitTest(downX, downY);
+      if(h){
+        // posHitTest كيدير posRect = المربع اللي بركتي عليه
+        // حبس الكود القديم باش ما يقلبش Gear بوحدو
+        e.stopPropagation();
+        e.preventDefault();
+        showHandles();
+      }
+    }catch(err){}
+  }, {passive:false, capture:true});
 
-    // البركة 1 = دخول التعديل
-    var box = findBoxAt(e.clientX, e.clientY);
-    if(box){
-      selBox = box;
-      var br = box.getBoundingClientRect();
-      var x1 = br.left - r.left, y1 = br.bottom - r.top; // اليسار التحت
-      var x2 = br.right - r.left, y2 = br.top - r.top; // اليمين الفوق
-      showHandlesAt(x1, y1, x2, y2);
-      // ورّي نقطة حمرا باش تعرف بلي الكود خدام
-      dot.style.left = (x - 5) + 'px'; dot.style.top = (y - 5) + 'px';
-      dot.classList.add('show');
-      setTimeout(function(){ dot.classList.remove('show'); }, 500);
-      return;
-    }
-
-    // إلا المربعات مرسومين فـ Canvas (ما كاينش DOM) - ورّي القنات فبلاصة البركة باش نجربو
-    // هادي غير للتجربة، إلا بانت القنات هنا، يعني المشكل هو أن المربعات فـ Canvas
-    // و غادي نربطوها مع positions من بعد
-    console.log('POS V2: tap, no DOM box found at', x, y);
-  }, true);
-
-  // ===== 3. الجر ديال القنات - دابا كيجر المربع DOM =====
+  // ===== الجر ديال القنات =====
   function bindHandle(el, which){
     el.addEventListener('touchstart', function(e){
-      if(!editing) return;
+      if(!editing || !curPos()) return;
       dragging = which;
-      e.stopPropagation(); e.preventDefault();
+      e.stopPropagation();
+      e.preventDefault();
     }, {passive:false});
+
     el.addEventListener('touchmove', function(e){
-      if(dragging !== which) return;
-      e.stopPropagation(); e.preventDefault();
+      if(dragging !== which || !curPos()) return;
+      e.stopPropagation();
+      e.preventDefault();
       var t = e.touches[0];
       var r = wrap.getBoundingClientRect();
       var x = t.clientX - r.left;
       var y = t.clientY - r.top;
-      // حرك القنت اللي كتجر
-      el.style.left = (x - 15) + 'px';
-      el.style.top = (y - 15) + 'px';
-      // إلا كان المربع DOM، كبر / صغر المربع نيشان
-      if(selBox){
-        var br = selBox.getBoundingClientRect();
-        if(which === 'tr'){
-          // اليمين الفوق: الفوق + اليمين
-          selBox.style.width = Math.max(40, (x - (br.left - r.left))) + 'px';
-          selBox.style.height = Math.max(30, ((br.bottom - r.top) - y)) + 'px';
-          selBox.style.top = y + 'px';
+      var p = curPos();
+      var newPrice = yToPrice(y);
+      var newIdx = Math.round(xToIdx(x));
+      var long = isLong(p);
+
+      if(which === 'tr'){
+        // القنت اليمين الفوق
+        // عمودي = كيمدد / كيقلص الزون ديال الفوق بوحدها
+        // أفقي = كيمدد / كيقلص العرض ديال المربع كامل من اليمين
+        if(long){
+          // BUY: الفوق هو TP
+          if(newPrice > p.entry + 0.0001) p.top = newPrice;
         } else {
-          // اليسار التحت: التحت + اليسار
-          var oldRight = br.right - r.left;
-          var oldTop = br.top - r.top;
-          selBox.style.left = x + 'px';
-          selBox.style.width = Math.max(40, (oldRight - x)) + 'px';
-          selBox.style.height = Math.max(30, (y - oldTop)) + 'px';
+          // SELL: الفوق هو SL
+          if(newPrice > p.entry + 0.0001) p.top = newPrice;
         }
+        if(newIdx > p.i1 + 2) p.i2 = newIdx;
+      } else {
+        // القنت اليسار التحت
+        // عمودي = كيمدد / كيقلص الزون ديال التحت بوحدها
+        // أفقي = كيحرك البداية i1 - العرض من اليسار
+        if(long){
+          // BUY: التحت هو SL
+          if(newPrice < p.entry - 0.0001) p.bottom = newPrice;
+        } else {
+          // SELL: التحت هو TP
+          if(newPrice < p.entry - 0.0001) p.bottom = newPrice;
+        }
+        if(newIdx < p.i2 - 2 && newIdx >= 0) p.i1 = newIdx;
       }
+      updateHandlesPos();
+      requestDraw();
     }, {passive:false});
+
     el.addEventListener('touchend', function(e){
-      if(dragging === which){ dragging = null; e.stopPropagation(); }
+      if(dragging === which){
+        dragging = null;
+        e.stopPropagation();
+        // ما كنخفيوش القنات هنا - كيبقاو حتى يبرك البركة 2 باش يحفظ
+      }
     }, {passive:false});
   }
   bindHandle(hTR, 'tr');
   bindHandle(hBL, 'bl');
-
-  // ===== 4. إلا كان Gear كيبان بوحدو - ورّي القنات حداه =====
-  // كنراقبو الـ Gear: فاش يبان، كنحطو القنات حدا المربع ديالو
-  var obs = new MutationObserver(function(){
-    if(editing) return;
-    var gear = document.querySelector('.posGear, [class*="gear"]');
-    if(gear && gear.offsetParent !== null){
-      // Gear بان - يعني الكليان برك على مربع - ورّي القنات
-      var r = wrap.getBoundingClientRect();
-      var gr = gear.getBoundingClientRect();
-      // المربع كيكون فوق Gear بشوية - كنقدرو القنات من Gear
-      var cx = gr.left - r.left + gr.width/2;
-      var cy = gr.top - r.top;
-      // ما كنورّيوش القنات تلقائيا هنا، غير كنسجلو بلي Gear بان
-      console.log('POS V2: gear visible at', cx, cy);
-    }
-  });
-  try{ obs.observe(document.body, {attributes:true, childList:true, subtree:true}); }catch(e){}
 })();
 </script>
-<!-- ===== END POS RESIZE V2 ===== -->
+<!-- ===== END POS RESIZE FINAL ===== -->
 </body></html>
