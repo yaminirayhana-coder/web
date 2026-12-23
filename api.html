@@ -5918,4 +5918,87 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END DEFAULT LANGUAGE ===== -->
+<!-- ===== FIX CUT - PHONE ONLY - PC NOT TOUCHED ===== -->
+<style>
+@media (max-width:900px){
+  #phoneCutBtn{
+    position:absolute;
+    z-index:9999;
+    width:52px !important;
+    height:52px !important;
+    border-radius:50% !important;
+    background:#ef4444 !important;
+    border:3px solid #fff !important;
+    color:#fff !important;
+    font-size:26px !important;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 4px 16px rgba(0,0,0,.6);
+    cursor:pointer;
+  }
+  #phoneCutBtn.show{ display:flex !important; }
+}
+</style>
+<div id="phoneCutBtn">✂️</div>
+<script>
+(function(){
+  if(window.innerWidth > 900) return;
+  var btn = document.getElementById('phoneCutBtn');
+  var wrap = document.getElementById('chartWrap');
+  if(!btn || !wrap) return;
+  wrap.appendChild(btn);
+
+  // 1. ملي يطلع البار الحمر، بين المقص فالربع السفلي ديالو
+  function updateCutBtn(){
+    if(!window.cutMode || !window.mouseIn){
+      btn.classList.remove('show');
+      return;
+    }
+    // mouseX هو فين كاين البار الحمر
+    var x = window.mouseX || 0;
+    var chartH = wrap.clientHeight || 400;
+    btn.style.left = (x - 26) + 'px';
+    // الربع السفلي ديال البار - 75% من التحت
+    btn.style.top = (chartH * 0.75) + 'px';
+    btn.classList.add('show');
+  }
+  setInterval(updateCutBtn, 100);
+
+  // 2. ملي يبرك على المقص اللي فالبار، قطع نيشان
+  btn.addEventListener('click', function(e){
+    e.stopPropagation();
+    e.preventDefault();
+    var x = window.mouseX || 0;
+    // نفس الحساب ديال dblclick القديم، ولكن ببركة وحدة
+    var idx = 0;
+    try{ idx = xToIdx(x); }catch(err){ idx = 0; }
+    cutAt = Math.max(0, Math.min(candles.length-1, idx));
+    replayEnd = cutAt;
+    cutMode = false;
+    var b = document.getElementById('cutBtn');
+    if(b) b.classList.remove('active');
+    var liveBtn = document.getElementById('liveBtn');
+    if(liveBtn) liveBtn.classList.remove('on');
+    if(window.updateGoLiveBtn) updateGoLiveBtn();
+    if(window.playing){ clearInterval(timer); playing=false; var pb=document.getElementById('speedPlayBtn'); if(pb){ pb.innerText='▶️'; pb.classList.remove('paused'); } }
+    if(startIdx > endIdx()) startIdx = endIdx();
+    btn.classList.remove('show');
+    requestDraw();
+  });
+
+  // 3. حبس جوج بركات على البار الحمر باش ما يبقاش يلعب
+  var lastTap = 0;
+  wrap.addEventListener('touchend', function(e){
+    if(!window.cutMode) return;
+    var now = Date.now();
+    if(now - lastTap < 300){
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    lastTap = now;
+  }, {passive:false, capture:true});
+})();
+</script>
+<!-- ===== END FIX CUT ===== -->
 </body></html>
