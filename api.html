@@ -6076,4 +6076,90 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END CUT BAR V3 ===== -->
+<!-- ===== BOTTOM DATE - PHONE PORTRAIT ONLY - PC NOT TOUCHED ===== -->
+<script>
+(function(){
+  if(window.innerWidth > 900) return;
+  // غير Portrait - إلا قلب التليفون Landscape، خلي الأصلي يخدم
+  function isPortrait(){ return window.innerHeight > window.innerWidth; }
+
+  var _oldDrawDate = window.draw;
+  window.draw = function(){
+    _oldDrawDate();
+    try{
+      if(!isPortrait()) return;
+      if(!candles || !candles.length) return;
+      var cv = document.getElementById('c');
+      if(!cv) return;
+      var ctx = cv.getContext('2d');
+      var dpr = cv._dpr || 1;
+      var W = cv._cssW || cv.clientWidth;
+      var H = cv._cssH || cv.clientHeight;
+      var chartW = W - 48;
+      var padB = 30;
+
+      // 1. مسح التحت اللي مداخل فبعضو
+      ctx.save();
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, H - padB, chartW, padB);
+      // خط خفيف فوق التاريخ بحال TradingView
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(0, H - padB, chartW, 1);
+
+      // 2. شنو التايم فريم دابا؟
+      var tf = '1h';
+      try{ tf = document.getElementById('tf').value || '1h'; }catch(e){}
+      var isDaily = (tf === '1d' || tf === '1w' || tf === '1M' || tf === '1y');
+
+      function shortLabel(d){
+        var hh = String(d.getHours()).padStart(2,'0');
+        var mm = String(d.getMinutes()).padStart(2,'0');
+        var dd = String(d.getDate()).padStart(2,'0');
+        var mo = String(d.getMonth()+1).padStart(2,'0');
+        // Intraday: غير الساعة - 14:00
+        // Daily+: غير النهار - 23/12
+        if(isDaily) return dd + '/' + mo;
+        // 1h / 4h: الساعة + النهار إلا تبدل النهار
+        return hh + ':' + mm;
+      }
+
+      // 3. التباعد - كل 90px وحدة، باش ما يتداخلوش
+      var stepPx = 90;
+      var visLen = Math.min(Math.floor(shown), candles.length - curVisStart);
+      if(visLen <= 0) { ctx.restore(); return; }
+      var cw = chartW / shown;
+      var offset = curOffset || 0;
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 11px Inter,Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      var lastX = -100;
+      var lastDay = -1;
+      for(var i=0; i<visLen; i++){
+        var x = (i + offset) * cw + cw/2;
+        if(x - lastX < stepPx) continue;
+        var c = candles[curVisStart + i];
+        if(!c) continue;
+        var lbl = shortLabel(c.date);
+        // 1h: إلا تبدل النهار، زيد النهار حدا الساعة مرة وحدة
+        if(!isDaily && c.date.getDate() !== lastDay){
+          lbl = String(c.date.getDate()).padStart(2,'0') + '/' + String(c.date.getMonth()+1).padStart(2,'0') + ' ' + lbl;
+          lastDay = c.date.getDate();
+        }
+        // ما تخرجش من الشارت
+        if(x < 28) x = 28;
+        if(x > chartW - 28) x = chartW - 28;
+        ctx.fillText(lbl, x, H - 14);
+        lastX = x;
+      }
+      ctx.restore();
+    }catch(e){}
+  };
+  console.log('BOTTOM DATE PORTRAIT READY');
+})();
+</script>
+<!-- ===== END BOTTOM DATE ===== -->
 </body></html>
