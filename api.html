@@ -2172,8 +2172,8 @@ if(wrap) wrap.insertBefore(btn, wrap.firstChild);
     }, true);
 
     cv.addEventListener('pointermove', function(e){
-      if(!crossOn) return;
-      if(e.pointerType === 'mouse' && e.buttons !== 1) return;
+            if(!crossOn) return;
+      if(e.pointerType !== 'mouse' && !draggingCross) return;
       var r = cv.getBoundingClientRect();
       crossX = e.clientX - r.left;
       crossY = e.clientY - r.top;
