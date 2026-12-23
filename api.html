@@ -5872,4 +5872,50 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END TRASH -> GEAR ===== -->
+<!-- ===== FIX Double Tap Zoom - PHONE ONLY - PC NOT TOUCHED ===== -->
+<style>
+@media (max-width:900px){
+  html, body{
+    touch-action: manipulation !important;
+    overscroll-behavior: none !important;
+  }
+  #chartWrap, #chartWrap canvas{
+    touch-action: none !important;
+  }
+}
+</style>
+<script>
+(function(){
+  if(window.innerWidth > 900) return;
+  // Block double-tap zoom on phone
+  let lastTouch = 0;
+  document.addEventListener('touchend', function(e){
+    let now = Date.now();
+    if(now - lastTouch < 300){
+      e.preventDefault();
+    }
+    lastTouch = now;
+  }, {passive:false});
+  document.addEventListener('dblclick', function(e){
+    e.preventDefault();
+  }, {passive:false});
+  document.addEventListener('gesturestart', function(e){
+    e.preventDefault();
+  }, {passive:false});
+})();
+</script>
+<!-- ===== END FIX ===== -->
+<!-- ===== DEFAULT LANGUAGE = ENGLISH ===== -->
+<script>
+(function(){
+  try{
+    // If no language saved before, set English as default
+    if(!localStorage.getItem('fx_lang')){
+      localStorage.setItem('fx_lang', 'en');
+      window.currentLang = 'en';
+    }
+  }catch(e){}
+})();
+</script>
+<!-- ===== END DEFAULT LANGUAGE ===== -->
 </body></html>
