@@ -5918,17 +5918,29 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END DEFAULT LANGUAGE ===== -->
-<!-- ===== CUT BAR - PHONE ONLY - PC NOT TOUCHED - BY DRAWING ===== -->
+<!-- ===== CUT BAR V2 - PHONE ONLY - PC NOT TOUCHED ===== -->
 <style>
 @media (max-width:900px){
   #drawCutBar{
-    position:absolute; top:0; bottom:0; width:2px;
-    background:#ef4444; z-index:9990; display:none;
+    position:absolute;
+    /* يبدا من تحت BUY/SELL - و يسالي فوق البار التحتاني - غير فوق الشارت */
+    top:48px !important;
+    bottom:95px !important;
+    width:2px;
+    background:#ef4444; z-index:15 !important;
+    display:none;
     box-shadow:0 0 8px #ef4444;
+    /* باش صبعك يشد البار نيشان */
+    touch-action:none !important;
   }
   #drawCutBar.show{ display:block !important; }
+  /* منطقة الجر كبيرة شوية باش صبعك يشدو ساهل، ولكن بلا ما تبان */
+  #drawCutBar::after{
+    content:''; position:absolute; top:0; bottom:0;
+    left:-18px; right:-18px;
+  }
   #drawCutScissors{
-    position:absolute; z-index:9991;
+    position:absolute; z-index:16 !important;
     width:46px !important; height:46px !important;
     border-radius:50% !important;
     background:#ef4444 !important;
@@ -5937,12 +5949,12 @@ function sendSettingsHelp(){
     display:none; align-items:center; justify-content:center;
     box-shadow:0 4px 12px rgba(0,0,0,.6);
     cursor:pointer; padding:0 !important;
-    /* الربع السفلي - 75% من الشارت */
     top:75% !important;
+    touch-action:none !important;
   }
   #drawCutScissors.show{ display:flex !important; }
   #drawCutDate{
-    position:absolute; z-index:9991;
+    position:absolute; z-index:16 !important;
     background:#fca5a5 !important;
     color:#7f1d1d !important;
     font-size:11px !important; font-weight:800 !important;
@@ -5952,8 +5964,8 @@ function sendSettingsHelp(){
     display:none;
     box-shadow:0 2px 8px rgba(0,0,0,.4);
     pointer-events:none;
-    /* تحت البار نيشان */
-    bottom:32px !important;
+    /* تحت البار، ولكن فوق البار التحتاني */
+    bottom:100px !important;
   }
   #drawCutDate.show{ display:block !important; }
 }
@@ -5970,7 +5982,6 @@ function sendSettingsHelp(){
   var wrap = document.getElementById('chartWrap');
   var cutBtn = document.getElementById('cutBtn');
   if(!bar || !wrap || !cutBtn) return;
-
   var cutX = -1;
   var dragging = false;
 
@@ -5978,15 +5989,12 @@ function sendSettingsHelp(){
     cutX = x;
     bar.style.left = x + 'px';
     bar.classList.add('show');
-    // المقص - فالربع السفلي، و لاصق فالبار
     scissors.style.left = (x - 23) + 'px';
     scissors.classList.add('show');
-    // التاريخ - تحت البار
     try{
       var idx = xToIdx(x);
       idx = Math.max(0, Math.min(candles.length-1, Math.round(idx)));
-      var dt = candles[idx] ? fmtDate(candles[idx].date) : '--';
-      dateBox.innerText = dt;
+      dateBox.innerText = candles[idx] ? fmtDate(candles[idx].date) : '--';
       dateBox.style.left = x + 'px';
       dateBox.classList.add('show');
     }catch(e){}
@@ -5997,18 +6005,13 @@ function sendSettingsHelp(){
     dateBox.classList.remove('show');
     cutX = -1;
   }
-
-  // 1. ملي يبرك على زر القطع التحت
   cutBtn.addEventListener('click', function(e){
     e.stopPropagation();
-    // إلا كان خدام، طفيه
     if(bar.classList.contains('show')){ hideCut(); return; }
-    // حط البار فالوسط ديال الشارت
     var w = wrap.clientWidth - 48;
     showCut(w / 2);
   }, true);
 
-  // 2. جر البار - صبعك كيجرو فين ما بغيتي
   function moveCut(clientX){
     var r = wrap.getBoundingClientRect();
     var x = clientX - r.left;
@@ -6017,33 +6020,53 @@ function sendSettingsHelp(){
     if(x > maxX) x = maxX;
     showCut(x);
   }
-  wrap.addEventListener('touchstart', function(e){
-    if(!bar.classList.contains('show')) return;
-    if(e.touches.length !== 1) return;
+
+  // === هادي هي اللي كتحبس الشارت باش ما يتحركش ملي كتجر البار ===
+  function startDrag(e, clientX){
+    if(!bar.classList.contains('show')) return false;
     var r = wrap.getBoundingClientRect();
-    var x = e.touches[0].clientX - r.left;
-    // إلا بركتي قريب من البار (30px) ولا على المقص، شد البار
+    var x = clientX - r.left;
     if(Math.abs(x - cutX) < 35){
       dragging = true;
+      e.stopPropagation();
       e.preventDefault();
+      return true;
     }
-  }, {passive:false});
+    return false;
+  }
+  // شد البار قبل ما يوصل للشارت
+  wrap.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1) return;
+    startDrag(e, e.touches[0].clientX);
+  }, {passive:false, capture:true});
   wrap.addEventListener('touchmove', function(e){
     if(!dragging) return;
-    e.preventDefault();
-    moveCut(e.touches[0].clientX);
-  }, {passive:false});
-  wrap.addEventListener('touchend', function(){ dragging = false; });
-
-  // 3. ملي يبرك على المقص اللي فالبار، قطع
-  scissors.addEventListener('click', function(e){
     e.stopPropagation();
     e.preventDefault();
+    moveCut(e.touches[0].clientX);
+  }, {passive:false, capture:true});
+  wrap.addEventListener('touchend', function(){ dragging = false; }, {capture:true});
+  // حتى بالمواس / pointer باش ما يتحركش الشارت
+  bar.addEventListener('pointerdown', function(e){
+    dragging = true;
+    e.stopPropagation(); e.preventDefault();
+    try{ bar.setPointerCapture(e.pointerId); }catch(err){}
+  }, true);
+  bar.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    e.stopPropagation(); e.preventDefault();
+    moveCut(e.clientX);
+  }, true);
+  bar.addEventListener('pointerup', function(e){
+    dragging = false;
+    e.stopPropagation();
+  }, true);
+
+  scissors.addEventListener('click', function(e){
+    e.stopPropagation(); e.preventDefault();
     try{
       var idx = Math.max(0, Math.min(candles.length-1, Math.round(xToIdx(cutX))));
-      cutAt = idx;
-      replayEnd = idx;
-      cutMode = false;
+      cutAt = idx; replayEnd = idx; cutMode = false;
       var b = document.getElementById('cutBtn');
       if(b) b.classList.remove('active');
       document.getElementById('liveBtn').classList.remove('on');
@@ -6056,5 +6079,5 @@ function sendSettingsHelp(){
   });
 })();
 </script>
-<!-- ===== END CUT BAR ===== -->
+<!-- ===== END CUT BAR V2 ===== -->
 </body></html>
