@@ -6076,90 +6076,99 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END CUT BAR V3 ===== -->
-<!-- ===== BOTTOM DATE - PHONE PORTRAIT ONLY - PC NOT TOUCHED ===== -->
+<!-- ===== BOTTOM DATE V2 - PHONE PORTRAIT ONLY - PC NOT TOUCHED ===== -->
+<style>
+@media (max-width:900px) and (orientation:portrait){
+  #phoneDateAxis{
+    position:absolute !important;
+    left:0 !important; right:48px !important; bottom:0 !important;
+    height:28px !important;
+    background:#020617 !important;
+    border-top:1px solid rgba(255,255,255,.12) !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    padding:0 8px !important;
+    z-index:50 !important;
+    pointer-events:none !important;
+    font-size:11px !important;
+    font-weight:600 !important;
+    color:#94a3b8 !important;
+    direction:ltr !important;
+  }
+  #phoneDateAxis span{
+    white-space:nowrap !important;
+    flex:0 0 auto !important;
+  }
+}
+@media (max-width:900px) and (orientation:landscape){
+  #phoneDateAxis{ display:none !important; }
+}
+</style>
+<div id="phoneDateAxis"></div>
 <script>
 (function(){
   if(window.innerWidth > 900) return;
-  // غير Portrait - إلا قلب التليفون Landscape، خلي الأصلي يخدم
-  function isPortrait(){ return window.innerHeight > window.innerWidth; }
+  var axis = document.getElementById('phoneDateAxis');
+  var wrap = document.getElementById('chartWrap');
+  if(!axis || !wrap) return;
+  wrap.appendChild(axis);
 
-  var _oldDrawDate = window.draw;
-  window.draw = function(){
-    _oldDrawDate();
+  // حيد Fri Sat Wed من الأصل - عاود عرف fmtDate
+  window.fmtDate = function(d){
     try{
-      if(!isPortrait()) return;
-      if(!candles || !candles.length) return;
-      var cv = document.getElementById('c');
-      if(!cv) return;
-      var ctx = cv.getContext('2d');
-      var dpr = cv._dpr || 1;
-      var W = cv._cssW || cv.clientWidth;
-      var H = cv._cssH || cv.clientHeight;
-      var chartW = W - 48;
-      var padB = 30;
-
-      // 1. مسح التحت اللي مداخل فبعضو
-      ctx.save();
-      ctx.setTransform(dpr,0,0,dpr,0,0);
-      ctx.fillStyle = '#020617';
-      ctx.fillRect(0, H - padB, chartW, padB);
-      // خط خفيف فوق التاريخ بحال TradingView
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.fillRect(0, H - padB, chartW, 1);
-
-      // 2. شنو التايم فريم دابا؟
-      var tf = '1h';
-      try{ tf = document.getElementById('tf').value || '1h'; }catch(e){}
-      var isDaily = (tf === '1d' || tf === '1w' || tf === '1M' || tf === '1y');
-
-      function shortLabel(d){
+      // Portrait فقط: غير الأرقام
+      if(window.innerHeight > window.innerWidth){
+        var tf = '1h';
+        try{ tf = document.getElementById('tf').value || '1h'; }catch(e){}
+        var isDaily = (tf === '1d' || tf === '1w' || tf === '1M' || tf === '1y');
         var hh = String(d.getHours()).padStart(2,'0');
         var mm = String(d.getMinutes()).padStart(2,'0');
         var dd = String(d.getDate()).padStart(2,'0');
         var mo = String(d.getMonth()+1).padStart(2,'0');
-        // Intraday: غير الساعة - 14:00
-        // Daily+: غير النهار - 23/12
         if(isDaily) return dd + '/' + mo;
-        // 1h / 4h: الساعة + النهار إلا تبدل النهار
         return hh + ':' + mm;
       }
-
-      // 3. التباعد - كل 90px وحدة، باش ما يتداخلوش
-      var stepPx = 90;
-      var visLen = Math.min(Math.floor(shown), candles.length - curVisStart);
-      if(visLen <= 0) { ctx.restore(); return; }
-      var cw = chartW / shown;
-      var offset = curOffset || 0;
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 11px Inter,Arial';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      var lastX = -100;
-      var lastDay = -1;
-      for(var i=0; i<visLen; i++){
-        var x = (i + offset) * cw + cw/2;
-        if(x - lastX < stepPx) continue;
-        var c = candles[curVisStart + i];
-        if(!c) continue;
-        var lbl = shortLabel(c.date);
-        // 1h: إلا تبدل النهار، زيد النهار حدا الساعة مرة وحدة
-        if(!isDaily && c.date.getDate() !== lastDay){
-          lbl = String(c.date.getDate()).padStart(2,'0') + '/' + String(c.date.getMonth()+1).padStart(2,'0') + ' ' + lbl;
-          lastDay = c.date.getDate();
-        }
-        // ما تخرجش من الشارت
-        if(x < 28) x = 28;
-        if(x > chartW - 28) x = chartW - 28;
-        ctx.fillText(lbl, x, H - 14);
-        lastX = x;
-      }
-      ctx.restore();
     }catch(e){}
+    // Landscape و البيسي: خليه كيفما كان
+    var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    return days[d.getDay()]+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   };
-  console.log('BOTTOM DATE PORTRAIT READY');
+  // إلا شي كود آخر عاود عرف fmtDate، عاود حيدو كل 500ms
+  try{ fmtDate = window.fmtDate; }catch(e){}
+
+  function updateAxis(){
+    try{
+      // Landscape: خبي البار الجديد، و خلي الأصلي
+      if(window.innerHeight <= window.innerWidth){ axis.style.display='none'; return; }
+      axis.style.display='flex';
+      if(!candles || !candles.length) return;
+      var tf = '1h';
+      try{ tf = document.getElementById('tf').value || '1h'; }catch(e){}
+      var isDaily = (tf === '1d' || tf === '1w' || tf === '1M' || tf === '1y');
+      // 4 ديال التواريخ فقط، متباعدين، ما يتداخلوش
+      var total = getTotalLen();
+      var start = Math.max(0, curVisStart);
+      var end = Math.min(total-1, start + Math.floor(shown));
+      var html = '';
+      for(var k=0;k<4;k++){
+        var idx = Math.floor(start + (end-start) * k / 3);
+        var d = candles[idx].date;
+        var hh = String(d.getHours()).padStart(2,'0');
+        var mm = String(d.getMinutes()).padStart(2,'0');
+        var dd = String(d.getDate()).padStart(2,'0');
+        var mo = String(d.getMonth()+1).padStart(2,'0');
+        var lbl = isDaily ? (dd+'/'+mo) : (hh+':'+mm);
+        // 1h: زيد النهار غير فالأولى
+        if(!isDaily && k===0) lbl = dd+'/'+mo+' '+lbl;
+        html += '<span>'+lbl+'</span>';
+      }
+      if(axis.innerHTML !== html) axis.innerHTML = html;
+    }catch(e){}
+  }
+  setInterval(updateAxis, 300);
+  updateAxis();
 })();
 </script>
-<!-- ===== END BOTTOM DATE ===== -->
+<!-- ===== END BOTTOM DATE V2 ===== -->
 </body></html>
