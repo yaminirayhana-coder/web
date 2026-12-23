@@ -5918,23 +5918,21 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END DEFAULT LANGUAGE ===== -->
-<!-- ===== CUT BAR V2 - PHONE ONLY - PC NOT TOUCHED ===== -->
+<!-- ===== CUT BAR V3 - PHONE ONLY - PC NOT TOUCHED ===== -->
 <style>
 @media (max-width:900px){
   #drawCutBar{
     position:absolute;
-    /* يبدا من تحت BUY/SELL - و يسالي فوق البار التحتاني - غير فوق الشارت */
-    top:48px !important;
+    /* غير فالمبيان - يبدا من تحت BUY/SELL و من تحت بار الأزواج - و يسالي فوق البار التحتاني */
+    top:108px !important;
     bottom:95px !important;
     width:2px;
     background:#ef4444; z-index:15 !important;
     display:none;
     box-shadow:0 0 8px #ef4444;
-    /* باش صبعك يشد البار نيشان */
     touch-action:none !important;
   }
   #drawCutBar.show{ display:block !important; }
-  /* منطقة الجر كبيرة شوية باش صبعك يشدو ساهل، ولكن بلا ما تبان */
   #drawCutBar::after{
     content:''; position:absolute; top:0; bottom:0;
     left:-18px; right:-18px;
@@ -5943,14 +5941,16 @@ function sendSettingsHelp(){
     position:absolute; z-index:16 !important;
     width:46px !important; height:46px !important;
     border-radius:50% !important;
-    background:#ef4444 !important;
-    border:2px solid #fff !important;
-    color:#fff !important; font-size:22px !important;
+    /* بلا لون - بلا دائرة حمراء - غير المقص بوحدو */
+    background:transparent !important;
+    border:none !important;
+    box-shadow:none !important;
+    color:#fff !important; font-size:28px !important;
     display:none; align-items:center; justify-content:center;
-    box-shadow:0 4px 12px rgba(0,0,0,.6);
     cursor:pointer; padding:0 !important;
     top:75% !important;
     touch-action:none !important;
+    text-shadow:0 0 6px #000, 0 0 4px #000 !important;
   }
   #drawCutScissors.show{ display:flex !important; }
   #drawCutDate{
@@ -5964,7 +5964,6 @@ function sendSettingsHelp(){
     display:none;
     box-shadow:0 2px 8px rgba(0,0,0,.4);
     pointer-events:none;
-    /* تحت البار، ولكن فوق البار التحتاني */
     bottom:100px !important;
   }
   #drawCutDate.show{ display:block !important; }
@@ -6021,7 +6020,6 @@ function sendSettingsHelp(){
     showCut(x);
   }
 
-  // === هادي هي اللي كتحبس الشارت باش ما يتحركش ملي كتجر البار ===
   function startDrag(e, clientX){
     if(!bar.classList.contains('show')) return false;
     var r = wrap.getBoundingClientRect();
@@ -6034,7 +6032,6 @@ function sendSettingsHelp(){
     }
     return false;
   }
-  // شد البار قبل ما يوصل للشارت
   wrap.addEventListener('touchstart', function(e){
     if(e.touches.length !== 1) return;
     startDrag(e, e.touches[0].clientX);
@@ -6046,7 +6043,6 @@ function sendSettingsHelp(){
     moveCut(e.touches[0].clientX);
   }, {passive:false, capture:true});
   wrap.addEventListener('touchend', function(){ dragging = false; }, {capture:true});
-  // حتى بالمواس / pointer باش ما يتحركش الشارت
   bar.addEventListener('pointerdown', function(e){
     dragging = true;
     e.stopPropagation(); e.preventDefault();
@@ -6079,5 +6075,5 @@ function sendSettingsHelp(){
   });
 })();
 </script>
-<!-- ===== END CUT BAR V2 ===== -->
+<!-- ===== END CUT BAR V3 ===== -->
 </body></html>
