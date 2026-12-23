@@ -6076,7 +6076,7 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END CUT BAR V3 ===== -->
-<!-- ===== BOTTOM DATE V4 FINAL - PHONE ONLY - PC NOT TOUCHED ===== -->
+<!-- ===== BOTTOM DATE V5 FINAL - PHONE ONLY - PC NOT TOUCHED ===== -->
 <style>
 @media (max-width:900px){
   #phoneDateAxis{
@@ -6098,16 +6098,21 @@ function sendSettingsHelp(){
     position:absolute !important;
     left:0 !important;
     transform:translateX(-50%) !important;
-    bottom:32px !important;
+    /* هبطناها لتحت - فالسطر ديال التواريخ نيت - فوق الخط الحمر */
+    bottom:0 !important;
+    height:28px !important;
+    display:none;
+    align-items:center !important;
+    justify-content:center !important;
     background:#fff !important; color:#000 !important;
     font-size:12px !important; font-weight:800 !important;
-    padding:6px 10px !important; border-radius:8px !important;
-    white-space:nowrap !important; z-index:9992 !important;
-    display:none; pointer-events:none !important;
+    padding:0 10px !important; border-radius:6px !important;
+    white-space:nowrap !important; z-index:60 !important;
+    pointer-events:none !important;
     box-shadow:0 2px 10px rgba(0,0,0,.5) !important;
     direction:ltr !important;
   }
-  #phoneFullDate.show{ display:block !important; }
+  #phoneFullDate.show{ display:flex !important; }
   #drawCutDate{ display:none !important; }
 }
 </style>
@@ -6204,7 +6209,7 @@ function sendSettingsHelp(){
       var d = candles[idx].date;
       fullBox.innerText = fullDate(d);
       var maxX = wrap.clientWidth - 48;
-      var safeX = Math.max(80, Math.min(maxX - 80, x));
+      var safeX = Math.max(95, Math.min(maxX - 95, x));
       fullBox.style.setProperty('left', safeX + 'px', 'important');
       fullBox.classList.add('show');
     }catch(e){}
@@ -6212,5 +6217,5 @@ function sendSettingsHelp(){
   setInterval(updateFull, 50);
 })();
 </script>
-<!-- ===== END BOTTOM DATE V4 FINAL ===== -->
+<!-- ===== END BOTTOM DATE V5 FINAL ===== -->
 </body></html>
