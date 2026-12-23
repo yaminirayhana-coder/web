@@ -6076,7 +6076,7 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END CUT BAR V3 ===== -->
-<!-- ===== BOTTOM DATE V3 - PHONE ONLY - PC NOT TOUCHED ===== -->
+<!-- ===== BOTTOM DATE V4 FINAL - PHONE ONLY - PC NOT TOUCHED ===== -->
 <style>
 @media (max-width:900px){
   #phoneDateAxis{
@@ -6096,7 +6096,8 @@ function sendSettingsHelp(){
   }
   #phoneFullDate{
     position:absolute !important;
-    left:50% !important; transform:translateX(-50%) !important;
+    left:0 !important;
+    transform:translateX(-50%) !important;
     bottom:32px !important;
     background:#fff !important; color:#000 !important;
     font-size:12px !important; font-weight:800 !important;
@@ -6107,6 +6108,7 @@ function sendSettingsHelp(){
     direction:ltr !important;
   }
   #phoneFullDate.show{ display:block !important; }
+  #drawCutDate{ display:none !important; }
 }
 </style>
 <div id="phoneDateAxis"></div>
@@ -6139,7 +6141,6 @@ function sendSettingsHelp(){
     return hh+':'+mm;
   }
 
-  // 1. التحت العادي - متباعد، بلا تداخل
   function updateAxis(){
     try{
       if(!candles || !candles.length) return;
@@ -6148,8 +6149,6 @@ function sendSettingsHelp(){
       var total = getTotalLen();
       var start = Math.max(0, curVisStart);
       var end = Math.min(total-1, start + Math.floor(shown));
-      // كل شحال من شمعة نوري وحدة؟ باش يبقاو متباعدين
-      // 5m = كل 3 شمعات = 15 دقيقة, 1h = كل 2 شمعات = 2 سوايع
       var stepCandles = 3;
       if(tf==='1m') stepCandles = 15;
       if(tf==='5m') stepCandles = 3;
@@ -6158,20 +6157,18 @@ function sendSettingsHelp(){
       if(tf==='1h') stepCandles = 2;
       if(tf==='4h') stepCandles = 1;
       if(tf==='1d'||tf==='1w') stepCandles = 1;
-
       var html = '';
-      var shownCount = 0;
+      var cnt = 0;
       for(var i=start; i<=end; i += stepCandles){
-        if(shownCount >= 5) break;
+        if(cnt >= 5) break;
         html += '<span>'+shortLabel(candles[i].date, tf)+'</span>';
-        shownCount++;
+        cnt++;
       }
       if(axis.innerHTML !== html) axis.innerHTML = html;
     }catch(e){}
   }
   setInterval(updateAxis, 300);
 
-  // 2. التاريخ الكامل - ملي يخدم القطع ولا +
   var crossActive = false;
   var _oldSetCross = window.setCross;
   if(_oldSetCross){
@@ -6180,7 +6177,6 @@ function sendSettingsHelp(){
       return _oldSetCross(on);
     };
   }
-  // حتى زر + اللي فالبار
   var plusBtn = document.getElementById('btn-plus');
   if(plusBtn){
     plusBtn.addEventListener('click', function(){
@@ -6192,38 +6188,29 @@ function sendSettingsHelp(){
     try{
       var cutBar = document.getElementById('drawCutBar');
       var cutVisible = cutBar && cutBar.classList.contains('show');
-      // واش القطع خدام ولا + خدام؟
       if(!cutVisible && !crossActive){
         fullBox.classList.remove('show');
         return;
       }
       var x = -1;
       if(cutVisible){
-        // البار ديال القطع - خود البلاصة ديالو
         x = parseFloat(cutBar.style.left) || 0;
       } else {
-        // + : خود الماوس / اللمس
         x = window.mouseX || 0;
         if(window.crossX !== undefined && window.crossX >= 0) x = window.crossX;
-        // إلا ما كاين والو، خبيه
-        if(!x) { fullBox.classList.remove('show'); return; }
+        if(!x){ fullBox.classList.remove('show'); return; }
       }
       var idx = Math.max(0, Math.min(candles.length-1, Math.round(xToIdx(x))));
       var d = candles[idx].date;
       fullBox.innerText = fullDate(d);
-      // حطو تحت البار نيشان
-      fullBox.style.left = Math.max(80, Math.min(wrap.clientWidth-80, x)) + 'px';
+      var maxX = wrap.clientWidth - 48;
+      var safeX = Math.max(80, Math.min(maxX - 80, x));
+      fullBox.style.setProperty('left', safeX + 'px', 'important');
       fullBox.classList.add('show');
-      // حتى البار ديال القطع، بدل ليه التاريخ ديالو للكامل
-      var cutDate = document.getElementById('drawCutDate');
-      if(cutDate && cutVisible){
-        cutDate.innerText = fullDate(d);
-        cutDate.style.left = x + 'px';
-      }
     }catch(e){}
   }
-  setInterval(updateFull, 100);
+  setInterval(updateFull, 50);
 })();
 </script>
-<!-- ===== END BOTTOM DATE V3 ===== -->
+<!-- ===== END BOTTOM DATE V4 FINAL ===== -->
 </body></html>
