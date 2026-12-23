@@ -5918,87 +5918,143 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END DEFAULT LANGUAGE ===== -->
-<!-- ===== FIX CUT - PHONE ONLY - PC NOT TOUCHED ===== -->
+<!-- ===== CUT BAR - PHONE ONLY - PC NOT TOUCHED - BY DRAWING ===== -->
 <style>
 @media (max-width:900px){
-  #phoneCutBtn{
-    position:absolute;
-    z-index:9999;
-    width:52px !important;
-    height:52px !important;
+  #drawCutBar{
+    position:absolute; top:0; bottom:0; width:2px;
+    background:#ef4444; z-index:9990; display:none;
+    box-shadow:0 0 8px #ef4444;
+  }
+  #drawCutBar.show{ display:block !important; }
+  #drawCutScissors{
+    position:absolute; z-index:9991;
+    width:46px !important; height:46px !important;
     border-radius:50% !important;
     background:#ef4444 !important;
-    border:3px solid #fff !important;
-    color:#fff !important;
-    font-size:26px !important;
-    display:none;
-    align-items:center;
-    justify-content:center;
-    box-shadow:0 4px 16px rgba(0,0,0,.6);
-    cursor:pointer;
+    border:2px solid #fff !important;
+    color:#fff !important; font-size:22px !important;
+    display:none; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.6);
+    cursor:pointer; padding:0 !important;
+    /* الربع السفلي - 75% من الشارت */
+    top:75% !important;
   }
-  #phoneCutBtn.show{ display:flex !important; }
+  #drawCutScissors.show{ display:flex !important; }
+  #drawCutDate{
+    position:absolute; z-index:9991;
+    background:#fca5a5 !important;
+    color:#7f1d1d !important;
+    font-size:11px !important; font-weight:800 !important;
+    padding:4px 8px !important; border-radius:6px !important;
+    white-space:nowrap !important;
+    transform:translateX(-50%);
+    display:none;
+    box-shadow:0 2px 8px rgba(0,0,0,.4);
+    pointer-events:none;
+    /* تحت البار نيشان */
+    bottom:32px !important;
+  }
+  #drawCutDate.show{ display:block !important; }
 }
 </style>
-<div id="phoneCutBtn">✂️</div>
+<div id="drawCutBar"></div>
+<div id="drawCutScissors">✂️</div>
+<div id="drawCutDate">--</div>
 <script>
 (function(){
   if(window.innerWidth > 900) return;
-  var btn = document.getElementById('phoneCutBtn');
+  var bar = document.getElementById('drawCutBar');
+  var scissors = document.getElementById('drawCutScissors');
+  var dateBox = document.getElementById('drawCutDate');
   var wrap = document.getElementById('chartWrap');
-  if(!btn || !wrap) return;
-  wrap.appendChild(btn);
+  var cutBtn = document.getElementById('cutBtn');
+  if(!bar || !wrap || !cutBtn) return;
 
-  // 1. ملي يطلع البار الحمر، بين المقص فالربع السفلي ديالو
-  function updateCutBtn(){
-    if(!window.cutMode || !window.mouseIn){
-      btn.classList.remove('show');
-      return;
-    }
-    // mouseX هو فين كاين البار الحمر
-    var x = window.mouseX || 0;
-    var chartH = wrap.clientHeight || 400;
-    btn.style.left = (x - 26) + 'px';
-    // الربع السفلي ديال البار - 75% من التحت
-    btn.style.top = (chartH * 0.75) + 'px';
-    btn.classList.add('show');
+  var cutX = -1;
+  var dragging = false;
+
+  function showCut(x){
+    cutX = x;
+    bar.style.left = x + 'px';
+    bar.classList.add('show');
+    // المقص - فالربع السفلي، و لاصق فالبار
+    scissors.style.left = (x - 23) + 'px';
+    scissors.classList.add('show');
+    // التاريخ - تحت البار
+    try{
+      var idx = xToIdx(x);
+      idx = Math.max(0, Math.min(candles.length-1, Math.round(idx)));
+      var dt = candles[idx] ? fmtDate(candles[idx].date) : '--';
+      dateBox.innerText = dt;
+      dateBox.style.left = x + 'px';
+      dateBox.classList.add('show');
+    }catch(e){}
   }
-  setInterval(updateCutBtn, 100);
+  function hideCut(){
+    bar.classList.remove('show');
+    scissors.classList.remove('show');
+    dateBox.classList.remove('show');
+    cutX = -1;
+  }
 
-  // 2. ملي يبرك على المقص اللي فالبار، قطع نيشان
-  btn.addEventListener('click', function(e){
+  // 1. ملي يبرك على زر القطع التحت
+  cutBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    // إلا كان خدام، طفيه
+    if(bar.classList.contains('show')){ hideCut(); return; }
+    // حط البار فالوسط ديال الشارت
+    var w = wrap.clientWidth - 48;
+    showCut(w / 2);
+  }, true);
+
+  // 2. جر البار - صبعك كيجرو فين ما بغيتي
+  function moveCut(clientX){
+    var r = wrap.getBoundingClientRect();
+    var x = clientX - r.left;
+    var maxX = wrap.clientWidth - 48;
+    if(x < 0) x = 0;
+    if(x > maxX) x = maxX;
+    showCut(x);
+  }
+  wrap.addEventListener('touchstart', function(e){
+    if(!bar.classList.contains('show')) return;
+    if(e.touches.length !== 1) return;
+    var r = wrap.getBoundingClientRect();
+    var x = e.touches[0].clientX - r.left;
+    // إلا بركتي قريب من البار (30px) ولا على المقص، شد البار
+    if(Math.abs(x - cutX) < 35){
+      dragging = true;
+      e.preventDefault();
+    }
+  }, {passive:false});
+  wrap.addEventListener('touchmove', function(e){
+    if(!dragging) return;
+    e.preventDefault();
+    moveCut(e.touches[0].clientX);
+  }, {passive:false});
+  wrap.addEventListener('touchend', function(){ dragging = false; });
+
+  // 3. ملي يبرك على المقص اللي فالبار، قطع
+  scissors.addEventListener('click', function(e){
     e.stopPropagation();
     e.preventDefault();
-    var x = window.mouseX || 0;
-    // نفس الحساب ديال dblclick القديم، ولكن ببركة وحدة
-    var idx = 0;
-    try{ idx = xToIdx(x); }catch(err){ idx = 0; }
-    cutAt = Math.max(0, Math.min(candles.length-1, idx));
-    replayEnd = cutAt;
-    cutMode = false;
-    var b = document.getElementById('cutBtn');
-    if(b) b.classList.remove('active');
-    var liveBtn = document.getElementById('liveBtn');
-    if(liveBtn) liveBtn.classList.remove('on');
-    if(window.updateGoLiveBtn) updateGoLiveBtn();
-    if(window.playing){ clearInterval(timer); playing=false; var pb=document.getElementById('speedPlayBtn'); if(pb){ pb.innerText='▶️'; pb.classList.remove('paused'); } }
-    if(startIdx > endIdx()) startIdx = endIdx();
-    btn.classList.remove('show');
+    try{
+      var idx = Math.max(0, Math.min(candles.length-1, Math.round(xToIdx(cutX))));
+      cutAt = idx;
+      replayEnd = idx;
+      cutMode = false;
+      var b = document.getElementById('cutBtn');
+      if(b) b.classList.remove('active');
+      document.getElementById('liveBtn').classList.remove('on');
+      if(window.updateGoLiveBtn) updateGoLiveBtn();
+      if(window.playing){ clearInterval(timer); playing=false; var pb=document.getElementById('speedPlayBtn'); if(pb){ pb.innerText='▶️'; pb.classList.remove('paused'); } }
+      if(startIdx > endIdx()) startIdx = endIdx();
+    }catch(err){}
+    hideCut();
     requestDraw();
   });
-
-  // 3. حبس جوج بركات على البار الحمر باش ما يبقاش يلعب
-  var lastTap = 0;
-  wrap.addEventListener('touchend', function(e){
-    if(!window.cutMode) return;
-    var now = Date.now();
-    if(now - lastTap < 300){
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    lastTap = now;
-  }, {passive:false, capture:true});
 })();
 </script>
-<!-- ===== END FIX CUT ===== -->
+<!-- ===== END CUT BAR ===== -->
 </body></html>
