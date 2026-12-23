@@ -2158,29 +2158,57 @@ if(wrap) wrap.insertBefore(btn, wrap.firstChild);
     if(t) setCross(false);
     return _oldSetTool6(t);
   };
-
   // 3. البركة و الجر فالشارت
   var cv = document.getElementById('c');
+  var draggingCross = null;
+  function crossHit(x,y){
+    if(crossX < 0) return 'xy';
+    var onY = Math.abs(x-crossX) < 35;
+    var onX = Math.abs(y-crossY) < 35;
+    if(onX && onY) return 'xy';
+    if(onX) return 'x';
+    if(onY) return 'y';
+    return null;
+  }
+  window.addEventListener('touchstart', function(e){
+    if(!crossOn || e.touches.length !== 1 || !e.target.closest('#chartWrap')) return;
+    var r = cv.getBoundingClientRect();
+    if(crossHit(e.touches[0].clientX-r.left, e.touches[0].clientY-r.top)){ e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); }
+  }, {passive:false, capture:true});
+  window.addEventListener('touchmove', function(e){
+    if(draggingCross){ e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); }
+  }, {passive:false, capture:true});
   if(cv){
     cv.addEventListener('pointerdown', function(e){
       if(!crossOn) return;
-      e.stopPropagation(); e.preventDefault();
       var r = cv.getBoundingClientRect();
-      crossX = e.clientX - r.left;
-      crossY = e.clientY - r.top;
+      var x = e.clientX - r.left, y = e.clientY - r.top;
+      draggingCross = crossHit(x,y);
+      if(!draggingCross) return;
+      e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault();
+      if(draggingCross !== 'x') crossX = x;
+      if(draggingCross !== 'y') crossY = y;
+      window.crossX = crossX; window.crossY = crossY;
       requestDraw();
     }, true);
-
     cv.addEventListener('pointermove', function(e){
-            if(!crossOn) return;
-      if(e.pointerType !== 'mouse' && !draggingCross) return;
+      if(!crossOn) return;
+      if(e.pointerType === 'mouse' && e.buttons !== 1){
+        var r0 = cv.getBoundingClientRect();
+        crossX = e.clientX - r0.left; crossY = e.clientY - r0.top;
+        window.crossX = crossX; window.crossY = crossY; requestDraw(); return;
+      }
+      if(!draggingCross) return;
+      e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault();
       var r = cv.getBoundingClientRect();
-      crossX = e.clientX - r.left;
-      crossY = e.clientY - r.top;
+      if(draggingCross !== 'x') crossX = e.clientX - r.left;
+      if(draggingCross !== 'y') crossY = e.clientY - r.top;
+      window.crossX = crossX; window.crossY = crossY;
       requestDraw();
     }, true);
+    window.addEventListener('pointerup', function(){ draggingCross = null; }, true);
+    window.addEventListener('touchend', function(){ draggingCross = null; }, true);
   }
-
   // 4. الرسم ديال + فوق الشارت، من بعد ما يترسم الشارت كامل
   var _oldDraw2 = window.draw;
   if(typeof _oldDraw2 === 'function'){
