@@ -6076,9 +6076,9 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END CUT BAR V3 ===== -->
-<!-- ===== BOTTOM DATE V2 - PHONE PORTRAIT ONLY - PC NOT TOUCHED ===== -->
+<!-- ===== BOTTOM DATE V3 - PHONE ONLY - PC NOT TOUCHED ===== -->
 <style>
-@media (max-width:900px) and (orientation:portrait){
+@media (max-width:900px){
   #phoneDateAxis{
     position:absolute !important;
     left:0 !important; right:48px !important; bottom:0 !important;
@@ -6091,84 +6091,139 @@ function sendSettingsHelp(){
     padding:0 8px !important;
     z-index:50 !important;
     pointer-events:none !important;
-    font-size:11px !important;
-    font-weight:600 !important;
-    color:#94a3b8 !important;
+    font-size:11px !important; font-weight:600 !important;
+    color:#94a3b8 !important; direction:ltr !important;
+  }
+  #phoneFullDate{
+    position:absolute !important;
+    left:50% !important; transform:translateX(-50%) !important;
+    bottom:32px !important;
+    background:#fff !important; color:#000 !important;
+    font-size:12px !important; font-weight:800 !important;
+    padding:6px 10px !important; border-radius:8px !important;
+    white-space:nowrap !important; z-index:9992 !important;
+    display:none; pointer-events:none !important;
+    box-shadow:0 2px 10px rgba(0,0,0,.5) !important;
     direction:ltr !important;
   }
-  #phoneDateAxis span{
-    white-space:nowrap !important;
-    flex:0 0 auto !important;
-  }
-}
-@media (max-width:900px) and (orientation:landscape){
-  #phoneDateAxis{ display:none !important; }
+  #phoneFullDate.show{ display:block !important; }
 }
 </style>
 <div id="phoneDateAxis"></div>
+<div id="phoneFullDate"></div>
 <script>
 (function(){
   if(window.innerWidth > 900) return;
   var axis = document.getElementById('phoneDateAxis');
+  var fullBox = document.getElementById('phoneFullDate');
   var wrap = document.getElementById('chartWrap');
   if(!axis || !wrap) return;
   wrap.appendChild(axis);
+  wrap.appendChild(fullBox);
 
-  // حيد Fri Sat Wed من الأصل - عاود عرف fmtDate
-  window.fmtDate = function(d){
-    try{
-      // Portrait فقط: غير الأرقام
-      if(window.innerHeight > window.innerWidth){
-        var tf = '1h';
-        try{ tf = document.getElementById('tf').value || '1h'; }catch(e){}
-        var isDaily = (tf === '1d' || tf === '1w' || tf === '1M' || tf === '1y');
-        var hh = String(d.getHours()).padStart(2,'0');
-        var mm = String(d.getMinutes()).padStart(2,'0');
-        var dd = String(d.getDate()).padStart(2,'0');
-        var mo = String(d.getMonth()+1).padStart(2,'0');
-        if(isDaily) return dd + '/' + mo;
-        return hh + ':' + mm;
-      }
-    }catch(e){}
-    // Landscape و البيسي: خليه كيفما كان
-    var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    return days[d.getDay()]+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-  };
-  // إلا شي كود آخر عاود عرف fmtDate، عاود حيدو كل 500ms
-  try{ fmtDate = window.fmtDate; }catch(e){}
+  var DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function fullDate(d){
+    var dd = String(d.getDate()).padStart(2,'0');
+    var mo = String(d.getMonth()+1).padStart(2,'0');
+    var yy = d.getFullYear();
+    var hh = String(d.getHours()).padStart(2,'0');
+    var mm = String(d.getMinutes()).padStart(2,'0');
+    return DAYS[d.getDay()] + ' ' + dd + '/' + mo + '/' + yy + ' ' + hh + ':' + mm;
+  }
+  function shortLabel(d, tf){
+    var hh = String(d.getHours()).padStart(2,'0');
+    var mm = String(d.getMinutes()).padStart(2,'0');
+    var dd = String(d.getDate()).padStart(2,'0');
+    var mo = String(d.getMonth()+1).padStart(2,'0');
+    if(tf==='1d'||tf==='1w'||tf==='1M'||tf==='1y') return dd+'/'+mo;
+    return hh+':'+mm;
+  }
 
+  // 1. التحت العادي - متباعد، بلا تداخل
   function updateAxis(){
     try{
-      // Landscape: خبي البار الجديد، و خلي الأصلي
-      if(window.innerHeight <= window.innerWidth){ axis.style.display='none'; return; }
-      axis.style.display='flex';
       if(!candles || !candles.length) return;
       var tf = '1h';
       try{ tf = document.getElementById('tf').value || '1h'; }catch(e){}
-      var isDaily = (tf === '1d' || tf === '1w' || tf === '1M' || tf === '1y');
-      // 4 ديال التواريخ فقط، متباعدين، ما يتداخلوش
       var total = getTotalLen();
       var start = Math.max(0, curVisStart);
       var end = Math.min(total-1, start + Math.floor(shown));
+      // كل شحال من شمعة نوري وحدة؟ باش يبقاو متباعدين
+      // 5m = كل 3 شمعات = 15 دقيقة, 1h = كل 2 شمعات = 2 سوايع
+      var stepCandles = 3;
+      if(tf==='1m') stepCandles = 15;
+      if(tf==='5m') stepCandles = 3;
+      if(tf==='15m') stepCandles = 2;
+      if(tf==='30m') stepCandles = 2;
+      if(tf==='1h') stepCandles = 2;
+      if(tf==='4h') stepCandles = 1;
+      if(tf==='1d'||tf==='1w') stepCandles = 1;
+
       var html = '';
-      for(var k=0;k<4;k++){
-        var idx = Math.floor(start + (end-start) * k / 3);
-        var d = candles[idx].date;
-        var hh = String(d.getHours()).padStart(2,'0');
-        var mm = String(d.getMinutes()).padStart(2,'0');
-        var dd = String(d.getDate()).padStart(2,'0');
-        var mo = String(d.getMonth()+1).padStart(2,'0');
-        var lbl = isDaily ? (dd+'/'+mo) : (hh+':'+mm);
-        // 1h: زيد النهار غير فالأولى
-        if(!isDaily && k===0) lbl = dd+'/'+mo+' '+lbl;
-        html += '<span>'+lbl+'</span>';
+      var shownCount = 0;
+      for(var i=start; i<=end; i += stepCandles){
+        if(shownCount >= 5) break;
+        html += '<span>'+shortLabel(candles[i].date, tf)+'</span>';
+        shownCount++;
       }
       if(axis.innerHTML !== html) axis.innerHTML = html;
     }catch(e){}
   }
   setInterval(updateAxis, 300);
-  updateAxis();
+
+  // 2. التاريخ الكامل - ملي يخدم القطع ولا +
+  var crossActive = false;
+  var _oldSetCross = window.setCross;
+  if(_oldSetCross){
+    window.setCross = function(on){
+      crossActive = !!on;
+      return _oldSetCross(on);
+    };
+  }
+  // حتى زر + اللي فالبار
+  var plusBtn = document.getElementById('btn-plus');
+  if(plusBtn){
+    plusBtn.addEventListener('click', function(){
+      setTimeout(function(){ crossActive = plusBtn.classList.contains('active'); }, 50);
+    });
+  }
+
+  function updateFull(){
+    try{
+      var cutBar = document.getElementById('drawCutBar');
+      var cutVisible = cutBar && cutBar.classList.contains('show');
+      // واش القطع خدام ولا + خدام؟
+      if(!cutVisible && !crossActive){
+        fullBox.classList.remove('show');
+        return;
+      }
+      var x = -1;
+      if(cutVisible){
+        // البار ديال القطع - خود البلاصة ديالو
+        x = parseFloat(cutBar.style.left) || 0;
+      } else {
+        // + : خود الماوس / اللمس
+        x = window.mouseX || 0;
+        if(window.crossX !== undefined && window.crossX >= 0) x = window.crossX;
+        // إلا ما كاين والو، خبيه
+        if(!x) { fullBox.classList.remove('show'); return; }
+      }
+      var idx = Math.max(0, Math.min(candles.length-1, Math.round(xToIdx(x))));
+      var d = candles[idx].date;
+      fullBox.innerText = fullDate(d);
+      // حطو تحت البار نيشان
+      fullBox.style.left = Math.max(80, Math.min(wrap.clientWidth-80, x)) + 'px';
+      fullBox.classList.add('show');
+      // حتى البار ديال القطع، بدل ليه التاريخ ديالو للكامل
+      var cutDate = document.getElementById('drawCutDate');
+      if(cutDate && cutVisible){
+        cutDate.innerText = fullDate(d);
+        cutDate.style.left = x + 'px';
+      }
+    }catch(e){}
+  }
+  setInterval(updateFull, 100);
 })();
 </script>
-<!-- ===== END BOTTOM DATE V2 ===== -->
+<!-- ===== END BOTTOM DATE V3 ===== -->
 </body></html>
