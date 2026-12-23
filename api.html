@@ -5788,79 +5788,102 @@ function sendSettingsHelp(){
   #liveBtn{ display:none !important; }
 }
 </style>
-<!-- ===== TRASH -> GEAR - SAME BUTTON ===== -->
+<!-- ===== TRASH -> GEAR - TP / SL SEPARATE ===== -->
 <style>
 #posTrashBtn{width:22px !important;height:22px !important;font-size:11px !important;background:#0f172a !important;border:1.5px solid #e8c97a !important;color:#e8c97a !important}
-#posGearMenu2{position:fixed;z-index:100001;display:none;flex-direction:column;gap:8px;background:#0f172a;border:1px solid #e8c97a;border-radius:14px;padding:10px;min-width:220px}
+#posGearMenu2{position:fixed;z-index:100001;display:none;flex-direction:column;gap:8px;background:#0f172a;border:1px solid #e8c97a;border-radius:14px;padding:10px;min-width:240px}
 #posGearMenu2.open{display:flex}
 #posGearMenu2 .pgTitle{font-size:10px;font-weight:900;color:#ffe9a8}
 .posColorDot2{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;display:inline-block;margin:2px}
 .posColorDot2.sel{border-color:#fff}
-#posShade2{width:100%}
+.posShade2{width:100%}
+.pgShadeRow{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:#94a3b8}
 </style>
 <div id="posGearMenu2">
-  <div class="pgTitle">COLORS</div>
-  <div id="posGearColors2"></div>
-  <div class="pgTitle">LIGHT / DARK</div>
-  <input id="posShade2" type="range" min="0" max="100" value="50">
+  <div class="pgTitle">TP ZONE COLORS</div>
+  <div id="posGearTPColors"></div>
+  <div class="pgShadeRow"><span>DARK</span><input id="posShadeTP" class="posShade2" type="range" min="0" max="100" value="65"><span>LIGHT</span></div>
+  <div class="pgTitle">SL ZONE COLORS</div>
+  <div id="posGearSLColors"></div>
+  <div class="pgShadeRow"><span>DARK</span><input id="posShadeSL" class="posShade2" type="range" min="0" max="100" value="65"><span>LIGHT</span></div>
   <button id="posGearDel2" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:9px;font-weight:700;cursor:pointer">Delete Position</button>
   <button id="posGearClose2" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:9px;cursor:pointer">Close</button>
 </div>
 <script>
 (function(){
+  // الألوان الأصليين فاش كيطلع المربع: TP أخضر فاتح / SL أحمر فاتح
   window.posTPColor = window.posTPColor || '#22c55e';
-  window.posShade = window.posShade || 50;
+  window.posSLColor = window.posSLColor || '#ef4444';
+  window.posTPShade = (window.posTPShade===undefined?65:window.posTPShade);
+  window.posSLShade = (window.posSLShade===undefined?65:window.posSLShade);
   var menu=document.getElementById('posGearMenu2');
-  var colorsBox=document.getElementById('posGearColors2');
-  var shade=document.getElementById('posShade2');
-  var TP=['#22c55e','#38bdf8','#facc15','#f59e0b','#a78bfa','#f472b6','#ffffff','#ef4444'];
+  var tpBox=document.getElementById('posGearTPColors');
+  var slBox=document.getElementById('posGearSLColors');
+  var shadeTP=document.getElementById('posShadeTP');
+  var shadeSL=document.getElementById('posShadeSL');
+  // 0 = داكن بزاف / 100 = فاتح بزاف / 50 = اللون الأصلي - السويب ما كيبدلش اللون، غير الفاتح / المغلوق
   function shadeFn(hex,p){
     var n=parseInt(hex.slice(1),16); var r=(n>>16)&255,g=(n>>8)&255,b=n&255;
     if(p<50){var f=p/50;r=Math.round(r*f);g=Math.round(g*f);b=Math.round(b*f);}
     else{var k=(p-50)/50;r=Math.round(r+(255-r)*k);g=Math.round(g+(255-g)*k);b=Math.round(b+(255-b)*k);}
     return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
   }
-  TP.forEach(function(c){
-    var d=document.createElement('div'); d.className='posColorDot2'+(c===window.posTPColor?' sel':''); d.style.background=c;
-    d.onclick=function(e){e.stopPropagation();window.posTPColor=c;colorsBox.querySelectorAll('.posColorDot2').forEach(function(x){x.classList.remove('sel')});d.classList.add('sel');try{ if(typeof posRect!=='undefined' && posRect){posRect._tpBase=c; posRect._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
-    colorsBox.appendChild(d);
-  });
-  shade.value=window.posShade;
-  shade.oninput=function(){window.posShade=parseInt(this.value,10);try{ if(typeof posRect!=='undefined' && posRect){posRect._tpBase=window.posTPColor; posRect._shade=window.posShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
+  window._posShadeFn = shadeFn;
+  var COLORS=['#22c55e','#38bdf8','#facc15','#f59e0b','#a78bfa','#f472b6','#ffffff','#ef4444'];
+  function buildDots(box, which){
+    box.innerHTML='';
+    COLORS.forEach(function(c){
+      var d=document.createElement('div'); d.className='posColorDot2'; d.style.background=c;
+      var cur = which==='tp'?window.posTPColor:window.posSLColor;
+      if(c===cur) d.classList.add('sel');
+      d.onclick=function(e){e.stopPropagation();
+        if(which==='tp'){window.posTPColor=c;}else{window.posSLColor=c;}
+        box.querySelectorAll('.posColorDot2').forEach(function(x){x.classList.remove('sel')}); d.classList.add('sel');
+        try{var p=posRect; if(p){if(which==='tp'){p._tpBase=c;p._tpShade=window.posTPShade;}else{p._slBase=c;p._slShade=window.posSLShade;}}}catch(err){}
+        if(window.requestDraw)window.requestDraw();
+      };
+      box.appendChild(d);
+    });
+  }
+  buildDots(tpBox,'tp'); buildDots(slBox,'sl');
+  shadeTP.value=window.posTPShade;
+  shadeSL.value=window.posSLShade;
+  shadeTP.oninput=function(){window.posTPShade=parseInt(this.value,10);try{if(typeof posRect!=='undefined'&&posRect){posRect._tpBase=window.posTPColor;posRect._tpShade=window.posTPShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
+  shadeSL.oninput=function(){window.posSLShade=parseInt(this.value,10);try{if(typeof posRect!=='undefined'&&posRect){posRect._slBase=window.posSLColor;posRect._slShade=window.posSLShade;}}catch(err){} if(window.requestDraw)window.requestDraw();};
   document.getElementById('posGearClose2').onclick=function(e){e.stopPropagation();menu.classList.remove('open');};
   document.getElementById('posGearDel2').onclick=function(e){e.stopPropagation();menu.classList.remove('open');if(typeof deletePosFromTrash==='function')deletePosFromTrash(e);};
-  // Convert the EXISTING trash button into gear - same button, same place, same show logic
   var trash=document.getElementById('posTrashBtn');
   if(trash){
     trash.innerHTML='⚙️';
     trash.removeAttribute('onclick');
     trash.onclick=function(e){
       e.stopPropagation(); e.preventDefault();
+      // ملي تحل Gear، بين الألوان اللي خدامين دابا فهاد المربع
+      try{var p=posRect; if(p){ if(p._tpBase) window.posTPColor=p._tpBase; if(p._slBase) window.posSLColor=p._slBase; if(p._tpShade!==undefined) window.posTPShade=p._tpShade; if(p._slShade!==undefined) window.posSLShade=p._slShade; shadeTP.value=window.posTPShade; shadeSL.value=window.posSLShade; buildDots(tpBox,'tp'); buildDots(slBox,'sl'); }}catch(err){}
       var r=trash.getBoundingClientRect();
-      menu.style.left=Math.max(10,Math.min(window.innerWidth-240,r.left-100))+'px';
-      menu.style.top=Math.max(10,Math.min(window.innerHeight-220,r.bottom+8))+'px';
+      menu.style.left=Math.max(10,Math.min(window.innerWidth-260,r.left-110))+'px';
+      menu.style.top=Math.max(10,Math.min(window.innerHeight-300,r.bottom+8))+'px';
       menu.classList.toggle('open');
     };
   }
-  // Keep it as gear even if something rewrites it
-  setInterval(function(){
-    var t=document.getElementById('posTrashBtn');
-    if(t && t.innerHTML.indexOf('⚙')===-1){ t.innerHTML='⚙️'; }
-  },500);
-  // Colors: wrap drawPosRect but KEEP original trash positioning - do NOT replace it
+  setInterval(function(){var t=document.getElementById('posTrashBtn'); if(t && t.innerHTML.indexOf('⚙')===-1){ t.innerHTML='⚙️'; }},500);
+  // الرسم: TP بلون بوحدو + SL بلون بوحدو
   var _origDrawPos = window.drawPosRect;
   window.drawPosRect=function(){
     _origDrawPos();
-    // After original draws with fixed colors, if this box has custom color, redraw it with custom color
     try{
       var cur=null; try{cur=posRect;}catch(e){cur=null;}
-      if(cur && cur._tpBase){
+      // إلا ما كانش عند المربع لون محفوظ، عطيه الأصلي: TP أخضر فاتح / SL أحمر فاتح
+      if(cur){
+        if(!cur._tpBase){cur._tpBase=window.posTPColor; cur._tpShade=window.posTPShade;}
+        if(!cur._slBase){cur._slBase=window.posSLColor; cur._slShade=window.posSLShade;}
         var cv=document.getElementById('c'); var ctx=cv.getContext('2d');
         var x1=idxToX(cur.i1),x2=idxToX(cur.i2),yT=priceToY(cur.top),yB=priceToY(cur.bottom),yE=priceToY(cur.entry);
         var isLong=cur.kind==='long'; var g1,g2,r1,r2;
         if(isLong){g1=yT;g2=yE;r1=yE;r2=yB;}else{r1=yT;r2=yE;g1=yE;g2=yB;}
-        var tp=shadeFn(cur._tpBase, cur._shade!==undefined?cur._shade:window.posShade);
-        var sl=shadeFn('#94a3b8', cur._shade!==undefined?cur._shade:window.posShade);
+        // g = زون TP ديما / r = زون SL ديما - سوى LONG ولا SHORT
+        var tp=shadeFn(cur._tpBase, cur._tpShade!==undefined?cur._tpShade:65);
+        var sl=shadeFn(cur._slBase, cur._slShade!==undefined?cur._slShade:65);
         ctx.save();
         ctx.fillStyle=tp+'38';ctx.fillRect(x1,Math.min(g1,g2),x2-x1,Math.abs(g2-g1));
         ctx.fillStyle=sl+'38';ctx.fillRect(x1,Math.min(r1,r2),x2-x1,Math.abs(r2-r1));
@@ -5869,10 +5892,10 @@ function sendSettingsHelp(){
       }
     }catch(e){}
   };
-  console.log('TRASH->GEAR READY - SAME BUTTON');
+  console.log('GEAR TP/SL SEPARATE READY');
 })();
 </script>
-<!-- ===== END TRASH -> GEAR ===== -->
+<!-- ===== END TRASH -> GEAR - TP / SL SEPARATE ===== -->
 <!-- ===== FIX Double Tap Zoom - PHONE ONLY - PC NOT TOUCHED ===== -->
 <style>
 @media (max-width:900px){
