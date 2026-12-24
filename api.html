@@ -6581,31 +6581,41 @@ function sendSettingsHelp(){
   }
   #phoneMenuBtn{
     display:flex !important; visibility:visible !important; opacity:1 !important;
-    width:22px !important; height:19px !important; min-width:22px !important;
+    position:static !important; transform:none !important;
+    width:24px !important; height:21px !important; min-width:24px !important;
     border-radius:6px !important; background:#0f172a !important;
     border:1px solid #facc15 !important; color:#fff !important;
-    font-size:13px !important; font-weight:900 !important; padding:0 !important;
+    font-size:14px !important; font-weight:900 !important; padding:0 !important;
     align-items:center !important; justify-content:center !important;
   }
-  #btn-theme{ width:20px !important; height:19px !important; font-size:12px !important; background:transparent !important; border:none !important; padding:0 !important; }
-  #cutBtn{ width:20px !important; height:19px !important; font-size:10px !important; }
-  #speedBox{ min-width:26px !important; height:16px !important; font-size:9px !important; }
-  #speedSlider{ display:block !important; flex:1 1 50px !important; min-width:45px !important; width:auto !important; height:3px !important; }
-  #speedPlayBtn{ width:20px !important; height:20px !important; min-width:20px !important; font-size:9px !important; }
-  /* التوقيت كيبقى كامل، غير الزر كيولي 🌍🔽 والكتابة مصغرة بالثلث */
+  #btn-theme{ width:22px !important; height:21px !important; font-size:13px !important; background:transparent !important; border:none !important; padding:0 !important; }
+  #cutBtn{ width:22px !important; height:21px !important; font-size:11px !important; }
+  #speedBox{ min-width:29px !important; height:18px !important; font-size:10px !important; }
+  /* السويب: نقصنا 60% من الطول + رجعناه ltr باش الزيادة تكون من اليسار لليمين */
+  #speedSlider{
+    display:block !important; direction:ltr !important;
+    flex:0 0 22vw !important; width:22vw !important; max-width:22vw !important;
+    min-width:60px !important; height:3px !important;
+  }
+  #speedPlayBtn{ width:22px !important; height:22px !important; min-width:22px !important; font-size:10px !important; }
   .tzWrap{
     display:flex !important; align-items:center !important; gap:3px !important;
     background:#0f172a !important; border:1px solid #475569 !important;
     border-radius:6px !important; padding:1px 4px !important;
-    font-size:7px !important; white-space:nowrap !important; direction:ltr !important;
+    font-size:8px !important; white-space:nowrap !important; direction:ltr !important;
   }
   .tzBtn{
     background:#0ea5e9 !important; color:#fff !important;
     border:none !important; border-radius:5px !important;
-    font-size:9px !important; font-weight:900 !important;
+    font-size:10px !important; font-weight:900 !important;
     padding:1px 4px !important; white-space:nowrap !important;
   }
-  #journalBtn{ width:20px !important; height:20px !important; font-size:11px !important; }
+  /* المذكرة: static باش ما تدخلش في ≡ */
+  #journalBtn{
+    position:static !important; transform:none !important;
+    width:22px !important; height:22px !important; min-width:22px !important;
+    font-size:12px !important;
+  }
 }
 </style>
 <script>
