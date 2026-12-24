@@ -414,7 +414,7 @@
   #chartWrap{ touch-action:none !important; }
   canvas{ touch-action:none !important; }
 }
-/* ===== TOPBAR LANDSCAPE - PHONE ONLY ===== */
+/* ===== TOPBAR LANDSCAPE V4 - PHONE ONLY ===== */
 @media (orientation:landscape) and (max-height:950px) and (max-width:1400px) and (pointer:coarse){
   .topbar{
     flex-wrap:nowrap !important;
@@ -425,46 +425,47 @@
   }
   .topbar .sessions{ display:none !important; }
   .topbar .leftGroup{
-    order:1 !important;
+    order:2 !important;
     display:flex !important;
+    margin-left:0 !important;
     align-items:center !important;
     gap:4px !important;
     flex-shrink:0 !important;
   }
   #liveBtn{ display:none !important; }
   #settingsGearBtn{
-    order:1 !important;
+    order:4 !important;
     width:26px !important; height:26px !important;
     min-width:26px !important; font-size:15px !important;
     padding:0 !important; flex-shrink:0 !important;
   }
   .topbar .leftGroup > span{
-    order:2 !important;
+    order:3 !important;
     font-size:0 !important;
     white-space:nowrap !important; flex-shrink:0 !important;
   }
   #tfBtn{ font-size:11px !important; padding:4px 6px !important; }
   .pairSearchWrap{
-    order:3 !important;
+    order:2 !important;
     margin-left:0 !important; gap:4px !important;
     flex-shrink:0 !important;
   }
   .pairSearchWrap .pairSearchBox{
-    order:1 !important;
+    order:2 !important;
     min-width:64px !important; height:26px !important;
     padding:3px 6px !important;
   }
   .pairSearchWrap .pairSearchBox input{ width:38px !important; font-size:11px !important; }
   #selectedPairBtn{
-    order:2 !important;
+    order:1 !important;
     margin-left:0 !important;
     padding:4px 6px !important; font-size:11px !important;
   }
-  .indWrap{ order:4 !important; flex-shrink:0 !important; }
+  .indWrap{ order:1 !important; flex-shrink:0 !important; }
   #indBtn{ padding:4px 6px !important; font-size:11px !important; }
   #indBtn .fIcon{ font-size:16px !important; }
   .topbar > span:first-child{
-    order:2 !important;
+    order:1 !important;
     margin-left:auto !important;
     gap:4px !important; font-size:11px !important;
     white-space:nowrap !important; flex-shrink:1 !important;
