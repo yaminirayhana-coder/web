@@ -6728,4 +6728,59 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END BOTTOM BAR LANDSCAPE V3 ===== -->
+<!-- ===== FULLSCREEN BTN - PHONE LANDSCAPE ONLY ===== -->
+<style>
+#btn-fullscreen4{ display:none !important; }
+@media (orientation:landscape) and (max-height:950px) and (max-width:1400px) and (pointer:coarse){
+  .bottombar{ position:relative !important; }
+  #btn-fullscreen4{
+    display:flex !important;
+    position:absolute !important;
+    right:8px !important;
+    top:50% !important;
+    transform:translateY(-50%) !important;
+    width:24px !important; height:21px !important;
+    min-width:24px !important;
+    align-items:center !important; justify-content:center !important;
+    background:#0f172a !important;
+    border:1px solid #facc15 !important;
+    border-radius:6px !important;
+    color:#fff !important;
+    font-size:14px !important; font-weight:900 !important;
+    padding:0 !important; cursor:pointer !important;
+    z-index:999 !important;
+  }
+}
+</style>
+<script>
+(function(){
+  var bar = document.querySelector('.bottombar');
+  if(!bar || document.getElementById('btn-fullscreen4')) return;
+  var btn = document.createElement('button');
+  btn.id = 'btn-fullscreen4';
+  btn.type = 'button';
+  btn.innerHTML = '⛶';
+  btn.title = 'Fullscreen';
+  bar.appendChild(btn);
+  btn.onclick = function(e){
+    e.stopPropagation(); e.preventDefault();
+    var el = document.documentElement;
+    if(document.fullscreenElement || document.webkitFullscreenElement){
+      if(document.exitFullscreen) document.exitFullscreen();
+      else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }else{
+      if(el.requestFullscreen) el.requestFullscreen();
+      else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }
+    setTimeout(function(){ try{ resize(); }catch(err){} }, 350);
+  };
+  document.addEventListener('fullscreenchange', function(){
+    setTimeout(function(){ try{ resize(); }catch(err){} }, 350);
+  });
+  document.addEventListener('webkitfullscreenchange', function(){
+    setTimeout(function(){ try{ resize(); }catch(err){} }, 350);
+  });
+})();
+</script>
+<!-- ===== END FULLSCREEN BTN ===== -->
 </body></html>
