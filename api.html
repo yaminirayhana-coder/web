@@ -6564,10 +6564,10 @@ function sendSettingsHelp(){
 <!-- ===== END POS RESIZE FINAL ===== -->
 <!-- ===== BOTTOM BAR LANDSCAPE V3 - PHONE ONLY ===== -->
 <style>
-@media (orientation:landscape) and (max-height:600px){
+@media (orientation:landscape) and (max-height:600px) and (max-width:1100px) and (pointer:coarse){
   .bottombar{
     display:flex !important; flex-direction:row !important;
-    direction:rtl !important; align-items:flex-end !important;
+    direction:rtl !important; align-items:center !important;
     justify-content:flex-end !important; flex-wrap:nowrap !important;
     gap:4px !important; padding:0 7px 0 7px !important;
     margin-top:auto !important; margin-bottom:0 !important;
@@ -6592,8 +6592,10 @@ function sendSettingsHelp(){
   #btn-theme{ width:22px !important; height:21px !important; font-size:13px !important; background:transparent !important; border:none !important; padding:0 !important; }
   #cutBtn{ width:22px !important; height:21px !important; font-size:11px !important; }
   #speedBox{ min-width:29px !important; height:18px !important; font-size:10px !important; }
+  /* السويب: في نفس السطر مع الأيقونات، ماشي هابط لتحت */
   #speedSlider{
     display:block !important; direction:ltr !important;
+    align-self:center !important; margin-bottom:0 !important;
     flex:0 0 22vw !important; width:22vw !important; max-width:22vw !important;
     min-width:60px !important; height:3px !important;
   }
@@ -6619,7 +6621,7 @@ function sendSettingsHelp(){
 </style>
 <script>
 (function(){
-  var mq = window.matchMedia('(orientation:landscape) and (max-height:600px)');
+  var mq = window.matchMedia('(orientation:landscape) and (max-height:600px) and (max-width:1100px) and (pointer:coarse)');
   if(!mq.matches) return;
 
   var tries = 0;
