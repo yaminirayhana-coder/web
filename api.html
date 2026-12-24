@@ -6562,67 +6562,52 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END POS RESIZE FINAL ===== -->
-<!-- ===== BOTTOM BAR LANDSCAPE V2 - PHONE ONLY ===== -->
+<!-- ===== BOTTOM BAR LANDSCAPE V3 - PHONE ONLY ===== -->
 <style>
-@media (orientation:landscape) and (max-height:500px){
+@media (orientation:landscape) and (max-height:600px){
   .bottombar{
-    display:flex !important;
-    flex-direction:row !important;
-    direction:rtl !important;
-    align-items:center !important;
-    justify-content:space-between !important;
-    flex-wrap:nowrap !important;
-    gap:7px !important;
-    padding:5px 10px !important;
-    min-height:46px !important;
-    overflow:visible !important;
+    display:flex !important; flex-direction:row !important;
+    direction:rtl !important; align-items:center !important;
+    justify-content:space-between !important; flex-wrap:nowrap !important;
+    gap:6px !important; padding:4px 8px !important;
+    min-height:44px !important; overflow:visible !important;
   }
   .bottombar > *{
-    display:flex !important;
-    visibility:visible !important;
-    opacity:1 !important;
-    flex-shrink:0 !important;
-    position:static !important;
-    transform:none !important;
-    margin:0 !important;
+    display:flex !important; visibility:visible !important; opacity:1 !important;
+    flex-shrink:0 !important; position:static !important;
+    transform:none !important; margin:0 !important;
+    align-items:center !important; justify-content:center !important;
   }
   #phoneMenuBtn{
-    width:38px !important; height:38px !important;
-    border-radius:10px !important;
-    background:#0f172a !important; border:1px solid #facc15 !important;
-    color:#fff !important; font-size:22px !important; font-weight:900 !important;
-    align-items:center !important; justify-content:center !important;
-    padding:0 !important;
+    width:36px !important; height:36px !important;
+    border-radius:10px !important; background:#0f172a !important;
+    border:1px solid #facc15 !important; color:#fff !important;
+    font-size:21px !important; font-weight:900 !important; padding:0 !important;
   }
-  #btn-theme{
-    width:34px !important; height:34px !important;
-    font-size:20px !important;
-    align-items:center !important; justify-content:center !important;
-    background:transparent !important; border:none !important; padding:0 !important;
+  #btn-theme{ width:32px !important; height:32px !important; font-size:19px !important; background:transparent !important; border:none !important; padding:0 !important; }
+  #cutBtn{ width:32px !important; height:32px !important; font-size:16px !important; }
+  #speedBox{ min-width:40px !important; height:27px !important; }
+  #speedSlider{ display:block !important; flex:1 1 50px !important; min-width:45px !important; width:auto !important; }
+  #speedPlayBtn{ width:34px !important; height:34px !important; min-width:34px !important; font-size:15px !important; }
+  /* التوقيت كيبقى كامل، غير الزر كيولي 🌍🔽 */
+  .tzWrap{
+    display:flex !important; align-items:center !important; gap:5px !important;
+    background:#0f172a !important; border:1px solid #475569 !important;
+    border-radius:8px !important; padding:4px 6px !important;
+    font-size:11px !important; white-space:nowrap !important; direction:ltr !important;
   }
-  #cutBtn{ width:32px !important; height:32px !important; font-size:17px !important; align-items:center !important; justify-content:center !important; }
-  #speedBox{ min-width:42px !important; height:28px !important; align-items:center !important; justify-content:center !important; }
-  #speedSlider{
-    display:block !important;
-    flex:1 1 60px !important;
-    min-width:50px !important;
-    width:auto !important;
-  }
-  #speedPlayBtn{ width:34px !important; height:34px !important; font-size:15px !important; align-items:center !important; justify-content:center !important; }
   .tzBtn{
-    width:38px !important; height:34px !important;
     background:#0ea5e9 !important; color:#fff !important;
-    border:none !important; border-radius:8px !important;
-    font-size:15px !important; font-weight:900 !important;
-    align-items:center !important; justify-content:center !important;
-    padding:0 !important;
+    border:none !important; border-radius:6px !important;
+    font-size:14px !important; font-weight:900 !important;
+    padding:4px 7px !important; white-space:nowrap !important;
   }
-  #journalBtn{ width:36px !important; height:36px !important; font-size:19px !important; align-items:center !important; justify-content:center !important; }
+  #journalBtn{ width:35px !important; height:35px !important; font-size:18px !important; }
 }
 </style>
 <script>
 (function(){
-  var mq = window.matchMedia('(orientation:landscape) and (max-height:500px)');
+  var mq = window.matchMedia('(orientation:landscape) and (max-height:600px)');
   if(!mq.matches) return;
 
   var tries = 0;
@@ -6635,40 +6620,39 @@ function sendSettingsHelp(){
     var speedBox = document.getElementById('speedBox');
     var slider = document.getElementById('speedSlider');
     var playBtn = document.getElementById('speedPlayBtn');
+    var tzWrap = document.querySelector('.tzWrap');
     var tzBtn = document.querySelector('.tzBtn');
     var journalBtn = document.getElementById('journalBtn');
 
-    var order = [menuBtn, themeBtn, cutBtn, speedBox, slider, playBtn, tzBtn, journalBtn];
-
-    // إلا ناقص شي زر، ما نقيسو والو ونعاودو المحاولة
+    var order = [menuBtn, themeBtn, cutBtn, speedBox, slider, playBtn, tzWrap, journalBtn];
     if(!bar || order.some(function(el){ return !el; })){
-      if(tries > 20) clearInterval(timer);
+      if(tries > 30) clearInterval(timer);
       return;
     }
     clearInterval(timer);
     if(bar.dataset.landscapeDone) return;
     bar.dataset.landscapeDone = '1';
 
-    // غير 🔽، بلا countries
-    tzBtn.innerHTML = '🔽';
+    // التوقيت ما كيتقاسش، غير الزر: 🌍 حداها 🔽
+    if(tzBtn) tzBtn.innerHTML = '🌍🔽';
 
-    // جمعهم كاملين في البار، بالترتيب من اليمين لليسار
+    // سطر واحد، من اليمين لليسار
     order.forEach(function(el){ bar.appendChild(el); });
 
-    // دابا عاد نخبيو البارات اللي خواو، من بعد ما خرجنا منهم الأزرار
+    // خبي غير البارات اللي خواو من بعد ما خرجنا منهم الأزرار
     var speedWrap = document.querySelector('.speedWrap');
     if(speedWrap && !speedWrap.children.length) speedWrap.style.display = 'none';
     var extra = document.querySelector('.extraBar');
     if(extra) extra.style.display = 'none';
 
-    console.log('BOTTOM BAR LANDSCAPE V2 READY');
+    try{ resize(); }catch(e){}
+    console.log('BOTTOM BAR LANDSCAPE V3 READY');
   }, 300);
 
-  // إلا رجعتي Portrait، عاود الحمل باش يرجع كلشي لبلاصتو
   mq.addEventListener('change', function(e){
     if(!e.matches) location.reload();
   });
 })();
 </script>
-<!-- ===== END BOTTOM BAR LANDSCAPE V2 ===== -->
+<!-- ===== END BOTTOM BAR LANDSCAPE V3 ===== -->
 </body></html>
