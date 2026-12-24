@@ -6567,9 +6567,10 @@ function sendSettingsHelp(){
 @media (orientation:landscape) and (max-height:600px){
   .bottombar{
     display:flex !important; flex-direction:row !important;
-    direction:rtl !important; align-items:center !important;
-    justify-content:space-between !important; flex-wrap:nowrap !important;
-    gap:5px !important; padding:1px 7px !important;
+    direction:rtl !important; align-items:flex-end !important;
+    justify-content:flex-end !important; flex-wrap:nowrap !important;
+    gap:4px !important; padding:0 7px 0 7px !important;
+    margin-top:auto !important; margin-bottom:0 !important;
     height:22px !important; min-height:22px !important; max-height:22px !important;
     overflow:visible !important;
   }
@@ -6591,7 +6592,6 @@ function sendSettingsHelp(){
   #btn-theme{ width:22px !important; height:21px !important; font-size:13px !important; background:transparent !important; border:none !important; padding:0 !important; }
   #cutBtn{ width:22px !important; height:21px !important; font-size:11px !important; }
   #speedBox{ min-width:29px !important; height:18px !important; font-size:10px !important; }
-  /* السويب: نقصنا 60% من الطول + رجعناه ltr باش الزيادة تكون من اليسار لليمين */
   #speedSlider{
     display:block !important; direction:ltr !important;
     flex:0 0 22vw !important; width:22vw !important; max-width:22vw !important;
@@ -6610,7 +6610,6 @@ function sendSettingsHelp(){
     font-size:10px !important; font-weight:900 !important;
     padding:1px 4px !important; white-space:nowrap !important;
   }
-  /* المذكرة: static باش ما تدخلش في ≡ */
   #journalBtn{
     position:static !important; transform:none !important;
     width:22px !important; height:22px !important; min-width:22px !important;
