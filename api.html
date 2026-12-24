@@ -6728,17 +6728,14 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END BOTTOM BAR LANDSCAPE V3 ===== -->
-<!-- ===== FULLSCREEN BTN - PHONE LANDSCAPE ONLY ===== -->
+<!-- ===== FULLSCREEN BTN V3 - PHONE LANDSCAPE ONLY ===== -->
 <style>
 #btn-fullscreen4{ display:none !important; }
 @media (orientation:landscape) and (max-height:950px) and (max-width:1400px) and (pointer:coarse){
-  .bottombar{ position:relative !important; }
   #btn-fullscreen4{
     display:flex !important;
-    position:absolute !important;
-    right:8px !important;
-    top:50% !important;
-    transform:translateY(-50%) !important;
+    position:static !important;
+    transform:none !important;
     width:24px !important; height:21px !important;
     min-width:24px !important;
     align-items:center !important; justify-content:center !important;
@@ -6748,7 +6745,12 @@ function sendSettingsHelp(){
     color:#fff !important;
     font-size:14px !important; font-weight:900 !important;
     padding:0 !important; cursor:pointer !important;
-    z-index:999 !important;
+    flex-shrink:0 !important;
+  }
+  #chartWrap:fullscreen,
+  #chartWrap:-webkit-full-screen{
+    width:100% !important; height:100% !important;
+    background:#020617 !important;
   }
 }
 </style>
@@ -6762,18 +6764,41 @@ function sendSettingsHelp(){
   btn.innerHTML = '⛶';
   btn.title = 'Fullscreen';
   bar.appendChild(btn);
-  btn.onclick = function(e){
+
+  // خليه ديما حدا 🌙، على اليمين ديالو
+  setInterval(function(){
+    var theme = document.getElementById('btn-theme');
+    if(theme && theme.parentNode === bar && btn.nextSibling !== theme){
+      bar.insertBefore(btn, theme);
+    }
+  }, 300);
+
+  btn.addEventListener('click', function(e){
     e.stopPropagation(); e.preventDefault();
-    var el = document.documentElement;
     if(document.fullscreenElement || document.webkitFullscreenElement){
       if(document.exitFullscreen) document.exitFullscreen();
       else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
-    }else{
-      if(el.requestFullscreen) el.requestFullscreen();
-      else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      return;
     }
-    setTimeout(function(){ try{ resize(); }catch(err){} }, 350);
-  };
+    // هنا الفرق: Fullscreen على الشارت براسو، ماشي على الصفحة
+    var el = document.getElementById('chartWrap') || document.documentElement;
+    try{
+      if(el.requestFullscreen){
+        var p = el.requestFullscreen();
+        if(p && p.catch) p.catch(function(){
+          // إلا رفض الشارت، جرّب الصفحة كاملة
+          try{ document.documentElement.requestFullscreen(); }catch(err){}
+        });
+      }else if(el.webkitRequestFullscreen){
+        el.webkitRequestFullscreen();
+      }else if(document.documentElement.webkitRequestFullscreen){
+        document.documentElement.webkitRequestFullscreen();
+      }
+    }catch(err){
+      try{ document.documentElement.requestFullscreen(); }catch(e2){}
+    }
+    setTimeout(function(){ try{ resize(); }catch(err){} }, 400);
+  });
   document.addEventListener('fullscreenchange', function(){
     setTimeout(function(){ try{ resize(); }catch(err){} }, 350);
   });
@@ -6782,5 +6807,5 @@ function sendSettingsHelp(){
   });
 })();
 </script>
-<!-- ===== END FULLSCREEN BTN ===== -->
+<!-- ===== END FULLSCREEN BTN V3 ===== -->
 </body></html>
