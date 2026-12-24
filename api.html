@@ -6569,8 +6569,9 @@ function sendSettingsHelp(){
     display:flex !important; flex-direction:row !important;
     direction:rtl !important; align-items:center !important;
     justify-content:space-between !important; flex-wrap:nowrap !important;
-    gap:6px !important; padding:4px 8px !important;
-    min-height:44px !important; overflow:visible !important;
+    gap:5px !important; padding:1px 7px !important;
+    height:22px !important; min-height:22px !important; max-height:22px !important;
+    overflow:visible !important;
   }
   .bottombar > *{
     display:flex !important; visibility:visible !important; opacity:1 !important;
@@ -6579,30 +6580,32 @@ function sendSettingsHelp(){
     align-items:center !important; justify-content:center !important;
   }
   #phoneMenuBtn{
-    width:36px !important; height:36px !important;
-    border-radius:10px !important; background:#0f172a !important;
+    display:flex !important; visibility:visible !important; opacity:1 !important;
+    width:22px !important; height:19px !important; min-width:22px !important;
+    border-radius:6px !important; background:#0f172a !important;
     border:1px solid #facc15 !important; color:#fff !important;
-    font-size:21px !important; font-weight:900 !important; padding:0 !important;
+    font-size:13px !important; font-weight:900 !important; padding:0 !important;
+    align-items:center !important; justify-content:center !important;
   }
-  #btn-theme{ width:32px !important; height:32px !important; font-size:19px !important; background:transparent !important; border:none !important; padding:0 !important; }
-  #cutBtn{ width:32px !important; height:32px !important; font-size:16px !important; }
-  #speedBox{ min-width:40px !important; height:27px !important; }
-  #speedSlider{ display:block !important; flex:1 1 50px !important; min-width:45px !important; width:auto !important; }
-  #speedPlayBtn{ width:34px !important; height:34px !important; min-width:34px !important; font-size:15px !important; }
-  /* التوقيت كيبقى كامل، غير الزر كيولي 🌍🔽 */
+  #btn-theme{ width:20px !important; height:19px !important; font-size:12px !important; background:transparent !important; border:none !important; padding:0 !important; }
+  #cutBtn{ width:20px !important; height:19px !important; font-size:10px !important; }
+  #speedBox{ min-width:26px !important; height:16px !important; font-size:9px !important; }
+  #speedSlider{ display:block !important; flex:1 1 50px !important; min-width:45px !important; width:auto !important; height:3px !important; }
+  #speedPlayBtn{ width:20px !important; height:20px !important; min-width:20px !important; font-size:9px !important; }
+  /* التوقيت كيبقى كامل، غير الزر كيولي 🌍🔽 والكتابة مصغرة بالثلث */
   .tzWrap{
-    display:flex !important; align-items:center !important; gap:5px !important;
+    display:flex !important; align-items:center !important; gap:3px !important;
     background:#0f172a !important; border:1px solid #475569 !important;
-    border-radius:8px !important; padding:4px 6px !important;
-    font-size:11px !important; white-space:nowrap !important; direction:ltr !important;
+    border-radius:6px !important; padding:1px 4px !important;
+    font-size:7px !important; white-space:nowrap !important; direction:ltr !important;
   }
   .tzBtn{
     background:#0ea5e9 !important; color:#fff !important;
-    border:none !important; border-radius:6px !important;
-    font-size:14px !important; font-weight:900 !important;
-    padding:4px 7px !important; white-space:nowrap !important;
+    border:none !important; border-radius:5px !important;
+    font-size:9px !important; font-weight:900 !important;
+    padding:1px 4px !important; white-space:nowrap !important;
   }
-  #journalBtn{ width:35px !important; height:35px !important; font-size:18px !important; }
+  #journalBtn{ width:20px !important; height:20px !important; font-size:11px !important; }
 }
 </style>
 <script>
@@ -6633,13 +6636,11 @@ function sendSettingsHelp(){
     if(bar.dataset.landscapeDone) return;
     bar.dataset.landscapeDone = '1';
 
-    // التوقيت ما كيتقاسش، غير الزر: 🌍 حداها 🔽
     if(tzBtn) tzBtn.innerHTML = '🌍🔽';
+    if(menuBtn) menuBtn.innerHTML = '≡';
 
-    // سطر واحد، من اليمين لليسار
     order.forEach(function(el){ bar.appendChild(el); });
 
-    // خبي غير البارات اللي خواو من بعد ما خرجنا منهم الأزرار
     var speedWrap = document.querySelector('.speedWrap');
     if(speedWrap && !speedWrap.children.length) speedWrap.style.display = 'none';
     var extra = document.querySelector('.extraBar');
