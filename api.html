@@ -6562,4 +6562,117 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END POS RESIZE FINAL ===== -->
+<!-- ===== BOTTOM BAR LANDSCAPE - PHONE ONLY - سطر واحد ===== -->
+<style>
+@media (orientation:landscape) and (max-height:500px){
+  /* البار الثاني ديال الساعة كيختفي، حيت جبنا منو ≡ و 🔽 */
+  .extraBar{ display:none !important; }
+
+  .bottombar{
+    display:flex !important;
+    flex-direction:row !important;
+    direction:rtl !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    flex-wrap:nowrap !important;
+    gap:8px !important;
+    padding:5px 10px !important;
+    min-height:46px !important;
+  }
+  .bottombar .speedWrap{ display:none !important; }
+
+  #phoneMenuBtn{
+    display:flex !important;
+    width:38px !important; height:38px !important; min-width:38px !important;
+    border-radius:10px !important;
+    background:#0f172a !important; border:1px solid #facc15 !important;
+    color:#fff !important; font-size:22px !important; font-weight:900 !important;
+    align-items:center !important; justify-content:center !important;
+    padding:0 !important; margin:0 !important;
+  }
+  #btn-theme{
+    display:flex !important;
+    width:34px !important; height:34px !important; min-width:34px !important;
+    font-size:20px !important;
+    align-items:center !important; justify-content:center !important;
+    background:transparent !important; border:none !important; padding:0 !important;
+  }
+  #cutBtn{
+    width:32px !important; height:32px !important; min-width:32px !important;
+    font-size:17px !important;
+  }
+  #speedBox{
+    min-width:42px !important; height:28px !important;
+  }
+  #speedSlider{
+    flex:1 !important;
+    min-width:70px !important;
+    width:auto !important;
+  }
+  #speedPlayBtn{
+    width:34px !important; height:34px !important; min-width:34px !important;
+    font-size:15px !important;
+  }
+  /* زر الدولة: غير 🔽، بلا countries */
+  .tzBtn{
+    width:38px !important; height:34px !important; min-width:38px !important;
+    background:#0ea5e9 !important; color:#fff !important;
+    border:none !important; border-radius:8px !important;
+    font-size:15px !important; font-weight:900 !important;
+    display:flex !important; align-items:center !important; justify-content:center !important;
+    padding:0 !important;
+  }
+  #journalBtn{
+    position:static !important;
+    transform:none !important;
+    width:36px !important; height:36px !important; min-width:36px !important;
+    font-size:19px !important;
+  }
+}
+</style>
+<script>
+(function(){
+  function isLandscapePhone(){
+    return window.matchMedia('(orientation:landscape) and (max-height:500px)').matches;
+  }
+  if(!isLandscapePhone()) return;
+
+  function buildBar(){
+    var bar = document.querySelector('.bottombar');
+    if(!bar) return;
+    if(bar.dataset.landscapeDone) return;
+
+    var menuBtn = document.getElementById('phoneMenuBtn');
+    var themeBtn = document.getElementById('btn-theme');
+    var cutBtn = document.getElementById('cutBtn');
+    var speedBox = document.getElementById('speedBox');
+    var slider = document.getElementById('speedSlider');
+    var playBtn = document.getElementById('speedPlayBtn');
+    var tzBtn = document.querySelector('.tzBtn');
+    var journalBtn = document.getElementById('journalBtn');
+
+    // مسح كلمة countries، خلي غير 🔽
+    if(tzBtn) tzBtn.innerHTML = '🔽';
+
+    // الترتيب من اليمين لليسار، حيت direction:rtl
+    var order = [menuBtn, themeBtn, cutBtn, speedBox, slider, playBtn, tzBtn, journalBtn];
+    order.forEach(function(el){
+      if(el) bar.appendChild(el);
+    });
+
+    bar.dataset.landscapeDone = '1';
+    console.log('BOTTOM BAR LANDSCAPE READY - سطر واحد');
+  }
+
+  buildBar();
+  setTimeout(buildBar, 500);
+  setTimeout(buildBar, 1200);
+
+  // إلا قلبتي التليفون ورجعتي Portrait، عاود حمل الصفحة باش يرجع كلشي لبلاصتو
+  window.addEventListener('orientationchange', function(){
+    setTimeout(function(){ location.reload(); }, 300);
+  });
+})();
+</script>
+<!-- ===== END BOTTOM BAR LANDSCAPE ===== -->
 </body></html>
