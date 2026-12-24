@@ -6562,12 +6562,9 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END POS RESIZE FINAL ===== -->
-<!-- ===== BOTTOM BAR LANDSCAPE - PHONE ONLY - سطر واحد ===== -->
+<!-- ===== BOTTOM BAR LANDSCAPE V2 - PHONE ONLY ===== -->
 <style>
 @media (orientation:landscape) and (max-height:500px){
-  /* البار الثاني ديال الساعة كيختفي، حيت جبنا منو ≡ و 🔽 */
-  .extraBar{ display:none !important; }
-
   .bottombar{
     display:flex !important;
     flex-direction:row !important;
@@ -6575,73 +6572,63 @@ function sendSettingsHelp(){
     align-items:center !important;
     justify-content:space-between !important;
     flex-wrap:nowrap !important;
-    gap:8px !important;
+    gap:7px !important;
     padding:5px 10px !important;
     min-height:46px !important;
+    overflow:visible !important;
   }
-  .bottombar .speedWrap{ display:none !important; }
-
-  #phoneMenuBtn{
+  .bottombar > *{
     display:flex !important;
-    width:38px !important; height:38px !important; min-width:38px !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    flex-shrink:0 !important;
+    position:static !important;
+    transform:none !important;
+    margin:0 !important;
+  }
+  #phoneMenuBtn{
+    width:38px !important; height:38px !important;
     border-radius:10px !important;
     background:#0f172a !important; border:1px solid #facc15 !important;
     color:#fff !important; font-size:22px !important; font-weight:900 !important;
     align-items:center !important; justify-content:center !important;
-    padding:0 !important; margin:0 !important;
+    padding:0 !important;
   }
   #btn-theme{
-    display:flex !important;
-    width:34px !important; height:34px !important; min-width:34px !important;
+    width:34px !important; height:34px !important;
     font-size:20px !important;
     align-items:center !important; justify-content:center !important;
     background:transparent !important; border:none !important; padding:0 !important;
   }
-  #cutBtn{
-    width:32px !important; height:32px !important; min-width:32px !important;
-    font-size:17px !important;
-  }
-  #speedBox{
-    min-width:42px !important; height:28px !important;
-  }
+  #cutBtn{ width:32px !important; height:32px !important; font-size:17px !important; align-items:center !important; justify-content:center !important; }
+  #speedBox{ min-width:42px !important; height:28px !important; align-items:center !important; justify-content:center !important; }
   #speedSlider{
-    flex:1 !important;
-    min-width:70px !important;
+    display:block !important;
+    flex:1 1 60px !important;
+    min-width:50px !important;
     width:auto !important;
   }
-  #speedPlayBtn{
-    width:34px !important; height:34px !important; min-width:34px !important;
-    font-size:15px !important;
-  }
-  /* زر الدولة: غير 🔽، بلا countries */
+  #speedPlayBtn{ width:34px !important; height:34px !important; font-size:15px !important; align-items:center !important; justify-content:center !important; }
   .tzBtn{
-    width:38px !important; height:34px !important; min-width:38px !important;
+    width:38px !important; height:34px !important;
     background:#0ea5e9 !important; color:#fff !important;
     border:none !important; border-radius:8px !important;
     font-size:15px !important; font-weight:900 !important;
-    display:flex !important; align-items:center !important; justify-content:center !important;
+    align-items:center !important; justify-content:center !important;
     padding:0 !important;
   }
-  #journalBtn{
-    position:static !important;
-    transform:none !important;
-    width:36px !important; height:36px !important; min-width:36px !important;
-    font-size:19px !important;
-  }
+  #journalBtn{ width:36px !important; height:36px !important; font-size:19px !important; align-items:center !important; justify-content:center !important; }
 }
 </style>
 <script>
 (function(){
-  function isLandscapePhone(){
-    return window.matchMedia('(orientation:landscape) and (max-height:500px)').matches;
-  }
-  if(!isLandscapePhone()) return;
+  var mq = window.matchMedia('(orientation:landscape) and (max-height:500px)');
+  if(!mq.matches) return;
 
-  function buildBar(){
+  var tries = 0;
+  var timer = setInterval(function(){
+    tries++;
     var bar = document.querySelector('.bottombar');
-    if(!bar) return;
-    if(bar.dataset.landscapeDone) return;
-
     var menuBtn = document.getElementById('phoneMenuBtn');
     var themeBtn = document.getElementById('btn-theme');
     var cutBtn = document.getElementById('cutBtn');
@@ -6651,28 +6638,37 @@ function sendSettingsHelp(){
     var tzBtn = document.querySelector('.tzBtn');
     var journalBtn = document.getElementById('journalBtn');
 
-    // مسح كلمة countries، خلي غير 🔽
-    if(tzBtn) tzBtn.innerHTML = '🔽';
-
-    // الترتيب من اليمين لليسار، حيت direction:rtl
     var order = [menuBtn, themeBtn, cutBtn, speedBox, slider, playBtn, tzBtn, journalBtn];
-    order.forEach(function(el){
-      if(el) bar.appendChild(el);
-    });
 
+    // إلا ناقص شي زر، ما نقيسو والو ونعاودو المحاولة
+    if(!bar || order.some(function(el){ return !el; })){
+      if(tries > 20) clearInterval(timer);
+      return;
+    }
+    clearInterval(timer);
+    if(bar.dataset.landscapeDone) return;
     bar.dataset.landscapeDone = '1';
-    console.log('BOTTOM BAR LANDSCAPE READY - سطر واحد');
-  }
 
-  buildBar();
-  setTimeout(buildBar, 500);
-  setTimeout(buildBar, 1200);
+    // غير 🔽، بلا countries
+    tzBtn.innerHTML = '🔽';
 
-  // إلا قلبتي التليفون ورجعتي Portrait، عاود حمل الصفحة باش يرجع كلشي لبلاصتو
-  window.addEventListener('orientationchange', function(){
-    setTimeout(function(){ location.reload(); }, 300);
+    // جمعهم كاملين في البار، بالترتيب من اليمين لليسار
+    order.forEach(function(el){ bar.appendChild(el); });
+
+    // دابا عاد نخبيو البارات اللي خواو، من بعد ما خرجنا منهم الأزرار
+    var speedWrap = document.querySelector('.speedWrap');
+    if(speedWrap && !speedWrap.children.length) speedWrap.style.display = 'none';
+    var extra = document.querySelector('.extraBar');
+    if(extra) extra.style.display = 'none';
+
+    console.log('BOTTOM BAR LANDSCAPE V2 READY');
+  }, 300);
+
+  // إلا رجعتي Portrait، عاود الحمل باش يرجع كلشي لبلاصتو
+  mq.addEventListener('change', function(e){
+    if(!e.matches) location.reload();
   });
 })();
 </script>
-<!-- ===== END BOTTOM BAR LANDSCAPE ===== -->
+<!-- ===== END BOTTOM BAR LANDSCAPE V2 ===== -->
 </body></html>
