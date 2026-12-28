@@ -902,20 +902,22 @@ function setTool(t){
 }function selectDrawing(d){selectedDrawing=d;let pop=document.getElementById('drawPopup'),wrap=document.getElementById('chartWrap'),rect=wrap.getBoundingClientRect(),x1=idxToX(d.i1),y1=priceToY(d.p1),x2=idxToX(d.i2),y2=priceToY(d.p2),cx=(x1+x2)/2,cy=(y1+y2)/2,py=cy+18;if(py>rect.height-110)py=cy-52;if(py<10)py=cy+18;let px=Math.max(95,Math.min(rect.width-95,cx));pop.style.left=px+'px';pop.style.top=py+'px';pop.classList.add('show');document.getElementById('popColors').classList.remove('show');document.getElementById('popTextRow').classList.remove('show');document.getElementById('popLockBtn').classList.toggle('active',!!d.locked);document.querySelectorAll('.colorDot').forEach(el=>el.classList.toggle('sel',el.style.background===d.color));let inp=document.getElementById('popTextInput');if(inp)inp.value=d.text||'';requestDraw()}function deselectDrawing(e){if(e)e.stopPropagation();selectedDrawing=null;let p=document.getElementById('drawPopup');if(p)p.classList.remove('show');requestDraw()}function togglePopColors(e){
   if(e)e.stopPropagation();
   let box=document.getElementById('popColors');
+  let btn=document.getElementById('popColorBtn');
   document.getElementById('popTextRow').classList.remove('show');
-  if(box.classList.contains('show')){box.classList.remove('show');return}
+  if(box.classList.contains('show')){box.classList.remove('show');box.style.display='none';return}
   if(!selectedDrawing)return;
+  let small=innerWidth<600, cell=small?12:15;
   let H=140,S=.8,V=.8;
   function hex(h,s,v){let c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c,r=0,g=0,b=0;
     if(h<60){r=c;g=x}else if(h<120){r=x;g=c}else if(h<180){g=c;b=x}
     else if(h<240){g=x;b=c}else if(h<300){r=x;b=c}else{r=c;b=x}
     let p=n=>Math.round((n+m)*255).toString(16).padStart(2,'0');
     return '#'+p(r)+p(g)+p(b)}
-  box.innerHTML='<div id="fxPal" style="display:grid;grid-template-columns:repeat(8,15px);grid-auto-rows:15px;gap:2px"></div>'
-    +'<div id="fxSq" style="position:relative;flex:1;min-height:170px;border-radius:8px;touch-action:none;cursor:crosshair">'
+  box.innerHTML='<div id="fxPal" style="display:grid;grid-template-columns:repeat(8,'+cell+'px);grid-auto-rows:'+cell+'px;gap:2px"></div>'
+    +'<div id="fxSq" style="position:relative;flex:1;min-height:'+(small?140:170)+'px;border-radius:8px;touch-action:none;cursor:crosshair">'
     +'<div id="fxDt" style="position:absolute;width:16px;height:16px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #000;pointer-events:none"></div></div>';
-  box.style.display='flex';box.style.gap='10px';box.style.width='min(380px,90vw)';
-  box.style.background='#1a1a1e';box.style.padding='10px';box.style.borderRadius='12px';
+  box.style.cssText='display:flex;gap:8px;position:fixed;z-index:100002;width:'+(small?'min(300px,94vw)':'380px')
+    +';background:#1a1a1e;padding:8px;border:1px solid #444;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.65);touch-action:none';
   let pal=box.querySelector('#fxPal'),sq=box.querySelector('#fxSq'),dt=box.querySelector('#fxDt');
   function render(){
     let c=hex(H,S,V);
@@ -927,7 +929,7 @@ function setTool(t){
     let h=col*45,s=1-(row%4)*.22,v=1-Math.floor(row/4)*.28;
     if(row===11){s=0;v=col/7}
     let d=document.createElement('div');
-    d.style.cssText='width:15px;height:15px;border-radius:2px;cursor:pointer;background:'+hex(h,s,v);
+    d.style.cssText='width:'+cell+'px;height:'+cell+'px;border-radius:2px;cursor:pointer;background:'+hex(h,s,v);
     d.onclick=ev=>{ev.stopPropagation();H=h;S=s;V=v;render()};
     pal.appendChild(d);
   }
@@ -935,12 +937,20 @@ function setTool(t){
   function move(ev){let r=sq.getBoundingClientRect();
     S=Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width));
     V=1-Math.max(0,Math.min(1,(ev.clientY-r.top)/r.height));render()}
-  sq.onpointerdown=ev=>{ev.stopPropagation();drag=true;sq.setPointerCapture(ev.pointerId);move(ev)};
-  sq.onpointermove=ev=>{ev.stopPropagation();if(drag)move(ev)};
+  sq.onpointerdown=ev=>{ev.stopPropagation();ev.preventDefault();drag=true;sq.setPointerCapture(ev.pointerId);move(ev)};
+  sq.onpointermove=ev=>{ev.stopPropagation();ev.preventDefault();if(drag)move(ev)};
   sq.onpointerup=()=>drag=false;
   box.onclick=ev=>ev.stopPropagation();
   box.classList.add('show');
   render();
+  // التحطاط في جنب الزر، ماشي لتحت
+  let br=btn.getBoundingClientRect(),bw=box.offsetWidth,bh=box.offsetHeight;
+  let x=br.right+8;
+  if(x+bw>innerWidth-8)x=br.left-bw-8;
+  if(x<8)x=8;
+  let y=br.top+br.height/2-bh/2;
+  y=Math.max(8,Math.min(y,innerHeight-bh-8));
+  box.style.left=x+'px';box.style.top=y+'px';
 }function setSelectedColor(c,el){if(!selectedDrawing)return;selectedDrawing.color=c;document.querySelectorAll('.colorDot').forEach(x=>x.classList.remove('sel'));if(el)el.classList.add('sel');requestDraw()}function toggleSelectedLock(e){if(e)e.stopPropagation();if(!selectedDrawing)return;selectedDrawing.locked=!selectedDrawing.locked;document.getElementById('popLockBtn').classList.toggle('active',selectedDrawing.locked);requestDraw()}function deleteSelected(e){if(e)e.stopPropagation();if(!selectedDrawing)return;drawings=drawings.filter(d=>d!==selectedDrawing); try{ window.drawings=drawings; }catch(_){}deselectDrawing()}function toggleTextInput(e){if(e)e.stopPropagation();let r=document.getElementById('popTextRow');let w=!r.classList.contains('show');r.classList.toggle('show',w);document.getElementById('popColors').classList.remove('show');if(w){let i=document.getElementById('popTextInput');i.value=selectedDrawing?selectedDrawing.text||'':'';setTimeout(()=>i.focus(),50)}}function saveDrawingText(e){if(e)e.stopPropagation();if(!selectedDrawing)return;selectedDrawing.text=document.getElementById('popTextInput').value.trim();document.getElementById('popTextRow').classList.remove('show');requestDraw()}function distToSeg(px,py,x1,y1,x2,y2){let dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy;if(l2===0)return Math.hypot(px-x1,py-y1);let t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/l2));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}function hitTest(mx,my){for(let idx=drawings.length-1;idx>=0;idx--){let d=drawings[idx],x1=idxToX(d.i1),y1=priceToY(d.p1),x2=idxToX(d.i2),y2=priceToY(d.p2);if(d.locked||drawingsLocked){if(d.type==='rect'){let rx=Math.min(x1,x2),ry=Math.min(y1,y2),rw=Math.abs(x2-x1),rh=Math.abs(y2-y1);if(mx>=rx-6&&mx<=rx+rw+6&&my>=ry-6&&my<=ry+rh+6)return{d,mode:'locked'}}else if(d.type==='fib'){for(let L of[0,.236,.382,.5,.618,.786,1]){let y=priceToY(d.p1+(d.p2-d.p1)*L);if(Math.abs(my-y)<7&&mx>=Math.min(x1,x2)-5&&mx<=Math.max(x1,x2)+5)return{d,mode:'locked'}}}else if(distToSeg(mx,my,x1,y1,x2,y2)<8)return{d,mode:'locked'};continue}if(d.type==='brush' && d.pts && d.pts.length>1){
   for(let k=0;k<d.pts.length-1;k++){
     let bx1=idxToX(d.pts[k].i), by1=priceToY(d.pts[k].p);
