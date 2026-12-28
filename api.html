@@ -4232,7 +4232,7 @@ console.log('REAL INDICATORS FINAL READY');
 </style>
 <script>
 (function(){
-  if(window.innerWidth > 900) return;
+  if(window.innerWidth > 900 && !window.matchMedia('(orientation:landscape) and (max-height:600px) and (max-width:1100px) and (pointer:coarse)').matches) return;
   function initPhoneDrawer(){
     var extra = document.querySelector('.extraBar');
     var tz = document.querySelector('.extraBar .tzWrap');
