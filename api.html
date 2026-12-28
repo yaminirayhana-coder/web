@@ -1384,7 +1384,9 @@ function checkNewsAlerts(){
 }
 document.getElementById('pairShow').innerText=curPair; let selBtn0=document.getElementById('selectedPairBtn'); if(selBtn0) selBtn0.innerText=curPair+' ▼';
 loadNewsTicker();gen(true);setTimeout(resize,100);
-document.getElementById('c').addEventListener('wheel',e=>{e.preventDefault();if(selectedDrawing&&(selectedDrawing.type==='text'||selectedDrawing.type==='emoji')&&(e.ctrlKey||e.metaKey)){selectedDrawing.fontSize=Math.max(10,Math.min(120,(selectedDrawing.fontSize||16)+(e.deltaY<0?2:-2)));requestDraw();return;}if(e.deltaY<0)zoomIn();else zoomOut()},{passive:false});let isDrag=false,dragX=0,dragStart=0;let cEl=document.getElementById('c');cEl.addEventListener('mousemove',e=>{let r=cEl.getBoundingClientRect();mouseX=e.clientX-r.left;mouseY=e.clientY-r.top;mouseIn=true;let chartW=cEl.clientWidth-48;if(mouseDownPos&&Math.hypot(mouseX-mouseDownPos.x,mouseY-mouseDownPos.y)>5)didDrag=true;if(drawCurrent){
+document.getElementById('c').addEventListener('wheel',e=>{e.preventDefault();if(selectedDrawing&&(selectedDrawing.type==='text'||selectedDrawing.type==='emoji')&&(e.ctrlKey||e.metaKey)){selectedDrawing.fontSize=Math.max(10,Math.min(120,(selectedDrawing.fontSize||16)+(e.deltaY<0?2:-2)));requestDraw();return;}if(e.deltaY<0)zoomIn();else zoomOut()},{passive:false});
+document.addEventListener('wheel',function(e){if(e.ctrlKey&&!e.target.closest('#c,.zoomLens,.zoomLens2'))e.preventDefault();},{passive:false});
+let isDrag=false,dragX=0,dragStart=0;let cEl=document.getElementById('c');cEl.addEventListener('mousemove',e=>{let r=cEl.getBoundingClientRect();mouseX=e.clientX-r.left;mouseY=e.clientY-r.top;mouseIn=true;let chartW=cEl.clientWidth-48;if(mouseDownPos&&Math.hypot(mouseX-mouseDownPos.x,mouseY-mouseDownPos.y)>5)didDrag=true;if(drawCurrent){
   if(drawCurrent.type==='brush'){
     let fi = (mouseX/curCw)-curOffset+curVisStart;
     drawCurrent.pts.push({i:fi,p:yToPrice(mouseY)});
