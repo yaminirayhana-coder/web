@@ -2506,15 +2506,21 @@ closePos = function(manual,msg){
 // بوبال الحمر - يمسح غير اللي بركتي عليها
 deletePosFromTrash = function(e){
   if(e){e.stopPropagation();e.preventDefault();}
+  let wasActive = !!(posRect && !posRect.closed && dir!==0);
   if(posRect){
     posRects = posRects.filter(r=>r!==posRect);
     window.posRects = posRects;
   }
   hidePosTrash();
   posRect=null; posEdit=null;
+  if(wasActive){
+    dir=0; entry=0;
+    let cb=document.getElementById('closeTopBtn'); if(cb)cb.style.display='none';
+    document.getElementById('pos').innerText='-';
+    document.getElementById('pnl').innerText='0$';
+  }
   requestDraw();
 };
-
 // الشد - يقلب فكاملين ماشي غير وحدة
 posHitTest = function(mx,my){
   if(!window.posRects) return null;
@@ -2742,8 +2748,8 @@ window.addEventListener('load', function(){
       if(s.wins !== undefined) wins = s.wins;
       if(s.losses !== undefined) losses = s.losses;
       if(s.total !== undefined) total = s.total;
-      if(s.posRects){ window.posRects = s.posRects; posRects = s.posRects; }
-      if(s.posRect){ posRect = s.posRect; }
+      if(s.posRects){let seen=new Set();posRects=s.posRects.filter(function(r){let k=[r.kind,r.entry,r.top,r.bottom,r.i1,r.i2].join('|');if(seen.has(k))return false;seen.add(k);return true});window.posRects=posRects;}
+      if(s.posRect){let k2=[s.posRect.kind,s.posRect.entry,s.posRect.top,s.posRect.bottom,s.posRect.i1,s.posRect.i2].join('|');posRect=posRects.find(function(r){return [r.kind,r.entry,r.top,r.bottom,r.i1,r.i2].join('|')===k2})||null;if(!posRect){posRect=s.posRect;posRects.push(posRect);window.posRects=posRects;}}
       // رجع الأرقام فالشاشة
       document.getElementById('bal').innerText = balance.toFixed(2)+'$';
       if(total > 0) document.getElementById('wr').innerText = Math.round(wins/total*100)+'% ('+wins+'/'+total+')';
