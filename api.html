@@ -2471,7 +2471,36 @@ function drawPosRect(){
       let m=getPosMoney(),cx=(x1+x2)/2;
       if(isLong){drawPosLabel(cx,yT-15,fmtMoney(m.reward),'#15803d');drawPosLabel(cx,yB+15,fmtMoney(-m.risk),'#b91c1c');}
       else{drawPosLabel(cx,yT-15,fmtMoney(-m.risk),'#b91c1c');drawPosLabel(cx,yB+15,fmtMoney(m.reward),'#15803d');}
-      drawPosLabel(cx,yB+35,'1 : '+m.rr.toFixed(1)+'  RR','#0f172a');
+      var curP=currentPrice();
+      var liveDir=isLong?1:-1;
+      var move=(curP-posRect.entry)*liveDir;
+      var tpDist=Math.abs((isLong?posRect.top:posRect.bottom)-posRect.entry);
+      var slDist=Math.abs(posRect.entry-(isLong?posRect.bottom:posRect.top));
+      var liveTarget=move>=0?m.reward*(move/tpDist):-m.risk*(-move/slDist);
+      if(posRect._liveDisp===undefined)posRect._liveDisp=liveTarget;
+      posRect._liveDisp+=(liveTarget-posRect._liveDisp)*0.25;
+      var live=posRect._liveDisp;
+      if(Math.abs(live)<0.005)live=0;
+      if(Math.abs(liveTarget-posRect._liveDisp)>0.01 && window.requestDraw)requestAnimationFrame(window.requestDraw);
+      var rrTxt='1 : '+m.rr.toFixed(1)+'  RR  ';
+      var liveTxt=(live>0?'+':live<0?'-':'')+'$'+Math.abs(live).toFixed(2);
+      var liveCol=live<0?'#ef4444':live>0?'#2563eb':'#0f172a';
+      ctx.save();
+      ctx.font='700 13px Inter, sans-serif';
+      var w1=ctx.measureText(rrTxt).width;
+      var w2=ctx.measureText(liveTxt).width;
+      var pw=w1+w2+20,ph=24,px=cx-pw/2,py=yB+35-ph/2;
+      ctx.fillStyle='rgba(255,255,255,0.95)';
+      ctx.strokeStyle='rgba(15,23,42,0.15)';
+      ctx.beginPath();
+      ctx.roundRect(px,py,pw,ph,12);
+      ctx.fill();ctx.stroke();
+      ctx.textBaseline='middle';
+      ctx.fillStyle='#0f172a';
+      ctx.fillText(rrTxt,px+10,yB+35);
+      ctx.fillStyle=liveCol;
+      ctx.fillText(liveTxt,px+10+w1,yB+35);
+      ctx.restore();
     }
   }
   // بوبال المسح
