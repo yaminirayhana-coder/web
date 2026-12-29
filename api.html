@@ -6638,114 +6638,190 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END BOTTOM BAR LANDSCAPE V4 ===== -->
-<!-- ===== TRADE V2 - PC ONLY - ديما باينين ===== -->
+<!-- ===== TRADE FINAL - PC ONLY ===== -->
 <style>
-#tradeHistWrap{display:none}
+#fxTradeMini,#fxTradePanel{display:none}
 @media (min-width:901px){
-  #tradeHistWrap{display:flex;flex-direction:column;gap:3px;position:fixed;right:8px;bottom:6px;width:235px;z-index:100002}
-  #tradeHistBtn{align-self:flex-end;background:#020617;color:#fff;border:1px solid #facc15;border-radius:8px;padding:5px 12px;font-weight:800;cursor:pointer;font-size:12px}
-  #tradeSortBar{display:none;gap:4px;background:#0f172a;border:1px solid #facc15;border-radius:10px;padding:5px}
-  #tradeSortBar.open{display:flex}
-  #tradeSortBar button{flex:1;background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 2px;font-size:10px;font-weight:800;cursor:pointer}
-  #tradeSortBar button.active{background:#facc15;color:#000;border-color:#facc15}
-  #tradeHistList{display:flex;flex-direction:column;gap:2px}
-  .thRow{display:flex;align-items:center;gap:6px;background:rgba(2,6,23,.92);border:1px solid #334155;border-radius:7px;padding:2px 7px;font-size:10px;font-weight:800;direction:ltr;line-height:16px}
-  .thLive{color:#22c55e;font-size:8px;font-weight:900;letter-spacing:1px;animation:blink 1s infinite}
-  .thClosed{color:#94a3b8;font-size:8px;font-weight:900;letter-spacing:1px}
-  .thPnl{margin-left:auto;font-size:11px;font-weight:900}
-  .thWin{color:#38bdf8}
-  .thLoss{color:#ef4444}
-  .thEmpty{text-align:center;color:#94a3b8;background:rgba(2,6,23,.92);border:1px solid #334155;border-radius:7px;padding:4px;font-size:10px;font-weight:700}
+  #fxTradeMini{display:flex;flex-direction:column;gap:2px;position:fixed;right:10px;bottom:8px;width:215px;z-index:100001}
+  #fxTradeBtn,#fxTradePanelBtn{align-self:flex-start;background:transparent;color:#fff;border:none;font-weight:900;cursor:pointer;font-size:13px;padding:2px 0}
+  .fxLiveList{max-height:82px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#facc15 transparent}
+  .fxLiveList::-webkit-scrollbar{width:4px}
+  .fxLiveList::-webkit-scrollbar-thumb{background:#facc15;border-radius:99px}
+  .fxRow{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;direction:ltr;line-height:16px;white-space:nowrap;color:#fff;text-shadow:0 1px 3px #000}
+  .fxLiveTag{color:#22c55e;font-size:8px;font-weight:900;letter-spacing:1px;animation:blink 1s infinite}
+  .fxPnl{margin-left:auto;font-weight:900}
+  .fxWin{color:#38bdf8}.fxLoss{color:#ef4444}
+  #fxTradePanel{position:fixed;top:0;right:0;bottom:0;width:25vw;min-width:300px;background:#0f172a;border-left:1px solid #334155;z-index:100002;flex-direction:column;padding:12px;overflow-y:auto}
+  #fxTradePanel.open{display:flex}
+  #fxTradePanel .fxLiveList{max-height:82px}
+  .fxHistTitle{font-size:15px;font-weight:900;margin:16px 0 8px;color:#fff}
+  .fxSec{border-top:1px solid #1e293b;padding:8px 0}
+  .fxSecHead{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:13px;cursor:pointer;color:#fff;padding:4px 0}
+  .fxSecBody{display:none;flex-direction:column;gap:7px;padding-top:7px}
+  .fxSecBody.open{display:flex}
+  .fxCal{display:flex;gap:5px;align-items:center}
+  .fxCal input{flex:1;min-width:0;background:#020617;color:#fff;border:1px solid #334155;border-radius:7px;padding:6px 4px;font-size:11px}
+  .fxCal button{background:#22c55e;color:#fff;border:none;border-radius:7px;padding:7px 10px;font-weight:900;cursor:pointer}
+  .fxBalRow{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:#fff;position:relative}
+  .fxSortBtn{margin-left:auto;background:#1e293b;color:#facc15;border:1px solid #334155;border-radius:7px;width:28px;height:24px;cursor:pointer;font-weight:900}
+  .fxSortMenu{display:none;flex-direction:column;gap:4px;background:#020617;border:1px solid #334155;border-radius:10px;padding:6px}
+  .fxSortMenu.open{display:flex}
+  .fxSortMenu button,.fxSortMenu select{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:7px;font-size:11px;font-weight:800;cursor:pointer;text-align:left}
+  .fxSortMenu button.active{background:#facc15;color:#000}
+  .fxHistList{max-height:240px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#facc15 transparent}
+  .fxHistList::-webkit-scrollbar{width:4px}
+  .fxHistList::-webkit-scrollbar-thumb{background:#facc15;border-radius:99px}
+  .fxEmpty{color:#94a3b8;font-size:11px;font-weight:700;padding:6px 0}
 }
 </style>
+<div id="fxTradeMini">
+  <button id="fxTradeBtn" type="button">🔽 Trade</button>
+  <div class="fxLiveList" id="fxLiveMini"></div>
+</div>
+<div id="fxTradePanel">
+  <button id="fxTradePanelBtn" type="button">🔽 Trade</button>
+  <div class="fxLiveList" id="fxLivePanel"></div>
+  <div class="fxHistTitle">History</div>
+  <div id="fxHistSecs"></div>
+</div>
 <script>
 (function(){
   if(window.innerWidth<=900) return;
-  if(document.getElementById('tradeHistWrap')) return;
-
   var NAMES={ar:'صفقات',en:'Trade',fr:'Trades',es:'Operaciones',de:'Trades',hi:'ट्रेड',tr:'İşlemler',ru:'Сделки'};
-  function lang(){ try{return localStorage.getItem('fx_lang')||window.currentLang||'en';}catch(e){return 'en';} }
-  function label(){ return NAMES[lang()]||'Trade'; }
+  function lang(){try{return localStorage.getItem('fx_lang')||window.currentLang||'en';}catch(e){return 'en';}}
+  function label(){return NAMES[lang()]||'Trade';}
+  var mini=document.getElementById('fxTradeMini'),panel=document.getElementById('fxTradePanel');
+  var btn=document.getElementById('fxTradeBtn'),pbtn=document.getElementById('fxTradePanelBtn');
+  function toggle(){panel.classList.toggle('open');renderLive();}
+  btn.onclick=function(e){e.stopPropagation();toggle();};
+  pbtn.onclick=function(e){e.stopPropagation();toggle();};
 
-  // الترتيب: date = الأجدد اللول / profit = أكبر ربح اللول / loss = أكبر خسارة اللول
-  var sortMode='date';
-  try{ sortMode=localStorage.getItem('fx_trade_sort')||'date'; }catch(e){}
+  function fmt(v){return (v>0?'+':v<0?'-':'')+Math.abs(v).toFixed(2)+'$';}
+  function liveRows(){
+    var rows=[];
+    try{
+      if(dir!==0&&posRect&&!posRect.closed){
+        var mult=(curPair=='EURUSD'||curPair=='GBPUSD')?getLot()*100000:getLot()*100;
+        var pnl=(currentPrice()-entry)*dir*mult;
+        rows.push('<div class="fxRow"><span class="fxLiveTag">● LIVE</span><span>'+curPair+'</span><span style="color:'+(dir===1?'#22c55e':'#ef4444')+'">'+(dir===1?'BUY':'SELL')+'</span><span class="fxPnl '+(pnl<0?'fxLoss':'fxWin')+'">'+fmt(pnl)+'</span></div>');
+      }
+    }catch(e){}
+    return rows;
+  }
+  function renderLive(){
+    btn.innerHTML='🔽 '+label(); pbtn.innerHTML='🔽 '+label();
+    var html=liveRows().join('')||'<div class="fxEmpty">No live trades</div>';
+    ['fxLiveMini','fxLivePanel'].forEach(function(id){
+      var el=document.getElementById(id); if(!el) return;
+      var st=el.scrollTop;
+      if(el.innerHTML!==html){el.innerHTML=html;el.scrollTop=st;}
+    });
+  }
 
-  var wrap=document.createElement('div');
-  wrap.id='tradeHistWrap';
-  wrap.innerHTML=
-    '<button id="tradeHistBtn" type="button">🔽 '+label()+'</button>'
-    +'<div id="tradeSortBar">'
-    +'<button data-sort="date">📅 Date</button>'
-    +'<button data-sort="profit">💰 Profit</button>'
-    +'<button data-sort="loss">📉 Loss</button>'
-    +'</div>'
-    +'<div id="tradeHistList"></div>';
-  document.body.appendChild(wrap);
+  // تاريخ Journal: Tue 29/12/26 19:00
+  function parseJDate(s){
+    try{
+      var m=String(s).match(/(\d{2})\/(\d{2})\/(\d{2})/);
+      if(!m) return null;
+      return new Date(2000+parseInt(m[3]),parseInt(m[2])-1,parseInt(m[1]));
+    }catch(e){return null;}
+  }
+  function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 
-  var btn=document.getElementById('tradeHistBtn');
-  var sortBar=document.getElementById('tradeSortBar');
-  var list=document.getElementById('tradeHistList');
+  var SECS=[
+    {id:'day',name:'Day',days:0},
+    {id:'week',name:'Week',days:6},
+    {id:'month',name:'Month',days:29},
+    {id:'year',name:'Year',days:364}
+  ];
+  var state={};
+  var secsBox=document.getElementById('fxHistSecs');
 
-  // البركة على Trade = غير كتحل / كتسد اختيارات الترتيب، الصفقات كيبقاو باينين ديما
-  btn.onclick=function(e){
-    e.stopPropagation();
-    sortBar.classList.toggle('open');
-    render();
-  };
-  sortBar.querySelectorAll('button').forEach(function(b){
-    b.onclick=function(e){
+  SECS.forEach(function(sec){
+    var today=new Date(); today.setHours(0,0,0,0);
+    var from=new Date(today); from.setDate(from.getDate()-sec.days);
+    state[sec.id]={from:iso(from),to:iso(today),sort:'date',pair:'ALL',open:false,sortOpen:false};
+
+    var div=document.createElement('div');
+    div.className='fxSec';
+    div.innerHTML=
+      '<div class="fxSecHead" id="fxHead-'+sec.id+'"><span>'+sec.name+'</span><span id="fxArrow-'+sec.id+'">∨</span></div>'
+      +'<div class="fxSecBody" id="fxBody-'+sec.id+'">'
+      +'<div class="fxCal"><input type="date" id="fxFrom-'+sec.id+'" value="'+state[sec.id].from+'"><span>→</span><input type="date" id="fxTo-'+sec.id+'" value="'+state[sec.id].to+'"><button id="fxOk-'+sec.id+'">✔</button></div>'
+      +'<div class="fxBalRow"><span>Balance</span><span id="fxBal-'+sec.id+'">0.00$</span><button class="fxSortBtn" id="fxSortBtn-'+sec.id+'" title="Sort">⇅</button></div>'
+      +'<div class="fxSortMenu" id="fxSortMenu-'+sec.id+'">'
+      +'<button data-sort="date">📅 Date</button>'
+      +'<button data-sort="profit">💰 Profit: Big → Small</button>'
+      +'<select id="fxPair-'+sec.id+'"><option value="ALL">All Pairs</option></select>'
+      +'</div>'
+      +'<div class="fxHistList" id="fxList-'+sec.id+'"></div>'
+      +'</div>';
+    secsBox.appendChild(div);
+
+    document.getElementById('fxHead-'+sec.id).onclick=function(){
+      state[sec.id].open=!state[sec.id].open;
+      document.getElementById('fxBody-'+sec.id).classList.toggle('open',state[sec.id].open);
+      document.getElementById('fxArrow-'+sec.id).innerText=state[sec.id].open?'∧':'∨';
+      if(state[sec.id].open) renderSec(sec.id);
+    };
+    document.getElementById('fxOk-'+sec.id).onclick=function(){
+      state[sec.id].from=document.getElementById('fxFrom-'+sec.id).value;
+      state[sec.id].to=document.getElementById('fxTo-'+sec.id).value;
+      renderSec(sec.id);
+    };
+    document.getElementById('fxSortBtn-'+sec.id).onclick=function(e){
       e.stopPropagation();
-      sortMode=b.getAttribute('data-sort');
-      try{ localStorage.setItem('fx_trade_sort',sortMode); }catch(err){}
-      render();
+      state[sec.id].sortOpen=!state[sec.id].sortOpen;
+      document.getElementById('fxSortMenu-'+sec.id).classList.toggle('open',state[sec.id].sortOpen);
+    };
+    div.querySelectorAll('[data-sort]').forEach(function(b){
+      b.onclick=function(){state[sec.id].sort=b.getAttribute('data-sort');renderSec(sec.id);};
+    });
+    document.getElementById('fxPair-'+sec.id).onchange=function(){
+      state[sec.id].pair=this.value; renderSec(sec.id);
     };
   });
 
-  function fmt(v){ return (v>0?'+':v<0?'-':'')+Math.abs(v).toFixed(2)+'$'; }
-  function row(pair,side,pnl,isLive){
-    var cls=pnl<0?'thLoss':'thWin';
-    var tag=isLive?'<span class="thLive">● LIVE</span>':'<span class="thClosed">CLOSED</span>';
-    return '<div class="thRow">'+tag+'<span>'+pair+'</span><span style="color:'+(side==='BUY'||side==='TP'?'#22c55e':'#ef4444')+'">'+side+'</span><span class="thPnl '+cls+'">'+fmt(pnl)+'</span></div>';
-  }
-
-  function render(){
-    btn.innerHTML='🔽 '+label();
-    sortBar.querySelectorAll('button').forEach(function(b){
-      b.classList.toggle('active',b.getAttribute('data-sort')===sortMode);
+  function renderSec(id){
+    var st=state[id];
+    var from=new Date(st.from+'T00:00:00'), to=new Date(st.to+'T23:59:59');
+    var all=(typeof journalTrades!=='undefined'?journalTrades:[]).slice();
+    var inPeriod=all.filter(function(t){
+      var d=parseJDate(t.date);
+      return d&&d>=from&&d<=to;
     });
-    var rows=[];
 
-    // 1. الحية ديما اللولة لفوق، ما كتترتبش
-    try{
-      if(dir!==0 && posRect && !posRect.closed){
-        var mult=(curPair=='EURUSD'||curPair=='GBPUSD')?getLot()*100000:getLot()*100;
-        var livePnl=(currentPrice()-entry)*dir*mult;
-        rows.push(row(curPair,dir===1?'BUY':'SELL',livePnl,true));
-      }
-    }catch(e){}
+    // الأزواج اللي كاينين في ديك الفترة
+    var sel=document.getElementById('fxPair-'+id);
+    var pairs=[...new Set(inPeriod.map(function(t){return t.pair;}))];
+    var curPairSel=st.pair;
+    sel.innerHTML='<option value="ALL">All Pairs</option>'+pairs.map(function(p){return '<option value="'+p+'">'+p+'</option>';}).join('');
+    sel.value=pairs.includes(curPairSel)?curPairSel:'ALL';
+    st.pair=sel.value;
 
-    // 2. المسدودة كيترتبو على حساب اختيار الكليان
-    try{
-      var closed=(typeof journalTrades!=='undefined'?journalTrades:[]).slice();
-      if(sortMode==='date') closed.reverse(); // الأجدد اللول
-      else if(sortMode==='profit') closed.sort(function(a,b){return b.pnl-a.pnl;}); // أكبر ربح اللول
-      else if(sortMode==='loss') closed.sort(function(a,b){return a.pnl-b.pnl;}); // أكبر خسارة اللول
+    var list=inPeriod.filter(function(t){return st.pair==='ALL'||t.pair===st.pair;});
+    if(st.sort==='date') list.reverse();
+    else if(st.sort==='profit') list.sort(function(a,b){return b.pnl-a.pnl;});
 
-      for(var i=0;i<closed.length && rows.length<5;i++){
-        var t=closed[i];
-        var side=t.result==='win'?'TP':t.result==='loss'?'SL':'—';
-        rows.push(row(t.pair,side,t.pnl,false));
-      }
-    }catch(e){}
+    document.querySelectorAll('#fxSortMenu-'+id+' [data-sort]').forEach(function(b){
+      b.classList.toggle('active',b.getAttribute('data-sort')===st.sort);
+    });
 
-    list.innerHTML=rows.length?rows.join(''):'<div class="thEmpty">No trades yet</div>';
+    var bal=list.reduce(function(s,t){return s+t.pnl;},0);
+    var balEl=document.getElementById('fxBal-'+id);
+    balEl.innerText=fmt(bal);
+    balEl.className=bal<0?'fxLoss':'fxWin';
+
+    var html=list.map(function(t){
+      var side=t.result==='win'?'TP':t.result==='loss'?'SL':'—';
+      return '<div class="fxRow"><span>'+t.pair+'</span><span style="color:'+(side==='TP'?'#22c55e':'#ef4444')+'">'+side+'</span><span style="color:#94a3b8;font-size:9px">'+t.date+'</span><span class="fxPnl '+(t.pnl<0?'fxLoss':'fxWin')+'">'+fmt(t.pnl)+'</span></div>';
+    }).join('');
+    document.getElementById('fxList-'+id).innerHTML=html||'<div class="fxEmpty">No trades in this period</div>';
   }
 
-  render();
-  // الربح الحي كيتحرك مع الثمن، والصفقات باينين ديما
-  setInterval(render,300);
-  console.log('TRADE V2 READY - ديما باينين + ترتيب');
+  renderLive();
+  setInterval(renderLive,300);
+  console.log('TRADE FINAL READY');
 })();
 </script>
 </body></html>
