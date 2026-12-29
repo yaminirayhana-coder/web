@@ -6638,4 +6638,88 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END BOTTOM BAR LANDSCAPE V4 ===== -->
+<!-- ===== TRADE HISTORY - PC ONLY ===== -->
+<style>
+#tradeHistWrap{display:none}
+@media (min-width:901px){
+  #tradeHistWrap{display:block;position:relative;margin-left:auto}
+  #tradeHistBtn{background:#020617;color:#fff;border:1px solid #facc15;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer;font-size:12px}
+  #tradeHistMenu{position:absolute;bottom:120%;right:0;width:280px;background:#0f172a;border:1px solid #facc15;border-radius:14px;padding:8px;display:none;flex-direction:column;gap:6px;z-index:100002;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+  #tradeHistMenu.open{display:flex}
+  .thRow{display:flex;align-items:center;gap:8px;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:9px 10px;font-size:12px;font-weight:800;direction:ltr}
+  .thLive{color:#22c55e;font-size:9px;font-weight:900;letter-spacing:1px;animation:blink 1s infinite}
+  .thClosed{color:#94a3b8;font-size:9px;font-weight:900;letter-spacing:1px}
+  .thPnl{margin-left:auto;font-size:13px;font-weight:900}
+  .thWin{color:#38bdf8}
+  .thLoss{color:#ef4444}
+  .thEmpty{text-align:center;color:#94a3b8;padding:14px;font-size:12px;font-weight:700}
+}
+</style>
+<script>
+(function(){
+  if(window.innerWidth<=900) return;
+  var bar=document.querySelector('.extraBar');
+  if(!bar||document.getElementById('tradeHistWrap')) return;
+
+  var NAMES={ar:'صفقات',en:'Trade',fr:'Trades',es:'Operaciones',de:'Trades',hi:'ट्रेड',tr:'İşlemler',ru:'Сделки'};
+  function lang(){ try{return localStorage.getItem('fx_lang')||window.currentLang||'en';}catch(e){return 'en';} }
+  function label(){ return NAMES[lang()]||'Trade'; }
+
+  var wrap=document.createElement('div');
+  wrap.id='tradeHistWrap';
+  wrap.innerHTML='<button id="tradeHistBtn" type="button">🔽 '+label()+'</button><div id="tradeHistMenu"></div>';
+  bar.appendChild(wrap);
+
+  var btn=document.getElementById('tradeHistBtn');
+  var menu=document.getElementById('tradeHistMenu');
+
+  btn.onclick=function(e){
+    e.stopPropagation();
+    menu.classList.toggle('open');
+    render();
+  };
+  document.addEventListener('click',function(e){
+    if(!e.target.closest('#tradeHistWrap')) menu.classList.remove('open');
+  });
+
+  function fmt(v){
+    return (v>0?'+':v<0?'-':'')+Math.abs(v).toFixed(2)+'$';
+  }
+  function row(pair,side,pnl,isLive){
+    var cls=pnl<0?'thLoss':'thWin';
+    var tag=isLive?'<span class="thLive">● LIVE</span>':'<span class="thClosed">CLOSED</span>';
+    return '<div class="thRow">'+tag+'<span>'+pair+'</span><span style="color:'+(side==='BUY'?'#22c55e':'#ef4444')+'">'+side+'</span><span class="thPnl '+cls+'">'+fmt(pnl)+'</span></div>';
+  }
+
+  function render(){
+    btn.innerHTML='🔽 '+label();
+    var rows=[];
+
+    // 1. الصفقة الحية هي اللولة
+    try{
+      if(dir!==0 && posRect && !posRect.closed){
+        var mult=(curPair=='EURUSD'||curPair=='GBPUSD')?getLot()*100000:getLot()*100;
+        var livePnl=(currentPrice()-entry)*dir*mult;
+        rows.push(row(curPair,dir===1?'BUY':'SELL',livePnl,true));
+      }
+    }catch(e){}
+
+    // 2. كمل حتى لخمسة من الصفقات المسدودة
+    try{
+      var closed=(typeof journalTrades!=='undefined'?journalTrades:[]).slice().reverse();
+      for(var i=0;i<closed.length && rows.length<5;i++){
+        var t=closed[i];
+        var side=t.result==='win'?'TP':t.result==='loss'?'SL':'—';
+        rows.push(row(t.pair,side,t.pnl,false));
+      }
+    }catch(e){}
+
+    menu.innerHTML=rows.length?rows.join(''):'<div class="thEmpty">No trades yet</div>';
+  }
+
+  // الربح الحي كيتحرك مع الثمن
+  setInterval(function(){ if(menu.classList.contains('open')) render(); },300);
+  console.log('TRADE HISTORY PC READY');
+})();
+</script>
 </body></html>
