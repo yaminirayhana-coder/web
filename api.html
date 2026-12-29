@@ -6638,64 +6638,85 @@ function sendSettingsHelp(){
 })();
 </script>
 <!-- ===== END BOTTOM BAR LANDSCAPE V4 ===== -->
-<!-- ===== TRADE HISTORY - PC ONLY ===== -->
+<!-- ===== TRADE V2 - PC ONLY - ديما باينين ===== -->
 <style>
 #tradeHistWrap{display:none}
 @media (min-width:901px){
-  #tradeHistWrap{display:block;position:relative;margin-left:auto}
-  #tradeHistBtn{background:#020617;color:#fff;border:1px solid #facc15;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer;font-size:12px}
-  #tradeHistMenu{position:absolute;bottom:120%;right:0;width:280px;background:#0f172a;border:1px solid #facc15;border-radius:14px;padding:8px;display:none;flex-direction:column;gap:6px;z-index:100002;box-shadow:0 12px 40px rgba(0,0,0,.6)}
-  #tradeHistMenu.open{display:flex}
-  .thRow{display:flex;align-items:center;gap:8px;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:9px 10px;font-size:12px;font-weight:800;direction:ltr}
-  .thLive{color:#22c55e;font-size:9px;font-weight:900;letter-spacing:1px;animation:blink 1s infinite}
-  .thClosed{color:#94a3b8;font-size:9px;font-weight:900;letter-spacing:1px}
-  .thPnl{margin-left:auto;font-size:13px;font-weight:900}
+  #tradeHistWrap{display:flex;flex-direction:column;gap:3px;position:fixed;right:8px;bottom:6px;width:235px;z-index:100002}
+  #tradeHistBtn{align-self:flex-end;background:#020617;color:#fff;border:1px solid #facc15;border-radius:8px;padding:5px 12px;font-weight:800;cursor:pointer;font-size:12px}
+  #tradeSortBar{display:none;gap:4px;background:#0f172a;border:1px solid #facc15;border-radius:10px;padding:5px}
+  #tradeSortBar.open{display:flex}
+  #tradeSortBar button{flex:1;background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 2px;font-size:10px;font-weight:800;cursor:pointer}
+  #tradeSortBar button.active{background:#facc15;color:#000;border-color:#facc15}
+  #tradeHistList{display:flex;flex-direction:column;gap:2px}
+  .thRow{display:flex;align-items:center;gap:6px;background:rgba(2,6,23,.92);border:1px solid #334155;border-radius:7px;padding:2px 7px;font-size:10px;font-weight:800;direction:ltr;line-height:16px}
+  .thLive{color:#22c55e;font-size:8px;font-weight:900;letter-spacing:1px;animation:blink 1s infinite}
+  .thClosed{color:#94a3b8;font-size:8px;font-weight:900;letter-spacing:1px}
+  .thPnl{margin-left:auto;font-size:11px;font-weight:900}
   .thWin{color:#38bdf8}
   .thLoss{color:#ef4444}
-  .thEmpty{text-align:center;color:#94a3b8;padding:14px;font-size:12px;font-weight:700}
+  .thEmpty{text-align:center;color:#94a3b8;background:rgba(2,6,23,.92);border:1px solid #334155;border-radius:7px;padding:4px;font-size:10px;font-weight:700}
 }
 </style>
 <script>
 (function(){
   if(window.innerWidth<=900) return;
-  var bar=document.querySelector('.extraBar');
-  if(!bar||document.getElementById('tradeHistWrap')) return;
+  if(document.getElementById('tradeHistWrap')) return;
 
   var NAMES={ar:'صفقات',en:'Trade',fr:'Trades',es:'Operaciones',de:'Trades',hi:'ट्रेड',tr:'İşlemler',ru:'Сделки'};
   function lang(){ try{return localStorage.getItem('fx_lang')||window.currentLang||'en';}catch(e){return 'en';} }
   function label(){ return NAMES[lang()]||'Trade'; }
 
+  // الترتيب: date = الأجدد اللول / profit = أكبر ربح اللول / loss = أكبر خسارة اللول
+  var sortMode='date';
+  try{ sortMode=localStorage.getItem('fx_trade_sort')||'date'; }catch(e){}
+
   var wrap=document.createElement('div');
   wrap.id='tradeHistWrap';
-  wrap.innerHTML='<button id="tradeHistBtn" type="button">🔽 '+label()+'</button><div id="tradeHistMenu"></div>';
-  bar.appendChild(wrap);
+  wrap.innerHTML=
+    '<button id="tradeHistBtn" type="button">🔽 '+label()+'</button>'
+    +'<div id="tradeSortBar">'
+    +'<button data-sort="date">📅 Date</button>'
+    +'<button data-sort="profit">💰 Profit</button>'
+    +'<button data-sort="loss">📉 Loss</button>'
+    +'</div>'
+    +'<div id="tradeHistList"></div>';
+  document.body.appendChild(wrap);
 
   var btn=document.getElementById('tradeHistBtn');
-  var menu=document.getElementById('tradeHistMenu');
+  var sortBar=document.getElementById('tradeSortBar');
+  var list=document.getElementById('tradeHistList');
 
+  // البركة على Trade = غير كتحل / كتسد اختيارات الترتيب، الصفقات كيبقاو باينين ديما
   btn.onclick=function(e){
     e.stopPropagation();
-    menu.classList.toggle('open');
+    sortBar.classList.toggle('open');
     render();
   };
-  document.addEventListener('click',function(e){
-    if(!e.target.closest('#tradeHistWrap')) menu.classList.remove('open');
+  sortBar.querySelectorAll('button').forEach(function(b){
+    b.onclick=function(e){
+      e.stopPropagation();
+      sortMode=b.getAttribute('data-sort');
+      try{ localStorage.setItem('fx_trade_sort',sortMode); }catch(err){}
+      render();
+    };
   });
 
-  function fmt(v){
-    return (v>0?'+':v<0?'-':'')+Math.abs(v).toFixed(2)+'$';
-  }
+  function fmt(v){ return (v>0?'+':v<0?'-':'')+Math.abs(v).toFixed(2)+'$'; }
   function row(pair,side,pnl,isLive){
     var cls=pnl<0?'thLoss':'thWin';
     var tag=isLive?'<span class="thLive">● LIVE</span>':'<span class="thClosed">CLOSED</span>';
-    return '<div class="thRow">'+tag+'<span>'+pair+'</span><span style="color:'+(side==='BUY'?'#22c55e':'#ef4444')+'">'+side+'</span><span class="thPnl '+cls+'">'+fmt(pnl)+'</span></div>';
+    return '<div class="thRow">'+tag+'<span>'+pair+'</span><span style="color:'+(side==='BUY'||side==='TP'?'#22c55e':'#ef4444')+'">'+side+'</span><span class="thPnl '+cls+'">'+fmt(pnl)+'</span></div>';
   }
 
   function render(){
     btn.innerHTML='🔽 '+label();
+    sortBar.querySelectorAll('button').forEach(function(b){
+      b.classList.toggle('active',b.getAttribute('data-sort')===sortMode);
+    });
     var rows=[];
 
-    // 1. الصفقة الحية هي اللولة
+    // 1. الحية ديما اللولة لفوق، ما كتترتبش
     try{
       if(dir!==0 && posRect && !posRect.closed){
         var mult=(curPair=='EURUSD'||curPair=='GBPUSD')?getLot()*100000:getLot()*100;
@@ -6704,9 +6725,13 @@ function sendSettingsHelp(){
       }
     }catch(e){}
 
-    // 2. كمل حتى لخمسة من الصفقات المسدودة
+    // 2. المسدودة كيترتبو على حساب اختيار الكليان
     try{
-      var closed=(typeof journalTrades!=='undefined'?journalTrades:[]).slice().reverse();
+      var closed=(typeof journalTrades!=='undefined'?journalTrades:[]).slice();
+      if(sortMode==='date') closed.reverse(); // الأجدد اللول
+      else if(sortMode==='profit') closed.sort(function(a,b){return b.pnl-a.pnl;}); // أكبر ربح اللول
+      else if(sortMode==='loss') closed.sort(function(a,b){return a.pnl-b.pnl;}); // أكبر خسارة اللول
+
       for(var i=0;i<closed.length && rows.length<5;i++){
         var t=closed[i];
         var side=t.result==='win'?'TP':t.result==='loss'?'SL':'—';
@@ -6714,12 +6739,13 @@ function sendSettingsHelp(){
       }
     }catch(e){}
 
-    menu.innerHTML=rows.length?rows.join(''):'<div class="thEmpty">No trades yet</div>';
+    list.innerHTML=rows.length?rows.join(''):'<div class="thEmpty">No trades yet</div>';
   }
 
-  // الربح الحي كيتحرك مع الثمن
-  setInterval(function(){ if(menu.classList.contains('open')) render(); },300);
-  console.log('TRADE HISTORY PC READY');
+  render();
+  // الربح الحي كيتحرك مع الثمن، والصفقات باينين ديما
+  setInterval(render,300);
+  console.log('TRADE V2 READY - ديما باينين + ترتيب');
 })();
 </script>
 </body></html>
