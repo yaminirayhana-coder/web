@@ -6075,7 +6075,8 @@ function sendSettingsHelp(){
   #liveBtn{ display:none !important; }
   .bottombar{
     display:grid !important;
-    grid-template-columns:auto auto 1fr auto auto auto !important;
+    grid-template-columns:auto auto auto auto auto auto !important;
+    justify-content:start !important;
     grid-template-rows:auto auto !important;
     gap:2px !important;
     align-items:center !important;
@@ -6092,11 +6093,16 @@ function sendSettingsHelp(){
   #journalBtn{grid-column:1 !important;grid-row:1 !important}
   #speedPlayBtn{grid-column:2 !important;grid-row:1 !important}
   .speedWrap{grid-column:3 !important;grid-row:1 !important}
-  .speedSlider{width:100% !important;min-width:60px !important}
+  .speedSlider{width:110px !important}
   #cutBtn{grid-column:5 !important;grid-row:1 !important}
   .barTrade,#barTradeSlot{
     display:flex !important;grid-column:6 !important;grid-row:1 / span 2 !important;
-    align-self:flex-start !important;align-items:flex-start !important;justify-content:flex-end !important;
+    align-self:flex-start !important;align-items:flex-start !important;justify-content:flex-start !important;
+  }
+  #fxTradeMini{align-items:flex-start !important}
+  #fxTradeBtn{align-self:flex-start !important;text-align:left !important}
+  .fxRow{justify-content:flex-start !important}
+  .barTrade,#barTradeSlot{
   }
   /* السطر الثاني */
   .barLeft .barRow:first-child > span{
