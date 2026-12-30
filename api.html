@@ -4357,8 +4357,9 @@ console.log('REAL INDICATORS FINAL READY');
   if(window.innerWidth > 900 && !window.matchMedia('(orientation:landscape) and (max-height:600px) and (max-width:1100px) and (pointer:coarse)').matches) return;
   function initPhoneDrawer(){
     var extra = document.querySelector('.extraBar');
-    var tz = document.querySelector('.extraBar .tzWrap');
-    if(!extra || !tz) return;
+    var tz = document.querySelector('.tzWrap');
+    var gear = document.getElementById('settingsGearBtn');
+    if(!gear) return;
     if(document.getElementById('phoneMenuBtn')) return;
 
     // 1. زر ≡ حدا الساعة، على اليمين ديالها
@@ -4366,8 +4367,7 @@ console.log('REAL INDICATORS FINAL READY');
     btn.id = 'phoneMenuBtn';
     btn.type = 'button';
     btn.innerHTML = '≡';
-    tz.after(btn);
-
+    gear.after(btn);
     // 2. الريدو + الغطاء
     var overlay = document.createElement('div');
     overlay.id = 'phoneDrawerOverlay';
@@ -4389,7 +4389,7 @@ console.log('REAL INDICATORS FINAL READY');
     }
     // 4. داكشي ديال extraBar - جيبو للريدو، من غير الساعة
     var rows = document.getElementById('phoneDrawerRows');
-    Array.from(extra.children).forEach(function(el){
+    Array.from(extra ? extra.children : []).forEach(function(el){
       if(el === tz) return;
       if(el.id === 'phoneMenuBtn') return;
       rows.appendChild(el);
