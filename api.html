@@ -4395,8 +4395,25 @@ console.log('REAL INDICATORS FINAL READY');
       rows.appendChild(el);
       el.style.display = 'flex';
     });
+    // 5. التوقيت و Balance و Win: فـ Portrait للـ Panel، فـ Landscape يرجعو للبار
+    var bal = document.querySelector('.barBal');
+    var tzHome = tz ? tz.parentNode : null;
+    var balHome = bal ? bal.parentNode : null;
+    function placePanelItems(){
+      var portrait = window.matchMedia('(orientation:portrait) and (max-width:900px)').matches;
+      if(portrait){
+        if(tz) rows.appendChild(tz);
+        if(bal) rows.appendChild(bal);
+      }else{
+        if(tz && tzHome) tzHome.appendChild(tz);
+        if(bal && balHome) balHome.insertBefore(bal, document.getElementById('barTradeSlot'));
+      }
+    }
+    placePanelItems();
+    window.addEventListener('resize', placePanelItems);
+    window.addEventListener('orientationchange', function(){ setTimeout(placePanelItems, 100); });
 
-    // 5. حل / سد
+    // 6. حل / سد
     function toggle(open){
       var isOpen = open !== undefined ? open : !drawer.classList.contains('open');
       drawer.classList.toggle('open', isOpen);
@@ -6068,7 +6085,9 @@ function sendSettingsHelp(){
   /* Fullscreen محيد گاع، ما ياخد حتى بلاصة */
   .barLeft .barRow:first-child > button.grayBox{display:none !important}
   /* التوقيت و Balance و Win ما يبقاوش فالبار، بلاصتهم الـ Panel */
-  .tzWrap,.barBal{display:none !important}
+  .bottombar .tzWrap,.bottombar .barBal{display:none !important}
+  #phoneDrawer .tzWrap{display:flex !important}
+  #phoneDrawer .barBal{display:flex !important;flex-direction:column !important;gap:6px !important}
   /* السطر اللول */
   #journalBtn{grid-column:1 !important;grid-row:1 !important}
   #speedPlayBtn{grid-column:2 !important;grid-row:1 !important}
