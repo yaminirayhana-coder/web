@@ -6465,13 +6465,13 @@ function sendSettingsHelp(){
     border-right:6px solid #9ca3af !important;
     border-top-right-radius:4px !important;
   }
-  /* اليسار التحت - L عادية - رمادي غليض */
+  /* التحت - شرطة 50% فالسونطر */
   .posHandle.bl{
-    border-bottom:6px solid #9ca3af !important;
-    border-left:6px solid #9ca3af !important;
-    border-bottom-left-radius:4px !important;
-  }
-}
+    border:none !important;
+    background:#9ca3af !important;
+    height:6px !important;
+    border-radius:99px !important;
+  }}
 </style>
 <div id="posH_TR" class="posHandle tr"></div>
 <div id="posH_BL" class="posHandle bl"></div>
@@ -6518,14 +6518,16 @@ function sendSettingsHelp(){
   function updateHandlesPos(){
     var p = curPos();
     if(!p) return;
-    // اليمين الفوق = i2 , top
-    hTR.style.left = (idxToX(p.i2) - 15) + 'px';
-    hTR.style.top = (priceToY(p.top) - 15) + 'px';
-    // اليسار التحت = i1 , bottom
-    hBL.style.left = (idxToX(p.i1) - 15) + 'px';
-    hBL.style.top = (priceToY(p.bottom) - 15) + 'px';
-  }
-  // القنات كيتبعو المربع و هو كيتحرك Live
+    var x1 = idxToX(p.i1), x2 = idxToX(p.i2);
+    var w = Math.abs(x2 - x1);
+    // اليمين الفوق: الزاوية لاصقة مع القنت، بلا مسافة
+    hTR.style.left = (x2 - 30) + 'px';
+    hTR.style.top = priceToY(p.top) + 'px';
+    // التحت: 25% خاوية + 50% شرطة + 25% خاوية، لاصقة مع الحافة
+    hBL.style.width = (w * 0.50) + 'px';
+    hBL.style.left = (x1 + w * 0.25) + 'px';
+    hBL.style.top = (priceToY(p.bottom) - 3) + 'px';
+  }  // القنات كيتبعو المربع و هو كيتحرك Live
   setInterval(function(){ if(editing) updateHandlesPos(); }, 100);
 
   // ===== البركة 1 / البركة 2 =====
@@ -6611,20 +6613,11 @@ function sendSettingsHelp(){
           if(newPrice > p.entry + 0.0001) p.top = newPrice;
         }
         if(newIdx > p.i1 + 2) p.i2 = newIdx;
-      } else {
-        // القنت اليسار التحت
-        // عمودي = كيمدد / كيقلص الزون ديال التحت بوحدها
-        // أفقي = كيحرك البداية i1 - العرض من اليسار
-        if(long){
-          // BUY: التحت هو SL
-          if(newPrice < p.entry - 0.0001) p.bottom = newPrice;
-        } else {
-          // SELL: التحت هو TP
-          if(newPrice < p.entry - 0.0001) p.bottom = newPrice;
-        }
-        if(newIdx < p.i2 - 2 && newIdx >= 0) p.i1 = newIdx;
-      }
-      updateHandlesPos();
+           } else {
+        // الشرطة التحتانية: غير لفوق ولتحت
+        // ما كنقيسوش i1 نهائيا، باش نقطة الدخول ما تهربش
+        if(newPrice < p.entry - 0.0001) p.bottom = newPrice;
+      }      updateHandlesPos();
       requestDraw();
     }, {passive:false});
 
