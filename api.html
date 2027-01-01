@@ -3635,27 +3635,6 @@ window.clearAllInd=function(e){ if(e) e.stopPropagation(); Object.keys(window.in
       // الخط الفاصل - رقيق و برتقالي بحال المدرجين
       ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, oscTop); ctx.lineTo(curChartW, oscTop); ctx.stroke();
-
-      // سلم OSC فاليمين - نغطيو أرقام السعر اللي لتحت
-      var oscDef = window.IND_DEFS.find(function(d){ return d.pane === 'osc' && window.inds[d.id]; });
-      if(oscDef){
-        var mn = (oscDef.min !== undefined ? oscDef.min : 0);
-        var mx = (oscDef.max !== undefined ? oscDef.max : 100);
-        // خلفية السلم
-        ctx.fillStyle = '#020617';
-        ctx.fillRect(curChartW, oscTop, 90, oscH);
-        // 3 ديال الأرقام: الفوق / الوسط / التحت
-        ctx.fillStyle = '#94a3b8'; ctx.font = '600 11px Inter,Arial'; ctx.textAlign = 'left';
-        ctx.fillText(mx, curChartW + 8, oscTop + 12);
-        ctx.fillText(((mn + mx) / 2), curChartW + 8, oscTop + oscH / 2 + 4);
-        ctx.fillText(mn, curChartW + 8, oscTop + oscH - 4);
-        // خطوط أفقية خفيفة فبانو OSC
-        ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
-        [0, 0.5, 1].forEach(function(f){
-          var y = oscTop + oscH * f;
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(curChartW, y); ctx.stroke();
-        });
-      }
       ctx.restore();
     }catch(e){}
   };
